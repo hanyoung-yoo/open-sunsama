@@ -23,6 +23,7 @@ import { useSearch } from "@/hooks/useSearch";
 import { useTheme } from "@/hooks/useTheme";
 import { useShortcutsModal } from "@/hooks/useKeyboardShortcuts";
 import { prefetchCommandPalette } from "@/components/command-palette/command-palette.lazy";
+import { RitualsMenu } from "./rituals-menu";
 import { DesktopUpdateMenuItem } from "@/components/desktop-update-menu-item";
 import { cn, getAvatarUrl } from "@/lib/utils";
 import {
@@ -104,6 +105,7 @@ export function Header({ className }: HeaderProps) {
           <NavLink href="/app/ideas" icon={<Lightbulb className="h-3.5 w-3.5" />}>
             Ideas
           </NavLink>
+          <RitualsMenu />
         </nav>
 
         {/* Spacer */}

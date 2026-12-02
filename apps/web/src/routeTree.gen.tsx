@@ -347,6 +347,18 @@ const appFocusCompleteRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/app/focus.complete")),
 });
 
+const appPlanIndexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/plan",
+  component: lazyRouteComponent(() => import("./routes/app/plan.index")),
+});
+
+const appPlanRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/plan/$date",
+  component: lazyRouteComponent(() => import("./routes/app/plan.$date")),
+});
+
 const appMoreRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more",
@@ -412,6 +424,8 @@ const routeTree = rootRoute.addChildren([
     appTasksListRoute,
     appFocusRoute,
     appFocusCompleteRoute,
+    appPlanIndexRoute,
+    appPlanRoute,
     appMoreRoute,
     appRoutinesRoute,
     appIdeasRoute,

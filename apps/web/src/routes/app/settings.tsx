@@ -40,6 +40,7 @@ import {
   RoutinesSettings,
   IntegrationsSettings,
   ChannelSettings,
+  RitualSettings,
 } from "@/components/settings";
 
 type SettingsTab =
@@ -80,7 +81,12 @@ function SettingsContent({ tab }: { tab: SettingsTab }) {
     case "appearance":
       return <AppearanceSettings />;
     case "tasks":
-      return <TaskSettings />;
+      return (
+        <div className="space-y-4">
+          <TaskSettings />
+          <RitualSettings />
+        </div>
+      );
     case "channels":
       return <ChannelSettings />;
     case "routines":
