@@ -61,6 +61,7 @@ export const userPreferencesSchema = z.object({
   showActualTime: z.boolean().optional(),
   workloadCounter: z.enum(["planned", "actual"]).optional(),
   workloadThresholdMins: z.number().int().min(30).max(1440).optional(),
+  taskCalendarId: z.uuid().nullable().optional(),
   workingHours: z
     .record(
       z.string().regex(/^[0-6]$/),

@@ -111,7 +111,6 @@ export function usePomodoro(task: Task) {
     ensureTimer(true);
     const sessionId = await record(s);
     set({ ...s, sessionId });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [task.id, settings.focusMins, set, ensureTimer, record]);
 
   const stop = React.useCallback(async () => {
@@ -145,7 +144,6 @@ export function usePomodoro(task: Task) {
         advancing.current = false;
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [state, settings.focusMins, settings.breakMins, finish, set, ensureTimer, record]
   );
 

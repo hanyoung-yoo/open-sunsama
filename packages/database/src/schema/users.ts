@@ -16,6 +16,7 @@ export interface UserPreferences {
   weekStartsOn?: 0 | 1;
   /** Minutes of planned work per day before the workload bar warns. Default 480. */
   workloadThresholdMins?: number;
+  taskCalendarId?: string | null;
   /** Per weekday (0 = Sunday) working window as "HH:mm". Missing day = off. */
   workingHours?: Record<string, { start: string; end: string }>;
   planningAutoRollover?: boolean;

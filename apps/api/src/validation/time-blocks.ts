@@ -25,6 +25,8 @@ export const createTimeBlockSchema = z.object({
   endTime: timeSchema,
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, { error: 'Invalid hex color' }).optional().default('#3B82F6'),
   position: z.number().int().nonnegative().optional(),
+  calendarId: uuidSchema.optional().nullable(),
+  externalEventId: uuidSchema.optional().nullable(),
 }).refine(
   (data) => {
     const startMinutes = parseTimeToMinutes(data.startTime);
@@ -46,6 +48,8 @@ export const updateTimeBlockSchema = z.object({
   endTime: timeSchema.optional(),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, { error: 'Invalid hex color' }).optional().nullable(),
   position: z.number().int().nonnegative().optional(),
+  calendarId: uuidSchema.optional().nullable(),
+  externalEventId: uuidSchema.optional().nullable(),
 }).refine(
   (data) => {
     // Only validate if both times are provided

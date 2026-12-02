@@ -170,6 +170,7 @@ timeBlocksRouter.post('/', requireScopes('time-blocks:write'), zValidator('json'
   const [newTimeBlock] = await db.insert(timeBlocks).values({
     userId, taskId: data.taskId ?? null, title: data.title, description: data.description ?? null,
     date: data.date, startTime: data.startTime, endTime: data.endTime, durationMins, color: data.color, position,
+    calendarId: data.calendarId ?? null, externalEventId: data.externalEventId ?? null,
   }).returning();
 
   let task = null;
@@ -341,6 +342,8 @@ timeBlocksRouter.patch('/:id', requireScopes('time-blocks:write'), zValidator('p
   if (updates.endTime !== undefined) updateData.endTime = updates.endTime;
   if (updates.color !== undefined) updateData.color = updates.color;
   if (updates.position !== undefined) updateData.position = updates.position;
+  if (updates.calendarId !== undefined) updateData.calendarId = updates.calendarId;
+  if (updates.externalEventId !== undefined) updateData.externalEventId = updates.externalEventId;
 
   if (updates.startTime !== undefined || updates.endTime !== undefined) {
     updateData.durationMins = calculateDuration(updates.startTime ?? existing.startTime, updates.endTime ?? existing.endTime);

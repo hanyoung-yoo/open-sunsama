@@ -91,6 +91,8 @@ export interface UserPreferences {
 
   /** Planned minutes per day before the workload bar warns (default 480) */
   workloadThresholdMins?: number;
+  /** Calendar that timeboxes are written to as events; unset = don't write */
+  taskCalendarId?: string | null;
 
   /** Working window per weekday (key "0" = Sunday), "HH:mm" */
   workingHours?: Record<string, { start: string; end: string }>;
