@@ -93,6 +93,32 @@ export {
   type IdeaBoardWithColumns,
 };
 
+// Channels, backlog folders, objectives, rituals, focus sessions
+import {
+  createChannelsApi,
+  createBacklogFoldersApi,
+  createObjectivesApi,
+  createRitualsApi,
+  createFocusSessionsApi,
+  type ChannelsApi,
+  type BacklogFoldersApi,
+  type ObjectivesApi,
+  type RitualsApi,
+  type FocusSessionsApi,
+} from "./parity.js";
+export {
+  createChannelsApi,
+  createBacklogFoldersApi,
+  createObjectivesApi,
+  createRitualsApi,
+  createFocusSessionsApi,
+  type ChannelsApi,
+  type BacklogFoldersApi,
+  type ObjectivesApi,
+  type RitualsApi,
+  type FocusSessionsApi,
+};
+
 // Types
 export type {
   FetchFn,
@@ -119,6 +145,23 @@ export type {
   ReorderTasksInput,
   TaskFilterInput,
   TaskStats,
+  // Channels, objectives, rituals
+  TimeHorizon,
+  Channel,
+  CreateChannelInput,
+  UpdateChannelInput,
+  BacklogFolder,
+  Objective,
+  CreateObjectiveInput,
+  UpdateObjectiveInput,
+  DailyWrap,
+  SaveDailyWrapInput,
+  DailyPlan,
+  SaveDailyPlanInput,
+  WeeklyReview,
+  SaveWeeklyReviewInput,
+  FocusSession,
+  StartFocusSessionInput,
   // Subtask types
   Subtask,
   CreateSubtaskInput,

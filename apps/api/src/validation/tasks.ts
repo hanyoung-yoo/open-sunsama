@@ -10,10 +10,28 @@ import { uuidSchema, dateSchema } from '@open-sunsama/utils';
  */
 export const prioritySchema = z.enum(['P0', 'P1', 'P2', 'P3']);
 
-/**
- * Sort by options for tasks
- */
-export const sortBySchema = z.enum(['priority', 'position', 'createdAt']);
+/** Time horizon groups for backlog tasks */
+export const timeHorizonSchema = z.enum([
+  'none',
+  'this_week',
+  'next_week',
+  'this_month',
+  'next_month',
+  'someday',
+]);
+
+/** Sunsama-parity fields shared by create and update. */
+const parityFields = {
+  channelId: uuidSchema.optional().nullable(),
+  dueDate: dateSchema.optional().nullable(),
+  snoozeUntil: dateSchema.optional().nullable(),
+  backlogFolderId: uuidSchema.optional().nullable(),
+  timeHorizon: timeHorizonSchema.optional(),
+  objectiveId: uuidSchema.optional().nullable(),
+};
+
+/** Sort by options for tasks */
+export const sortBySchema = z.enum(['priority', 'position', 'createdAt', 'dueDate']);
 
 /**
  * Schema for creating a task
@@ -26,6 +44,7 @@ export const createTaskSchema = z.object({
   estimatedMins: z.number().int().positive().max(1440).optional().nullable(),
   priority: prioritySchema.optional(),
   position: z.number().int().nonnegative().optional(),
+  ...parityFields,
 });
 
 /**
@@ -41,6 +60,9 @@ export const updateTaskSchema = z.object({
   completedAt: z.iso.datetime().optional().nullable(),
   position: z.number().int().nonnegative().optional(),
   subtasksHidden: z.boolean().optional(),
+  /** Set to archive (ISO datetime) or null to restore. */
+  archivedAt: z.iso.datetime().optional().nullable(),
+  ...parityFields,
 });
 
 /**
@@ -59,6 +81,18 @@ export const taskFilterSchema = z.object({
   completed: z.enum(['true', 'false']).optional(),
   backlog: z.enum(['true', 'false']).optional(),
   priority: prioritySchema.optional(),
+  /** Comma-separated channel ids; "none" matches tasks without a channel. */
+  channelIds: z
+    .string()
+    .transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean))
+    .pipe(z.array(z.union([uuidSchema, z.literal('none')])).min(1).max(100))
+    .optional(),
+  /** Only archived tasks ("true") or everything incl. archived ("all"). Default hides archived. */
+  archived: z.enum(['true', 'false', 'all']).optional(),
+  /** Backlog folder id, or "none" for tasks outside any folder. */
+  backlogFolderId: z.union([uuidSchema, z.literal('none')]).optional(),
+  timeHorizon: timeHorizonSchema.optional(),
+  objectiveId: uuidSchema.optional(),
   sortBy: sortBySchema.optional(),
   page: z.coerce.number().int().min(1).default(1),
   // Must stay >= RANGE_FETCH_LIMIT in apps/web/src/hooks/useKanbanRangePrefetch.ts,

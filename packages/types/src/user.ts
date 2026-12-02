@@ -88,6 +88,27 @@ export interface UserPreferences {
    * total switches it. Defaults to "planned".
    */
   workloadCounter?: "planned" | "actual";
+
+  /** Planned minutes per day before the workload bar warns (default 480) */
+  workloadThresholdMins?: number;
+
+  /** Working window per weekday (key "0" = Sunday), "HH:mm" */
+  workingHours?: Record<string, { start: string; end: string }>;
+
+  /** Move unfinished tasks to today when the planning ritual starts */
+  planningAutoRollover?: boolean;
+
+  /** Archive unfinished backlog tasks older than this many days (default 30) */
+  autoArchiveAfterDays?: number;
+
+  /** Pomodoro lengths in minutes (default 25 / 5) */
+  pomodoro?: { focusMins: number; breakMins: number };
+
+  /** When to nudge for daily planning, "HH:mm" */
+  dailyPlanningTime?: string;
+
+  /** When to nudge for the daily shutdown, "HH:mm" */
+  shutdownTime?: string;
 }
 
 /**

@@ -13,6 +13,17 @@ export interface UserPreferences {
   homeTab?: "board" | "tasks" | "calendar";
   addTaskPosition?: "top" | "bottom";
   timezoneManuallySet?: boolean;
+  weekStartsOn?: 0 | 1;
+  /** Minutes of planned work per day before the workload bar warns. Default 480. */
+  workloadThresholdMins?: number;
+  /** Per weekday (0 = Sunday) working window as "HH:mm". Missing day = off. */
+  workingHours?: Record<string, { start: string; end: string }>;
+  planningAutoRollover?: boolean;
+  /** Unfinished backlog tasks older than this many days are archived. Default 30. */
+  autoArchiveAfterDays?: number;
+  pomodoro?: { focusMins: number; breakMins: number };
+  dailyPlanningTime?: string;
+  shutdownTime?: string;
 }
 
 export const users = pgTable('users', {

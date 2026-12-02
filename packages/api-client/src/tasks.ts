@@ -177,6 +177,14 @@ function filtersToSearchParams(
     backlog: filters.backlog !== undefined ? String(filters.backlog) : undefined,
     // Priority filter (P0, P1, P2, P3)
     priority: filters.priority,
+    // Channel filter: comma-separated ids ("none" = no channel)
+    channelIds: filters.channelIds?.length
+      ? filters.channelIds.join(",")
+      : undefined,
+    archived: filters.archived,
+    backlogFolderId: filters.backlogFolderId,
+    timeHorizon: filters.timeHorizon,
+    objectiveId: filters.objectiveId,
     // Sort by field
     sortBy: filters.sortBy,
     // Limit results

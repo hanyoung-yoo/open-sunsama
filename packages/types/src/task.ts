@@ -4,6 +4,7 @@
  */
 
 import type { TaskExternalLink } from "./integration.js";
+import type { TimeHorizon } from "./parity.js";
 
 /**
  * Task priority levels.
@@ -71,6 +72,27 @@ export interface Task {
    */
   subtasksHidden: boolean;
 
+  /** Channel the task belongs to; null = no channel */
+  channelId: string | null;
+
+  /** Due date, YYYY-MM-DD */
+  dueDate: string | null;
+
+  /** Hidden from the backlog until this date (YYYY-MM-DD) */
+  snoozeUntil: string | null;
+
+  /** When the task was archived; null = active */
+  archivedAt: Date | null;
+
+  /** Backlog folder the task sits in */
+  backlogFolderId: string | null;
+
+  /** Backlog time horizon group */
+  timeHorizon: TimeHorizon;
+
+  /** Weekly objective the task contributes to */
+  objectiveId: string | null;
+
   /**
    * ID of the task series this instance belongs to.
    * Null for regular (non-recurring) tasks.
@@ -133,6 +155,16 @@ export interface CreateTaskInput {
 
   /** Priority level (P0=Critical, P1=High, P2=Medium, P3=Low) */
   priority?: TaskPriority;
+
+  /** Channel id */
+  channelId?: string | null;
+  /** Due date, YYYY-MM-DD */
+  dueDate?: string | null;
+  /** Hide until this date, YYYY-MM-DD */
+  snoozeUntil?: string | null;
+  backlogFolderId?: string | null;
+  timeHorizon?: TimeHorizon;
+  objectiveId?: string | null;
 }
 
 /**
@@ -173,6 +205,19 @@ export interface UpdateTaskInput {
 
   /** Whether to hide subtasks in the task card view */
   subtasksHidden?: boolean;
+
+  /** ISO datetime to archive the task, null to restore it */
+  archivedAt?: string | null;
+
+  /** Channel id */
+  channelId?: string | null;
+  /** Due date, YYYY-MM-DD */
+  dueDate?: string | null;
+  /** Hide until this date, YYYY-MM-DD */
+  snoozeUntil?: string | null;
+  backlogFolderId?: string | null;
+  timeHorizon?: TimeHorizon;
+  objectiveId?: string | null;
 }
 
 /**
@@ -216,7 +261,7 @@ export interface MoveTaskInput {
 /**
  * Sort options for task queries.
  */
-export type TaskSortBy = "priority" | "position" | "createdAt";
+export type TaskSortBy = "priority" | "position" | "createdAt" | "dueDate";
 
 /**
  * Filter options for querying tasks.
@@ -252,6 +297,19 @@ export interface TaskFilterInput {
 
   /** Filter by priority level */
   priority?: TaskPriority;
+
+  /** Only tasks in these channels; "none" matches tasks without a channel */
+  channelIds?: string[];
+
+  /** "true" = only archived, "all" = include archived. Default hides archived. */
+  archived?: "true" | "false" | "all";
+
+  /** Backlog folder id, or "none" */
+  backlogFolderId?: string;
+
+  timeHorizon?: TimeHorizon;
+
+  objectiveId?: string;
 
   /**
    * If true, the server inlines each task's subtasks into the response as
