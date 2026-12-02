@@ -75,6 +75,7 @@ import { TaskSeriesBanner } from "./task-series-banner";
 import { TaskSourceChips } from "./task-source-chip";
 import { RepeatConfigDialog } from "./repeat-config-popover";
 import { PriorityMenu } from "./priority-menu";
+import { ChannelField } from "@/components/channels/channel-field";
 import { PriorityIcon, PRIORITY_META } from "@/components/ui/priority-badge";
 import { WithShortcut } from "@/components/ui/with-shortcut";
 import { useCreateTaskSeries } from "@/hooks/useTaskSeries";
@@ -137,6 +138,7 @@ export function TaskModal({
   // Composer-only state: everything a new task carries before it exists.
   const [draftPriority, setDraftPriority] = React.useState<TaskPriority>("P2");
   const [draftDate, setDraftDate] = React.useState<string | null>(null);
+  const [draftChannelId, setDraftChannelId] = React.useState<string | null>(null);
   const [draftSubtasks, setDraftSubtasks] = React.useState<DraftSubtask[]>([]);
   const { addPosition, setAddPosition } = useAddTaskPosition();
   const placeNewTask = usePlaceNewTask(draftDate);
@@ -151,6 +153,7 @@ export function TaskModal({
     setPlannedMins(null);
     setDraftPriority("P2");
     setDraftDate(createDefaults?.scheduledDate ?? null);
+    setDraftChannelId(null);
     setDraftSubtasks([]);
   }, [open, isCompose]);
 
@@ -508,6 +511,7 @@ export function TaskModal({
         scheduledDate: draftDate ?? undefined,
         estimatedMins: plannedMins ?? undefined,
         priority: draftPriority,
+        channelId: draftChannelId ?? undefined,
       });
       // In order, so the checklist keeps the order it was typed in.
       for (const [position, st] of draftSubtasks.entries()) {
@@ -541,6 +545,7 @@ export function TaskModal({
           notes: description,
           priority: draftPriority,
           scheduledDate: draftDate,
+          channelId: draftChannelId,
           estimatedMins: plannedMins,
           actualMins: null,
           completedAt: null,
@@ -641,6 +646,14 @@ export function TaskModal({
             />
           </PopoverContent>
         </Popover>
+        <ChannelField
+          value={renderTask.channelId}
+          onChange={(channelId) => {
+            if (isCompose) setDraftChannelId(channelId);
+            if (task) updateTask.mutate({ id: task.id, data: { channelId } });
+          }}
+          className={cn(fieldButton, fieldValue)}
+        />
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">

@@ -14,6 +14,14 @@ import { PriorityIcon, PRIORITY_META } from "@/components/ui/priority-badge";
 import { PriorityMenu } from "./priority-menu";
 import { DatePickerPopover } from "./task-date-picker";
 import { parseSubtaskTitles } from "./subtask-add-row";
+import { ChannelField } from "@/components/channels/channel-field";
+import { ChannelRow } from "@/components/channels/channel-picker";
+import {
+  nextChannelColor,
+  useChannels,
+  useCreateChannel,
+} from "@/hooks/useChannels";
+import { findChannelToken } from "@/lib/channel-token";
 
 interface DraftLine {
   id: number;
@@ -32,6 +40,7 @@ export interface ComposerValues {
   subtasks: string[];
   estimatedMins: number | null;
   priority: TaskPriority;
+  channelId?: string | null;
 }
 
 interface AddTaskComposerProps {
@@ -85,6 +94,36 @@ export function AddTaskComposer({
   const [priority, setPriority] = React.useState<TaskPriority>("P2");
   const [plannedOpen, setPlannedOpen] = React.useState(false);
   const [priorityOpen, setPriorityOpen] = React.useState(false);
+  const [channelId, setChannelId] = React.useState<string | null>(null);
+  const [suggestIndex, setSuggestIndex] = React.useState(0);
+  const { data: channels = [] } = useChannels();
+  const createChannel = useCreateChannel();
+  // "#wor" at the end of the title offers matching channels (or a new one).
+  const token = findChannelToken(title);
+  const suggestions = token
+    ? channels.filter((c) => c.name.toLowerCase().includes(token.query.toLowerCase()))
+    : [];
+  const canCreateFromToken =
+    !!token &&
+    token.query.length > 0 &&
+    !channels.some((c) => c.name.toLowerCase() === token.query.toLowerCase());
+  const suggestCount = suggestions.length + (canCreateFromToken ? 1 : 0);
+  const applyToken = async (index: number) => {
+    if (!token) return;
+    let id: string;
+    if (index < suggestions.length) id = suggestions[index]!.id;
+    else {
+      const created = await createChannel.mutateAsync({
+        name: token.query,
+        color: nextChannelColor(channels),
+      });
+      id = created.id;
+    }
+    setChannelId(id);
+    setTitle(title.slice(0, token.start).trimEnd() + (token.start > 0 ? " " : ""));
+    setSuggestIndex(0);
+    refocus();
+  };
   usePriorityShortcut(true, (value) => {
     setPriority(value);
     setPriorityOpen(false);
@@ -121,7 +160,7 @@ export function AddTaskComposer({
     onDone();
     const subtaskTitles = lines.map((l) => l.title.trim()).filter(Boolean);
     if (onSubmit) {
-      onSubmit({ title: trimmed, subtasks: subtaskTitles, estimatedMins: planned, priority });
+      onSubmit({ title: trimmed, subtasks: subtaskTitles, estimatedMins: planned, priority, channelId });
       return;
     }
     // The create is optimistic: the card shows at once, so nothing waits here.
@@ -131,6 +170,7 @@ export function AddTaskComposer({
         scheduledDate: date ?? undefined,
         estimatedMins: planned ?? undefined,
         priority,
+        channelId: channelId ?? undefined,
       })
       .then(async (task) => {
         // Explicit positions keep the typed order; the requests run in parallel.
@@ -227,9 +267,31 @@ export function AddTaskComposer({
         ref={inputRef}
         autoFocus
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        onChange={(e) => {
+          setTitle(e.target.value);
+          setSuggestIndex(0);
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing || e.altKey) return;
+          if (token && suggestCount > 0) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const step = e.key === "ArrowDown" ? 1 : -1;
+              setSuggestIndex((i) => (i + step + suggestCount) % suggestCount);
+              return;
+            }
+            if (e.key === "Enter" || e.key === "Tab") {
+              e.preventDefault();
+              void applyToken(suggestIndex);
+              return;
+            }
+            if (e.key === "Escape") {
+              // Close the list without closing the composer.
+              e.stopPropagation();
+              setTitle(title.slice(0, token.start) + title.slice(token.start + 1));
+              return;
+            }
+          }
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             submit();
@@ -251,6 +313,33 @@ export function AddTaskComposer({
         maxLength={500}
         className="w-full bg-transparent px-4 pb-2 pt-3.5 text-[15px] outline-hidden placeholder:text-muted-foreground/60"
       />
+      {token && suggestCount > 0 && (
+        <ul
+          role="listbox"
+          aria-label="Channels"
+          className="mx-3 mb-1 max-h-44 overflow-y-auto rounded-md border border-border/60 bg-popover p-1"
+        >
+          {suggestions.map((c, i) => (
+            <li key={c.id} role="option" aria-selected={i === suggestIndex}>
+              <ChannelRow channel={c} active={i === suggestIndex} onClick={() => void applyToken(i)} />
+            </li>
+          ))}
+          {canCreateFromToken && (
+            <li role="option" aria-selected={suggestIndex === suggestions.length}>
+              <button
+                type="button"
+                onClick={() => void applyToken(suggestions.length)}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-accent",
+                  suggestIndex === suggestions.length && "bg-accent"
+                )}
+              >
+                Create <span className="font-medium">#{token.query}</span>
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
       {lines.length > 0 && (
         <ul className="px-4 pb-1.5" aria-label="Subtasks">
           {lines.map((line, index) => (
@@ -400,6 +489,17 @@ export function AddTaskComposer({
               />
             </PopoverContent>
           </Popover>
+
+          <ChannelField
+            value={channelId}
+            onChange={setChannelId}
+            showLabel={false}
+            className={cn(chip, channelId && "text-foreground")}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              refocus();
+            }}
+          />
 
           {showPosition && (
           <WithShortcut

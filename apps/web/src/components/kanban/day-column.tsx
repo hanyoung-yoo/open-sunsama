@@ -28,6 +28,7 @@ import { ScrollArea, Skeleton } from "@/components/ui";
 import { SortableTaskCard, TaskCard, TaskCardPlaceholder } from "./task-card";
 import { AddTaskInline } from "./add-task-inline";
 import { type SortOption, parseSortOption } from "./kanban-board-toolbar";
+import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
 import { useTasksDnd } from "@/lib/dnd/tasks-dnd-context";
 
 // Priority order for sorting (lower number = higher priority)
@@ -141,8 +142,10 @@ export function DayColumn({
   // when React Query refetches or optimistic updates change the data mid-drag
   // Board-level search: match on the title and the plain text of the notes.
   const query = searchQuery.trim().toLowerCase();
+  const { selected: channelFilter } = useChannelFilter();
   const matchesQuery = React.useCallback(
     (task: Task) => {
+      if (!matchesChannelFilter(task.channelId, channelFilter)) return false;
       if (!query) return true;
       const notes = task.notes?.replace(/<[^>]*>/g, " ") ?? "";
       return (
@@ -150,7 +153,7 @@ export function DayColumn({
         notes.toLowerCase().includes(query)
       );
     },
-    [query]
+    [query, channelFilter]
   );
 
   const pendingTasks = React.useMemo(() => {

@@ -274,6 +274,7 @@ export function CalendarSettings() {
       isEnabled?: boolean;
       isDefaultForEvents?: boolean;
       isDefaultForTasks?: boolean;
+      defaultChannelId?: string | null;
       color?: string | null;
     }
   ) => {

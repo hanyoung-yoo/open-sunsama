@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { users } from './users';
 import { calendarAccounts } from './calendar-accounts';
 import { calendarEvents } from './calendar-events';
+import { channels } from './channels';
 
 export const calendars = pgTable('calendars', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -23,6 +24,9 @@ export const calendars = pgTable('calendars', {
   isDefaultForEvents: boolean('is_default_for_events').notNull().default(false),
   isDefaultForTasks: boolean('is_default_for_tasks').notNull().default(false),
   isReadOnly: boolean('is_read_only').notNull().default(false), // Provider-level permission
+
+  // Events synced from this calendar show under this channel (and its color).
+  defaultChannelId: uuid('default_channel_id').references(() => channels.id, { onDelete: 'set null' }),
 
   syncToken: varchar('sync_token', { length: 500 }), // Calendar-level sync token
 
@@ -72,6 +76,7 @@ export const insertCalendarSchema = createInsertSchema(calendars, {
   isDefaultForEvents: z.boolean().optional(),
   isDefaultForTasks: z.boolean().optional(),
   isReadOnly: z.boolean().optional(),
+  defaultChannelId: z.string().uuid().optional().nullable(),
   syncToken: z.string().max(500).optional(),
 });
 

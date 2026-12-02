@@ -11,6 +11,7 @@ import type { Task } from "@open-sunsama/types";
 import { useTasks, useCompleteTask } from "@/hooks/useTasks";
 import { TaskCardContent } from "@/components/kanban/task-card-content";
 import { TaskContextMenu } from "@/components/kanban/task-context-menu";
+import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
 import { useTasksDnd } from "@/lib/dnd/tasks-dnd-context";
 import { cn } from "@/lib/utils";
 import { Button, ScrollArea, Skeleton } from "@/components/ui";
@@ -34,6 +35,7 @@ export function BacklogPanel({ className }: { className?: string }) {
     limit: BACKLOG_LIMIT,
   });
   const { activeTask, isDragging } = useTasksDnd();
+  const { selected: channelFilter } = useChannelFilter();
 
   // If we hit exactly the limit, there may be more tasks than shown
   const maybeTruncated = (tasks?.length ?? 0) >= BACKLOG_LIMIT;
@@ -50,7 +52,9 @@ export function BacklogPanel({ className }: { className?: string }) {
   // Separate pending and completed tasks
   // CRITICAL: Preserve the actively dragged task to prevent removeChild DOM errors
   const { pendingTasks, completedTasks } = React.useMemo(() => {
-    const all = tasks ?? [];
+    const all = (tasks ?? []).filter((t) =>
+      matchesChannelFilter(t.channelId, channelFilter)
+    );
     let pending = all
       .filter((task) => !task.completedAt)
       .sort((a, b) => a.position - b.position);
@@ -65,7 +69,7 @@ export function BacklogPanel({ className }: { className?: string }) {
     }
 
     return { pendingTasks: pending, completedTasks: completed };
-  }, [tasks, isDragging, activeTask]);
+  }, [tasks, isDragging, activeTask, channelFilter]);
 
   return (
     <div

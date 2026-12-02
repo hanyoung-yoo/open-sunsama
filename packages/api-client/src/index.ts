@@ -241,6 +241,16 @@ export function createApi(config: ApiClientConfig) {
     notifications: createNotificationsApi(client),
     /** Ideas API methods (boards / columns / idea cards) */
     ideas: createIdeasApi(client),
+    /** Channels (task groups) */
+    channels: createChannelsApi(client),
+    /** Backlog folders */
+    backlogFolders: createBacklogFoldersApi(client),
+    /** Weekly objectives */
+    objectives: createObjectivesApi(client),
+    /** Daily wraps, daily plans, weekly reviews */
+    rituals: createRitualsApi(client),
+    /** Pomodoro focus and break sessions */
+    focusSessions: createFocusSessionsApi(client),
     /**
      * Update the authentication token
      */

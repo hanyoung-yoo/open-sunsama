@@ -13,6 +13,7 @@ import {
   Monitor,
   Repeat,
   Plug,
+  Hash,
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearch, useNavigate } from "@tanstack/react-router";
@@ -38,6 +39,7 @@ import {
   DesktopSettings,
   RoutinesSettings,
   IntegrationsSettings,
+  ChannelSettings,
 } from "@/components/settings";
 
 type SettingsTab =
@@ -45,6 +47,7 @@ type SettingsTab =
   | "security"
   | "appearance"
   | "tasks"
+  | "channels"
   | "routines"
   | "calendars"
   | "integrations"
@@ -58,6 +61,7 @@ const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
   { id: "security", label: "Security", icon: Lock },
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "tasks", label: "Tasks", icon: ListTodo },
+  { id: "channels", label: "Channels", icon: Hash },
   { id: "routines", label: "Routines", icon: Repeat },
   { id: "calendars", label: "Calendars", icon: CalendarDays },
   { id: "integrations", label: "Integrations", icon: Plug },
@@ -77,6 +81,8 @@ function SettingsContent({ tab }: { tab: SettingsTab }) {
       return <AppearanceSettings />;
     case "tasks":
       return <TaskSettings />;
+    case "channels":
+      return <ChannelSettings />;
     case "routines":
       return <RoutinesSettings />;
     case "calendars":

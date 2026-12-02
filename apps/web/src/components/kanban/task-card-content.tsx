@@ -21,6 +21,8 @@ import { EDIT_ESTIMATE_EVENT } from "@/components/task-shortcuts-handler";
 import { PRIORITY_META } from "@/components/ui/priority-badge";
 import { PriorityMenu } from "./priority-menu";
 import { TaskSourceChips } from "./task-source-chip";
+import { ChannelPicker } from "@/components/channels/channel-picker";
+import { useChannelMap } from "@/hooks/useChannels";
 
 interface TaskCardContentProps {
   task: Task;
@@ -73,6 +75,9 @@ export function TaskCardContent({
   onUpdateTask,
 }: TaskCardContentProps) {
   const { setHoveredTask } = useHoveredTask();
+  const channels = useChannelMap();
+  const channel = task.channelId ? channels.get(task.channelId) : undefined;
+  const [channelOpen, setChannelOpen] = React.useState(false);
 
   // "E" while hovering a card opens its planned-time picker.
   React.useEffect(() => {
@@ -197,7 +202,8 @@ export function TaskCardContent({
   );
 
   const hasSubtasks = !!subtasks?.length && !subtasksHidden;
-  const showMeta = !!formattedTime || task.priority !== "P2" || !!tag;
+  const showMeta =
+    !!formattedTime || task.priority !== "P2" || !!tag || !!channel;
 
   return (
     <div
@@ -221,6 +227,15 @@ export function TaskCardContent({
         setHoveredTask(null);
       }}
     >
+      {/* The channel's color runs down the left edge. */}
+      {channel && (
+        <span
+          aria-hidden
+          data-testid="channel-strip"
+          className="absolute inset-y-1.5 left-0 w-[3px] rounded-full"
+          style={{ backgroundColor: channel.color }}
+        />
+      )}
       {/* Checkbox, title, and the time on the right: one line to scan. */}
       <div className="flex items-start gap-2.5">
         <WithShortcut
@@ -275,7 +290,29 @@ export function TaskCardContent({
             </span>
           )}
           {priorityChip}
-          {tag && (
+          {channel && (
+            <Popover open={channelOpen} onOpenChange={setChannelOpen}>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label={`Channel: ${channel.name}`}
+                  className="ml-auto max-w-[60%] truncate text-[11px] hover:underline"
+                  style={{ color: channel.color }}
+                >
+                  # {channel.name}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="end" onClick={(e) => e.stopPropagation()}>
+                <ChannelPicker
+                  value={task.channelId}
+                  onChange={(channelId) => onUpdateTask?.({ channelId })}
+                  onClose={() => setChannelOpen(false)}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+          {tag && !channel && (
             <span
               className="ml-auto text-[11px]"
               style={{ color: tagColor || "hsl(var(--muted-foreground))" }}

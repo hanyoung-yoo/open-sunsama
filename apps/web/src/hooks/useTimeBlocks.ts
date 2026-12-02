@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import type { TimeBlockFilterInput } from "@open-sunsama/types";
 import { getApi } from "@/lib/api";
 import { timeBlockKeys } from "@/lib/query-keys";
+import { useChannelMap } from "@/hooks/useChannels";
+import { withChannelBlockColors } from "@/lib/channel-colors";
 
 // Re-export so existing `import { timeBlockKeys } from "./useTimeBlocks"`
 // callers keep working while the canonical source lives in lib/query-keys.
@@ -14,12 +16,15 @@ export function useTimeBlocks(
   filters?: TimeBlockFilterInput,
   options?: { enabled?: boolean }
 ) {
+  const channels = useChannelMap();
   return useQuery({
     queryKey: timeBlockKeys.list(filters ?? {}),
     queryFn: async () => {
       const api = getApi();
       return await api.timeBlocks.list(filters);
     },
+    // A task's channel color shows on its calendar blocks.
+    select: (blocks) => withChannelBlockColors(blocks, channels),
     enabled: options?.enabled ?? true,
   });
 }

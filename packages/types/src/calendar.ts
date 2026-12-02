@@ -30,6 +30,8 @@ export interface Calendar {
   isEnabled: boolean;
   isDefaultForEvents: boolean;
   isDefaultForTasks: boolean;
+  /** Channel that events from this calendar belong to */
+  defaultChannelId?: string | null;
   isReadOnly: boolean;
   createdAt: string;
   updatedAt: string;
@@ -89,6 +91,8 @@ export interface UpdateCalendarRequest {
   isEnabled?: boolean;
   isDefaultForEvents?: boolean;
   isDefaultForTasks?: boolean;
+  /** Channel for events from this calendar; null clears it */
+  defaultChannelId?: string | null;
   /**
    * Override the color the provider returned at sync time. Pass null
    * to clear the override — the column then stays null until the

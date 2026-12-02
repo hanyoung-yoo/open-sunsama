@@ -15,6 +15,8 @@ import { isDeclined } from "@/lib/declined-event";
 import { calendarKeys } from "@/lib/query-keys";
 import { isDesktop } from "@/lib/desktop";
 import { trackGoal } from "@/lib/analytics";
+import { useChannelMap } from "@/hooks/useChannels";
+import { withChannelEventColors } from "@/lib/channel-colors";
 
 /**
  * Map a write-back API error into a human-readable {title, description}
@@ -124,6 +126,7 @@ function withoutDeclined(events: CalendarEvent[]): CalendarEvent[] {
 export function useCalendarEvents(from: string, to: string, enabled = true) {
   const { user } = useAuth();
   const showDeclined = user?.preferences?.showDeclinedEvents ?? true;
+  const channels = useChannelMap();
 
   return useQuery({
     queryKey: calendarKeys.events(from, to),
@@ -135,7 +138,11 @@ export function useCalendarEvents(from: string, to: string, enabled = true) {
       );
       return response.data;
     },
-    select: showDeclined ? undefined : withoutDeclined,
+    select: (events) =>
+      withChannelEventColors(
+        showDeclined ? events : withoutDeclined(events),
+        channels
+      ),
     enabled,
   });
 }

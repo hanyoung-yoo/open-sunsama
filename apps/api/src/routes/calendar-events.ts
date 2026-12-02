@@ -173,6 +173,7 @@ calendarEventsRouter.get(
         name: calendars.name,
         color: calendars.color,
         accountId: calendars.accountId,
+        defaultChannelId: calendars.defaultChannelId,
       })
       .from(calendars)
       .where(inArray(calendars.id, calendarIdFilter));
@@ -195,6 +196,7 @@ calendarEventsRouter.get(
               id: calendar.id,
               name: calendar.name,
               color: calendar.color,
+              defaultChannelId: calendar.defaultChannelId,
             }
           : null,
       };

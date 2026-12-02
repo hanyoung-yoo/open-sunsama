@@ -34,3 +34,4 @@ export {
   INTEGRATION_PROVIDER_CONFIG,
   getIntegrationProviderConfig,
 } from "./integration-provider-icons";
+export { ChannelSettings } from "./channel-settings";
