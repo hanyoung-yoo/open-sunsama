@@ -61,6 +61,8 @@ export const updateCalendarSettingsSchema = z.object({
   isEnabled: z.boolean().optional(),
   isDefaultForEvents: z.boolean().optional(),
   isDefaultForTasks: z.boolean().optional(),
+  /** Channel that events from this calendar belong to; null clears it. */
+  defaultChannelId: z.uuid().nullable().optional(),
   color: z
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/, { error: 'color must be a #RRGGBB hex string' })

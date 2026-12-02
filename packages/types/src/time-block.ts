@@ -19,6 +19,12 @@ export interface TimeBlock {
   /** ID of the task associated with this time block (optional) */
   taskId: string | null;
 
+  /** Calendar the block is mirrored to as an event (null = not mirrored) */
+  calendarId?: string | null;
+
+  /** Local id of the mirrored calendar event */
+  externalEventId?: string | null;
+
   /** Title/label for the time block */
   title: string;
 
@@ -77,6 +83,9 @@ export interface CreateTimeBlockInput {
 
   /** Additional notes or details */
   notes?: string;
+
+  calendarId?: string | null;
+  externalEventId?: string | null;
 }
 
 /**
@@ -101,6 +110,10 @@ export interface UpdateTimeBlockInput {
 
   /** Updated notes (use null to clear) */
   notes?: string | null;
+
+  /** Mirror links; set by the web app after writing the block to a calendar */
+  calendarId?: string | null;
+  externalEventId?: string | null;
 }
 
 /**

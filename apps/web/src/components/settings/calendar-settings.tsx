@@ -1,3 +1,4 @@
+import { TaskCalendarSetting } from "./task-calendar-setting";
 import * as React from "react";
 import { Clock, Loader2, Plus } from "lucide-react";
 import {
@@ -274,6 +275,7 @@ export function CalendarSettings() {
       isEnabled?: boolean;
       isDefaultForEvents?: boolean;
       isDefaultForTasks?: boolean;
+      defaultChannelId?: string | null;
       color?: string | null;
     }
   ) => {
@@ -303,6 +305,7 @@ export function CalendarSettings() {
     <div className="space-y-4">
       <WorkingHoursCard />
       <CalendarDisplayCard />
+      <TaskCalendarSetting />
       <Card>
         <CardHeader>
           <CardTitle>Calendar Integration</CardTitle>

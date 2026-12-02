@@ -255,6 +255,13 @@ export function useCreateTask() {
         seriesInstanceNumber: null,
         timerStartedAt: null,
         timerAccumulatedSeconds: 0,
+        channelId: data.channelId ?? null,
+        dueDate: data.dueDate ?? null,
+        snoozeUntil: data.snoozeUntil ?? null,
+        archivedAt: null,
+        backlogFolderId: data.backlogFolderId ?? null,
+        timeHorizon: data.timeHorizon ?? "none",
+        objectiveId: data.objectiveId ?? null,
         createdAt: now,
         updatedAt: now,
       };

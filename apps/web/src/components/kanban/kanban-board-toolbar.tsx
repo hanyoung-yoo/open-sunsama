@@ -23,6 +23,7 @@ import {
 import { WithShortcut, KeyCaps } from "@/components/ui/with-shortcut";
 import { MonthGrid } from "@/components/ui/month-grid";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ChannelFilterMenu } from "@/components/channels/channel-filter-menu";
 import { SHORTCUTS, formatShortcut } from "@/hooks/useKeyboardShortcuts";
 
 // Extended sort option that includes direction
@@ -231,6 +232,8 @@ export function KanbanBoardToolbar({
           onChange={onSearchQueryChange}
           placeholder="Search tasks…"
         />
+
+        <ChannelFilterMenu />
 
         {/* Sort Dropdown */}
         <DropdownMenu>

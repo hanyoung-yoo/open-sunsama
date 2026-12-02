@@ -18,6 +18,19 @@ import { timeBlocks } from "./time-blocks";
 import { attachments } from "./attachments";
 import { taskSeries } from "./task-series";
 import { taskExternalLinks } from "./task-external-links";
+import { channels } from "./channels";
+import { backlogFolders } from "./backlog-folders";
+import { objectives } from "./objectives";
+
+export const TIME_HORIZONS = [
+  "none",
+  "this_week",
+  "next_week",
+  "this_month",
+  "next_month",
+  "someday",
+] as const;
+export type TimeHorizon = (typeof TIME_HORIZONS)[number];
 
 export const tasks = pgTable(
   "tasks",
@@ -35,6 +48,26 @@ export const tasks = pgTable(
     completedAt: timestamp("completed_at"),
     position: integer("position").notNull().default(0),
     subtasksHidden: boolean("subtasks_hidden").notNull().default(false),
+
+    // Sunsama-parity fields
+    channelId: uuid("channel_id").references(() => channels.id, {
+      onDelete: "set null",
+    }),
+    dueDate: date("due_date"),
+    /** Hidden from the backlog until this date, then back in today's column. */
+    snoozeUntil: date("snooze_until"),
+    archivedAt: timestamp("archived_at"),
+    backlogFolderId: uuid("backlog_folder_id").references(
+      () => backlogFolders.id,
+      { onDelete: "set null" }
+    ),
+    timeHorizon: varchar("time_horizon", { length: 16 })
+      .$type<TimeHorizon>()
+      .notNull()
+      .default("none"),
+    objectiveId: uuid("objective_id").references(() => objectives.id, {
+      onDelete: "set null",
+    }),
 
     // Recurring task fields
     /**
@@ -71,6 +104,9 @@ export const tasks = pgTable(
       .where(sql`${table.completedAt} IS NULL`),
     // Index for finding all instances of a series
     index("tasks_series_idx").on(table.seriesId),
+    index("tasks_channel_idx").on(table.channelId),
+    index("tasks_objective_idx").on(table.objectiveId),
+    index("tasks_backlog_folder_idx").on(table.backlogFolderId),
     // Unique constraint to prevent duplicate recurring task instances
     // Only applies when seriesId is not null (recurring tasks)
     uniqueIndex("tasks_series_date_unique_idx")
@@ -114,6 +150,7 @@ export const insertTaskSchema = createInsertSchema(tasks, {
   priority: z.enum(TASK_PRIORITIES).optional(),
   position: z.number().int().nonnegative().optional(),
   subtasksHidden: z.boolean().optional(),
+  timeHorizon: z.enum(TIME_HORIZONS).optional(),
 });
 
 export const selectTaskSchema = createSelectSchema(tasks);

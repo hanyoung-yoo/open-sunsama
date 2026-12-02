@@ -21,6 +21,9 @@ export const timeBlocks = pgTable(
     durationMins: integer('duration_mins').notNull(),
     color: varchar('color', { length: 7 }).default('#3B82F6'), // Hex color
     position: integer('position').notNull().default(0),
+    /** Calendar this block is mirrored to as an event, and that event's local id. */
+    calendarId: uuid('calendar_id'),
+    externalEventId: uuid('external_event_id'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

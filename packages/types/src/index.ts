@@ -199,3 +199,27 @@ export type {
   UpdateIdeaSubtaskInput,
   ReorderIdeaSubtasksInput,
 } from "./idea.js";
+
+// Sunsama-parity types
+export type {
+  TimeHorizon,
+  Channel,
+  CreateChannelInput,
+  UpdateChannelInput,
+  BacklogFolder,
+  Objective,
+  CreateObjectiveInput,
+  UpdateObjectiveInput,
+  DailyWrapHighlight,
+  DailyWrap,
+  SaveDailyWrapInput,
+  DailyPlan,
+  SaveDailyPlanInput,
+  WeeklyReview,
+  SaveWeeklyReviewInput,
+  FocusSessionKind,
+  FocusSessionStatus,
+  FocusSession,
+  StartFocusSessionInput,
+  DateRangeQuery,
+} from "./parity.js";

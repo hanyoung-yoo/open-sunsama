@@ -19,10 +19,11 @@ import {
   subtasks,
   taskExternalLinks,
   sql,
+  or,
   notificationPreferences,
 } from "@open-sunsama/database";
 import { users, rolloverLogs } from "@open-sunsama/database/schema";
-import { NotFoundError, uuidSchema } from "@open-sunsama/utils";
+import { NotFoundError, uuidSchema, dateSchema } from "@open-sunsama/utils";
 import { auth, requireScopes, type AuthVariables } from "../middleware/auth.js";
 import {
   createTaskSchema,
@@ -42,7 +43,9 @@ import {
 import { moveBlocksWithTasks } from "../services/task-blocks.js";
 import { format, subDays } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
+import { assertTaskRefsOwned } from "../lib/ownership.js";
 import { getPgBoss, JOBS } from "../lib/pgboss.js";
+import { runHousekeeping } from "../lib/housekeeping.js";
 
 const tasksRouter = new Hono<{ Variables: AuthVariables }>();
 tasksRouter.use("*", auth);
@@ -72,6 +75,26 @@ tasksRouter.get(
     else if (filters.backlog === "false")
       conditions.push(isNotNull(tasks.scheduledDate));
     if (filters.priority) conditions.push(eq(tasks.priority, filters.priority));
+    // Archived tasks stay out of every list unless asked for.
+    if (filters.archived === "true") conditions.push(isNotNull(tasks.archivedAt));
+    else if (filters.archived !== "all") conditions.push(isNull(tasks.archivedAt));
+    if (filters.channelIds) {
+      const wantsNone = filters.channelIds.includes("none");
+      const ids = filters.channelIds.filter((x) => x !== "none");
+      const parts = [];
+      if (ids.length > 0) parts.push(inArray(tasks.channelId, ids));
+      if (wantsNone) parts.push(isNull(tasks.channelId));
+      const channelCond = or(...parts);
+      if (channelCond) conditions.push(channelCond);
+    }
+    if (filters.backlogFolderId === "none")
+      conditions.push(isNull(tasks.backlogFolderId));
+    else if (filters.backlogFolderId)
+      conditions.push(eq(tasks.backlogFolderId, filters.backlogFolderId));
+    if (filters.timeHorizon)
+      conditions.push(eq(tasks.timeHorizon, filters.timeHorizon));
+    if (filters.objectiveId)
+      conditions.push(eq(tasks.objectiveId, filters.objectiveId));
     if (filters.search) {
       // Every whitespace-separated term must appear in the title or the notes,
       // so "web analytics" matches a title where the words aren't adjacent.
@@ -103,6 +126,13 @@ tasksRouter.get(
       ];
     } else if (filters.sortBy === "createdAt") {
       orderByClause = [desc(tasks.createdAt)];
+    } else if (filters.sortBy === "dueDate") {
+      // Soonest due date first; tasks without one last.
+      orderByClause = [
+        sql`${tasks.dueDate} ASC NULLS LAST`,
+        asc(tasks.position),
+        desc(tasks.createdAt),
+      ];
     } else {
       // Default: position (original behavior)
       orderByClause = [
@@ -197,6 +227,7 @@ tasksRouter.post(
     const userId = c.get("userId");
     const data = c.req.valid("json");
     const db = getDb();
+    await assertTaskRefsOwned(db, userId, data);
 
     let position = data.position;
     if (position === undefined) {
@@ -225,6 +256,12 @@ tasksRouter.post(
         estimatedMins: data.estimatedMins ?? null,
         priority: data.priority ?? "P2",
         position,
+        channelId: data.channelId ?? null,
+        dueDate: data.dueDate ?? null,
+        snoozeUntil: data.snoozeUntil ?? null,
+        backlogFolderId: data.backlogFolderId ?? null,
+        timeHorizon: data.timeHorizon ?? "none",
+        objectiveId: data.objectiveId ?? null,
       })
       .returning();
 
@@ -369,6 +406,21 @@ tasksRouter.patch(
       if (updates.position !== undefined) updateData.position = updates.position;
       if (updates.subtasksHidden !== undefined)
         updateData.subtasksHidden = updates.subtasksHidden;
+      await assertTaskRefsOwned(db, userId, updates);
+      if (updates.channelId !== undefined) updateData.channelId = updates.channelId;
+      if (updates.dueDate !== undefined) updateData.dueDate = updates.dueDate;
+      if (updates.snoozeUntil !== undefined)
+        updateData.snoozeUntil = updates.snoozeUntil;
+      if (updates.backlogFolderId !== undefined)
+        updateData.backlogFolderId = updates.backlogFolderId;
+      if (updates.timeHorizon !== undefined)
+        updateData.timeHorizon = updates.timeHorizon;
+      if (updates.objectiveId !== undefined)
+        updateData.objectiveId = updates.objectiveId;
+      if (updates.archivedAt !== undefined)
+        updateData.archivedAt = updates.archivedAt
+          ? new Date(updates.archivedAt)
+          : null;
       let timerStopped: number | null = null;
       if (updates.actualMins !== undefined) {
         // A typed actual time replaces what the timer logged; a running timer
@@ -606,6 +658,22 @@ tasksRouter.post(
     }
 
     return c.json({ success: true, data: updatedTask });
+  }
+);
+
+/** POST /tasks/housekeeping - Wake snoozed tasks and auto-archive stale backlog tasks */
+tasksRouter.post(
+  "/housekeeping",
+  requireScopes("tasks:write"),
+  zValidator("json", z.object({ today: dateSchema })),
+  async (c) => {
+    const userId = c.get("userId");
+    const { today } = c.req.valid("json");
+    const result = await runHousekeeping(userId, today);
+    if (result.woken > 0 || result.archived > 0) {
+      publishEvent(userId, "task:updated", { taskId: "", scheduledDate: today });
+    }
+    return c.json({ success: true, data: result });
   }
 );
 

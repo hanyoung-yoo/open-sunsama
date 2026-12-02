@@ -79,6 +79,15 @@ export interface TasksApi {
   reorder(input: ReorderTasksInput, options?: RequestOptions): Promise<Task[]>;
 
   /**
+   * Wake snoozed tasks and auto-archive stale backlog tasks.
+   * @param today The user's local date (YYYY-MM-DD)
+   */
+  housekeeping(
+    today: string,
+    options?: RequestOptions
+  ): Promise<{ woken: number; archived: number }>;
+
+  /**
    * Mark a task as complete
    * @param id Task ID
    * @returns The updated task
@@ -177,6 +186,14 @@ function filtersToSearchParams(
     backlog: filters.backlog !== undefined ? String(filters.backlog) : undefined,
     // Priority filter (P0, P1, P2, P3)
     priority: filters.priority,
+    // Channel filter: comma-separated ids ("none" = no channel)
+    channelIds: filters.channelIds?.length
+      ? filters.channelIds.join(",")
+      : undefined,
+    archived: filters.archived,
+    backlogFolderId: filters.backlogFolderId,
+    timeHorizon: filters.timeHorizon,
+    objectiveId: filters.objectiveId,
     // Sort by field
     sortBy: filters.sortBy,
     // Limit results
@@ -267,6 +284,16 @@ export function createTasksApi(client: OpenSunsamaClient): TasksApi {
         options
       );
       return response.data ?? [];
+    },
+
+    async housekeeping(
+      today: string,
+      options?: RequestOptions
+    ): Promise<{ woken: number; archived: number }> {
+      const response = await client.post<
+        ApiResponseWrapper<{ woken: number; archived: number }>
+      >("tasks/housekeeping", { today }, options);
+      return response.data;
     },
 
     async complete(id: string, options?: RequestOptions): Promise<Task> {

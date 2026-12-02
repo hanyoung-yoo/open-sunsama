@@ -22,12 +22,14 @@ import { useCalendarEvents } from "@/hooks/useCalendars";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkloadCounter } from "@/hooks/useWorkloadCounter";
 import { actualMinutes } from "@/lib/workload";
+import { DEFAULT_WORKLOAD_THRESHOLD } from "@/lib/planning";
 import { projectTaskStarts } from "@/lib/task-projection";
 import { cn, formatDuration } from "@/lib/utils";
 import { ScrollArea, Skeleton } from "@/components/ui";
 import { SortableTaskCard, TaskCard, TaskCardPlaceholder } from "./task-card";
 import { AddTaskInline } from "./add-task-inline";
 import { type SortOption, parseSortOption } from "./kanban-board-toolbar";
+import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
 import { useTasksDnd } from "@/lib/dnd/tasks-dnd-context";
 
 // Priority order for sorting (lower number = higher priority)
@@ -141,8 +143,10 @@ export function DayColumn({
   // when React Query refetches or optimistic updates change the data mid-drag
   // Board-level search: match on the title and the plain text of the notes.
   const query = searchQuery.trim().toLowerCase();
+  const { selected: channelFilter } = useChannelFilter();
   const matchesQuery = React.useCallback(
     (task: Task) => {
+      if (!matchesChannelFilter(task.channelId, channelFilter)) return false;
       if (!query) return true;
       const notes = task.notes?.replace(/<[^>]*>/g, " ") ?? "";
       return (
@@ -150,7 +154,7 @@ export function DayColumn({
         notes.toLowerCase().includes(query)
       );
     },
-    [query]
+    [query, channelFilter]
   );
 
   const pendingTasks = React.useMemo(() => {
@@ -212,6 +216,9 @@ export function DayColumn({
   // Open tasks without a block get Sunsama-style projected start times:
   // laid end to end from the workday start around blocks and meetings.
   const { user } = useAuth();
+  const workloadThreshold =
+    user?.preferences?.workloadThresholdMins ?? DEFAULT_WORKLOAD_THRESHOLD;
+  const overThreshold = totalEstimatedMins > workloadThreshold;
   const workStartHour = user?.preferences?.workStartHour ?? 9;
   // One request per week, shared by that week's seven columns.
   const { data: weekEvents } = useCalendarEvents(
@@ -332,16 +339,24 @@ export function DayColumn({
             <button
               type="button"
               onClick={toggleCounter}
-              className="shrink-0 rounded bg-black/[0.06] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground transition-colors hover:text-foreground dark:bg-black/30"
+              data-testid="workload-counter"
+              data-over={overThreshold || undefined}
+              className={cn(
+                "shrink-0 rounded bg-black/[0.06] px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground transition-colors hover:text-foreground dark:bg-black/30",
+                overThreshold && "text-red-600 dark:text-red-400"
+              )}
               title={
-                showActual
+                (overThreshold
+                  ? `Over your ${formatDuration(workloadThreshold)} daily limit. `
+                  : `Limit ${formatDuration(workloadThreshold)}. `) +
+                (showActual
                   ? "Actual vs planned time. Click for planned time."
-                  : "Planned time. Click for actual vs planned."
+                  : "Planned time. Click for actual vs planned.")
               }
             >
               {showActual
                 ? `${formatDuration(totalActualMins)} / ${formatDuration(totalEstimatedMins)}`
-                : formatDuration(totalEstimatedMins)}
+                : `${formatDuration(totalEstimatedMins)} / ${formatDuration(workloadThreshold)}`}
             </button>
           )}
         </div>

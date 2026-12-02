@@ -27,6 +27,13 @@ function task(id: string): Task {
     seriesInstanceNumber: null,
     timerStartedAt: null,
     timerAccumulatedSeconds: 0,
+    channelId: null,
+    dueDate: null,
+    snoozeUntil: null,
+    archivedAt: null,
+    backlogFolderId: null,
+    timeHorizon: "none",
+    objectiveId: null,
     createdAt: at,
     updatedAt: at,
   };

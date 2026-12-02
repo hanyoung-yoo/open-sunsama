@@ -1,3 +1,4 @@
+import { useChannels } from "@/hooks/useChannels";
 import {
   Loader2,
   RefreshCw,
@@ -93,6 +94,7 @@ export function CalendarItem({
   onSetDefaultEvents,
   onSetDefaultTasks,
   onSetColor,
+  onSetChannel,
   isUpdating,
 }: {
   calendar: Calendar;
@@ -107,8 +109,11 @@ export function CalendarItem({
    * whatever the provider assigned at first sync).
    */
   onSetColor: (color: string | null) => void;
+  /** Events from this calendar show under this channel (null clears). */
+  onSetChannel: (channelId: string | null) => void;
   isUpdating: boolean;
 }) {
+  const { data: channels = [] } = useChannels();
   return (
     <div className="flex items-center justify-between gap-2 py-2">
       <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -143,6 +148,21 @@ export function CalendarItem({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5">
+        <select
+          aria-label={`Default channel for ${calendar.name}`}
+          title="Events from this calendar belong to this channel"
+          value={calendar.defaultChannelId ?? ""}
+          disabled={isUpdating}
+          onChange={(e) => onSetChannel(e.target.value || null)}
+          className="h-7 max-w-[7rem] rounded-md border border-transparent bg-transparent px-1 text-xs text-muted-foreground hover:border-border focus:outline-hidden"
+        >
+          <option value="">No channel</option>
+          {channels.map((c) => (
+            <option key={c.id} value={c.id}>
+              #{c.name}
+            </option>
+          ))}
+        </select>
         <button
           type="button"
           onClick={onSetDefaultEvents}
@@ -217,6 +237,7 @@ export function AccountCard({
       isEnabled?: boolean;
       isDefaultForEvents?: boolean;
       isDefaultForTasks?: boolean;
+      defaultChannelId?: string | null;
       color?: string | null;
     }
   ) => void;
@@ -332,6 +353,9 @@ export function AccountCard({
               onSetDefaultEvents={() => handleSetDefaultEvents(calendar.id)}
               onSetDefaultTasks={() => handleSetDefaultTasks(calendar.id)}
               onSetColor={(color) => onUpdateCalendar(calendar.id, { color })}
+              onSetChannel={(defaultChannelId) =>
+                onUpdateCalendar(calendar.id, { defaultChannelId })
+              }
               isUpdating={isUpdatingCalendar}
             />
           ))

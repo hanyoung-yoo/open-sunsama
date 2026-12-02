@@ -17,6 +17,15 @@ import { tasksRouter } from "./routes/tasks.js";
 import { subtasksRouter } from "./routes/subtasks.js";
 import { timeBlocksRouter } from "./routes/time-blocks.js";
 import { workSessionsRouter } from "./routes/work-sessions.js";
+import { channelsRouter } from "./routes/channels.js";
+import { backlogFoldersRouter } from "./routes/backlog-folders.js";
+import { objectivesRouter } from "./routes/objectives.js";
+import {
+  dailyWrapsRouter,
+  dailyPlansRouter,
+  weeklyReviewsRouter,
+} from "./routes/rituals.js";
+import { focusSessionsRouter } from "./routes/focus-sessions.js";
 import { apiKeysRouter } from "./routes/api-keys.js";
 import { notificationsRouter } from "./routes/notifications.js";
 import { uploadsRouter } from "./routes/uploads.js";
@@ -184,6 +193,13 @@ app.route("/tasks", tasksRouter);
 app.route("/tasks", subtasksRouter); // Subtask routes under /tasks/:taskId/subtasks
 app.route("/time-blocks", timeBlocksRouter);
 app.route("/work-sessions", workSessionsRouter);
+app.route("/channels", channelsRouter);
+app.route("/backlog-folders", backlogFoldersRouter);
+app.route("/objectives", objectivesRouter);
+app.route("/daily-wraps", dailyWrapsRouter);
+app.route("/daily-plans", dailyPlansRouter);
+app.route("/weekly-reviews", weeklyReviewsRouter);
+app.route("/focus-sessions", focusSessionsRouter);
 app.route("/api-keys", apiKeysRouter);
 app.route("/notifications", notificationsRouter);
 app.route("/uploads", uploadsRouter);

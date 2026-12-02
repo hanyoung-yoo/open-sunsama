@@ -19,6 +19,7 @@ import {
   updateCalendarSettingsSchema,
 } from '../validation/calendar.js';
 import { publishEvent } from '../lib/websocket/index.js';
+import { assertTaskRefsOwned } from '../lib/ownership.js';
 
 const calendarsRouter = new Hono<{ Variables: AuthVariables }>();
 calendarsRouter.use('*', auth);
@@ -66,6 +67,7 @@ calendarsRouter.get(
           isEnabled: cal.isEnabled,
           isDefaultForEvents: cal.isDefaultForEvents,
           isDefaultForTasks: cal.isDefaultForTasks,
+          defaultChannelId: cal.defaultChannelId,
           isReadOnly: cal.isReadOnly,
           createdAt: cal.createdAt,
           updatedAt: cal.updatedAt,
@@ -186,6 +188,10 @@ calendarsRouter.patch(
     if (updates.isDefaultForTasks !== undefined) {
       updateData.isDefaultForTasks = updates.isDefaultForTasks;
     }
+    if (updates.defaultChannelId !== undefined) {
+      await assertTaskRefsOwned(db, userId, { channelId: updates.defaultChannelId });
+      updateData.defaultChannelId = updates.defaultChannelId;
+    }
     if (updates.color !== undefined) {
       // null clears the override; any hex string sets it.
       updateData.color = updates.color;
@@ -214,6 +220,7 @@ calendarsRouter.patch(
         isEnabled: updatedCalendar!.isEnabled,
         isDefaultForEvents: updatedCalendar!.isDefaultForEvents,
         isDefaultForTasks: updatedCalendar!.isDefaultForTasks,
+        defaultChannelId: updatedCalendar!.defaultChannelId,
         isReadOnly: updatedCalendar!.isReadOnly,
         createdAt: updatedCalendar!.createdAt,
         updatedAt: updatedCalendar!.updatedAt,

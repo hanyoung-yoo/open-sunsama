@@ -60,6 +60,27 @@ export const userPreferencesSchema = z.object({
   timezoneManuallySet: z.boolean().optional(),
   showActualTime: z.boolean().optional(),
   workloadCounter: z.enum(["planned", "actual"]).optional(),
+  workloadThresholdMins: z.number().int().min(30).max(1440).optional(),
+  taskCalendarId: z.uuid().nullable().optional(),
+  workingHours: z
+    .record(
+      z.string().regex(/^[0-6]$/),
+      z.object({
+        start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+        end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      })
+    )
+    .optional(),
+  planningAutoRollover: z.boolean().optional(),
+  autoArchiveAfterDays: z.number().int().min(1).max(3650).optional(),
+  pomodoro: z
+    .object({
+      focusMins: z.number().int().min(1).max(180),
+      breakMins: z.number().int().min(1).max(60),
+    })
+    .optional(),
+  dailyPlanningTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  shutdownTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
 });
 
 /**

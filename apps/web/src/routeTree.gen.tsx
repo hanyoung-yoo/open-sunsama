@@ -347,6 +347,57 @@ const appFocusCompleteRoute = createRoute({
   component: lazyRouteComponent(() => import("./routes/app/focus.complete")),
 });
 
+const appPlanIndexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/plan",
+  component: lazyRouteComponent(() => import("./routes/app/plan.index")),
+});
+
+const appPlanRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/plan/$date",
+  component: lazyRouteComponent(() => import("./routes/app/plan.$date")),
+});
+
+const appShutdownIndexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/shutdown",
+  component: lazyRouteComponent(() => import("./routes/app/shutdown.index")),
+});
+
+const appShutdownRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/shutdown/$date",
+  component: lazyRouteComponent(() => import("./routes/app/shutdown.$date")),
+});
+
+const appWeekIndexRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/week",
+  component: lazyRouteComponent(() => import("./routes/app/week.index")),
+  validateSearch: (search: Record<string, unknown>): { week?: string } => ({
+    week: typeof search.week === "string" ? search.week : undefined,
+  }),
+});
+
+const appWeekPlanRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/week/plan",
+  component: lazyRouteComponent(() => import("./routes/app/week.plan")),
+  validateSearch: (search: Record<string, unknown>): { week?: string } => ({
+    week: typeof search.week === "string" ? search.week : undefined,
+  }),
+});
+
+const appWeekReviewRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: "/week/review",
+  component: lazyRouteComponent(() => import("./routes/app/week.review")),
+  validateSearch: (search: Record<string, unknown>): { week?: string } => ({
+    week: typeof search.week === "string" ? search.week : undefined,
+  }),
+});
+
 const appMoreRoute = createRoute({
   getParentRoute: () => appRoute,
   path: "/more",
@@ -412,6 +463,13 @@ const routeTree = rootRoute.addChildren([
     appTasksListRoute,
     appFocusRoute,
     appFocusCompleteRoute,
+    appPlanIndexRoute,
+    appPlanRoute,
+    appShutdownIndexRoute,
+    appShutdownRoute,
+    appWeekIndexRoute,
+    appWeekPlanRoute,
+    appWeekReviewRoute,
     appMoreRoute,
     appRoutinesRoute,
     appIdeasRoute,

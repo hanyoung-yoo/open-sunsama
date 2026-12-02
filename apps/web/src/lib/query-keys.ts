@@ -105,3 +105,27 @@ export const ideaSubtaskKeys = {
   lists: () => [...ideaSubtaskKeys.all, "list"] as const,
   list: (ideaId: string) => [...ideaSubtaskKeys.lists(), ideaId] as const,
 };
+
+export const channelKeys = {
+  all: ["channels"] as const,
+  list: (includeArchived = false) =>
+    [...channelKeys.all, "list", { includeArchived }] as const,
+};
+
+export const ritualKeys = {
+  all: ["rituals"] as const,
+  dailyPlan: (date: string) => [...ritualKeys.all, "dailyPlan", date] as const,
+  dailyWrap: (date: string) => [...ritualKeys.all, "dailyWrap", date] as const,
+  dailyWraps: () => [...ritualKeys.all, "dailyWraps"] as const,
+  weeklyReview: (weekStart: string) =>
+    [...ritualKeys.all, "weeklyReview", weekStart] as const,
+};
+
+export const objectiveKeys = {
+  all: ["objectives"] as const,
+  week: (weekStart: string) => [...objectiveKeys.all, weekStart] as const,
+};
+
+export const backlogFolderKeys = {
+  all: ["backlogFolders"] as const,
+};
