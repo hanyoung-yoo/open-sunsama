@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/hooks/useAuth";
-import { useDailyPlan } from "@/hooks/useRituals";
+import { useDailyPlan, useDailyWrap } from "@/hooks/useRituals";
 
 const dismissKey = (kind: string, date: string) => `open-sunsama-ritual-${kind}-${date}`;
 
@@ -34,14 +34,15 @@ export function RitualBanner() {
   const { user } = useAuth();
   const today = format(new Date(), "yyyy-MM-dd");
   const { data: plan, isSuccess: planLoaded } = useDailyPlan(today);
+  const { data: wrap, isSuccess: wrapLoaded } = useDailyWrap(today);
   const [, bump] = React.useState(0);
 
+  const shutdownTime =
+    nowMinutes() >= clockMinutes(user?.preferences?.shutdownTime, 17 * 60 + 30);
 
-  const minutes = nowMinutes();
-  const shutdownTime = minutes >= clockMinutes(user?.preferences?.shutdownTime, 17 * 60 + 30);
-
-  let kind: "plan" | null = null;
+  let kind: "plan" | "shutdown" | null = null;
   if (!shutdownTime && planLoaded && !plan?.completedAt) kind = "plan";
+  else if (shutdownTime && wrapLoaded && !wrap) kind = "shutdown";
   if (!kind || readDismissed(dismissKey(kind, today))) return null;
 
   const dismiss = () => {
@@ -52,6 +53,8 @@ export function RitualBanner() {
     }
     bump((n) => n + 1);
   };
+  const linkClass =
+    "rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground";
 
   return (
     <div
@@ -61,13 +64,15 @@ export function RitualBanner() {
       <span className="flex-1">
         {kind === "plan" ? "Start the day by planning it." : "Time to shut the day down."}
       </span>
-      <Link
-        to="/app/plan/$date"
-        params={{ date: today }}
-        className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
-      >
-        {kind === "plan" ? "Plan my day" : "Shut down"}
-      </Link>
+      {kind === "plan" ? (
+        <Link to="/app/plan/$date" params={{ date: today }} className={linkClass}>
+          Plan my day
+        </Link>
+      ) : (
+        <Link to="/app/shutdown/$date" params={{ date: today }} className={linkClass}>
+          Shut down
+        </Link>
+      )}
       <button type="button" onClick={dismiss} aria-label="Dismiss" className="text-muted-foreground hover:text-foreground">
         <X className="h-4 w-4" />
       </button>
