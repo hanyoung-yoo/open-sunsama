@@ -146,8 +146,8 @@ export default function PlanPage() {
       <ul className="divide-y divide-border/60 rounded-lg border border-border/60">
         {open.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
-            <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
-            <div className="flex items-center gap-1" role="group" aria-label={`Planned time for ${t.title}`}>
+            <span className="min-w-0 basis-full truncate text-sm sm:basis-0 sm:flex-1">{t.title}</span>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Planned time for ${t.title}`}>
               {QUICK_MINS.map((m) => (
                 <button
                   key={m}

@@ -15,7 +15,11 @@ import {
   ChevronRight,
   Search,
   Smartphone,
+  Sun,
+  Moon,
+  Target,
 } from "lucide-react";
+import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 import { useSearch } from "@/hooks/useSearch";
@@ -144,6 +148,7 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
 
   // Each entry deep-links straight to its content (the settings page opens the
   // matching sheet directly on mobile — no intermediate settings list).
+  const today = format(new Date(), "yyyy-MM-dd");
   const menuSections: MenuSection[] = React.useMemo(() => [
     {
       title: "Work",
@@ -170,6 +175,16 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
               },
             ]
           : []),
+      ],
+    },
+    {
+      title: "Rituals",
+      items: [
+        { id: "plan", icon: Sun, label: "Daily plan", href: `/app/plan/${today}` },
+        { id: "shutdown", icon: Moon, label: "Daily shutdown", href: `/app/shutdown/${today}` },
+        { id: "week", icon: Target, label: "This week", href: "/app/week" },
+        { id: "week-plan", icon: Target, label: "Weekly plan", href: "/app/week/plan" },
+        { id: "week-review", icon: Target, label: "Weekly review", href: "/app/week/review" },
       ],
     },
     {
@@ -245,7 +260,7 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
         },
       ],
     },
-  ], [handleLogout, openSearch, showInstall]);
+  ], [handleLogout, openSearch, showInstall, today]);
 
   return (
     // Definite height so the list scrolls internally and the "More" header

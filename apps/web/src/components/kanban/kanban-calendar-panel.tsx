@@ -59,6 +59,12 @@ import {
   snapToInterval,
 } from "@/hooks/useCalendarDnd";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
+import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
+
+/** The list endpoint sends each block's task along with it. */
+function blockTask(b: TimeBlockType) {
+  return (b as TimeBlockType & { task?: Pick<Task, "id" | "channelId"> | null }).task;
+}
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
 
@@ -98,7 +104,8 @@ export function KanbanCalendarPanel({
   onViewTask,
 }: KanbanCalendarPanelProps) {
   const dateString = format(date, "yyyy-MM-dd");
-  const { data: timeBlocks = [] } = useTimeBlocks({ date: dateString });
+  const { data: allTimeBlocks = [] } = useTimeBlocks({ date: dateString });
+  const { selected: channelFilter } = useChannelFilter();
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
 
   // External calendar events for the same day. Use the day's local
@@ -305,12 +312,24 @@ export function KanbanCalendarPanel({
     return () => clearInterval(interval);
   }, [isToday]);
 
-  // Filter blocks for this day
-  const dayBlocks = React.useMemo(() => {
-    return timeBlocks.filter((block) =>
+  // Blocks for this day. Every block stays "busy" for the projection; the
+  // channel filter only decides which ones are drawn.
+  const allDayBlocks = React.useMemo(() => {
+    return allTimeBlocks.filter((block) =>
       isSameDay(new Date(block.startTime), date)
     );
-  }, [timeBlocks, date]);
+  }, [allTimeBlocks, date]);
+  const timeBlocks = React.useMemo(
+    () =>
+      allTimeBlocks.filter((b) =>
+        matchesChannelFilter(blockTask(b)?.channelId, channelFilter)
+      ),
+    [allTimeBlocks, channelFilter]
+  );
+  const dayBlocks = React.useMemo(
+    () => allDayBlocks.filter((b) => matchesChannelFilter(blockTask(b)?.channelId, channelFilter)),
+    [allDayBlocks, channelFilter]
+  );
 
   // Sunsama-style ghost blocks: open tasks with no block of their own, laid
   // out where the day's list order puts them (the same projected starts the
@@ -318,19 +337,41 @@ export function KanbanCalendarPanel({
   const { user } = useAuth();
   const workStartHour = user?.preferences?.workStartHour ?? 9;
   const workEndHour = user?.preferences?.workEndHour ?? 17;
-  const { data: dayTasks = [] } = useTasks({ scheduledDate: dateString, limit: 200 });
+  const { data: allDayTasks = [] } = useTasks({ scheduledDate: dateString, limit: 200 });
+  const dayTasks = React.useMemo(
+    () => allDayTasks.filter((t) => matchesChannelFilter(t.channelId, channelFilter)),
+    [allDayTasks, channelFilter]
+  );
+  // Timer runs follow their task's channel.
+  const sessionChannel = React.useMemo(() => {
+    const m = new Map<string, string | null | undefined>();
+    for (const t of allDayTasks) m.set(t.id, t.channelId);
+    for (const b of allTimeBlocks) { const t = blockTask(b); if (t) m.set(t.id, t.channelId); }
+    return m;
+  }, [allDayTasks, allTimeBlocks]);
+  const visibleSessions = React.useMemo(
+    () =>
+      channelFilter.length === 0
+        ? workSessions
+        : workSessions.filter(
+            (s) =>
+              sessionChannel.has(s.taskId) &&
+              matchesChannelFilter(sessionChannel.get(s.taskId), channelFilter)
+          ),
+    [workSessions, sessionChannel, channelFilter]
+  );
   const showProjectedTasks = user?.preferences?.showProjectedTasks ?? true;
   const projected = React.useMemo(
     () =>
       projectedBlocks({
         enabled: showProjectedTasks,
         tasks: dayTasks,
-        blocks: dayBlocks,
+        blocks: allDayBlocks,
         events: calendarEvents,
         day: date,
         workStartHour,
       }),
-    [showProjectedTasks, dayTasks, dayBlocks, calendarEvents, date, workStartHour]
+    [showProjectedTasks, dayTasks, allDayBlocks, calendarEvents, date, workStartHour]
   );
 
   // Bucket the visible-range events into timed (drawn on the timeline)
@@ -383,12 +424,12 @@ export function KanbanCalendarPanel({
           end: en > dayEnd ? dayEnd : en,
         };
       }),
-      ...sessionsOnDay(workSessions, date).map((session) =>
+      ...sessionsOnDay(visibleSessions, date).map((session) =>
         sessionLayoutItem(session, date)
       ),
     ];
     return layoutOverlappingItems(items);
-  }, [timedEvents, dayBlocks, workSessions, date, dayStart, dayEnd]);
+  }, [timedEvents, dayBlocks, visibleSessions, date, dayStart, dayEnd]);
 
   // Auto-scroll to current time on mount and date change
   React.useEffect(() => {
@@ -729,7 +770,7 @@ export function KanbanCalendarPanel({
             ))}
 
             {/* Actual time worked, next to the planned blocks */}
-            {sessionsOnDay(workSessions, date).map((session) => (
+            {sessionsOnDay(visibleSessions, date).map((session) => (
               <WorkSessionBlock
                 key={session.id}
                 session={session}
