@@ -1,4 +1,4 @@
-import { CalendarCheck, ChevronDown, Moon, Sun } from "lucide-react";
+import { CalendarCheck, ChevronDown, Moon, Sun, Target } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { format } from "date-fns";
 import {
@@ -31,6 +31,16 @@ export function RitualsMenu() {
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link to="/app/shutdown/$date" params={{ date: today }}><Moon className="mr-2 h-4 w-4" />Shutdown</Link>
+        </DropdownMenuItem>
+        <DropdownMenuLabel className="text-[11px] uppercase tracking-wide text-muted-foreground">Weekly</DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/app/week"><Target className="mr-2 h-4 w-4" />This week</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/app/week/plan"><Target className="mr-2 h-4 w-4" />Weekly plan</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/app/week/review"><Target className="mr-2 h-4 w-4" />Weekly review</Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

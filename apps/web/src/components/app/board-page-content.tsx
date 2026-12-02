@@ -14,6 +14,7 @@ import { TaskModal } from "@/components/kanban/task-modal.lazy";
 import { TimeBlockDetailSheet } from "@/components/calendar/time-block-detail-sheet";
 import { CreateTimeBlockDialog } from "@/components/calendar/create-time-block-dialog";
 import { RitualBanner } from "@/components/rituals/ritual-banner";
+import { WeekObjectiveChips } from "@/components/rituals/week-objective-chips";
 import { useTask, useIsMobile } from "@/hooks";
 
 /**
@@ -101,6 +102,7 @@ export function BoardPageContent() {
         <div className="flex flex-1 overflow-hidden">
           <div className="flex flex-1 flex-col overflow-hidden">
             <RitualBanner />
+            <WeekObjectiveChips />
             <KanbanBoard
               onFirstVisibleDateChange={setActiveDate}
               mode={mode}
