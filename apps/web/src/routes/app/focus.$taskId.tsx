@@ -14,6 +14,7 @@ import {
   FocusTimer,
   FocusSubtasks,
   CalendarSidebar,
+  PomodoroPanel,
 } from "@/components/focus";
 import { NotesField } from "@/components/ui/notes-field";
 import { WithShortcut } from "@/components/ui/with-shortcut";
@@ -67,15 +68,10 @@ export default function FocusPage() {
     if (task?.completedAt && !wasCompleted) {
       setWasCompleted(true);
       // Small delay for visual feedback before switching
+      // With another task waiting, suggest it ("Next up") instead of
+      // switching on its own; with none left, wrap up.
       const timer = setTimeout(() => {
-        if (nextIncompleteTask) {
-          navigate({
-            to: "/app/focus/$taskId",
-            params: { taskId: nextIncompleteTask.id },
-          });
-        } else {
-          navigate({ to: "/app/focus/complete" });
-        }
+        if (!nextIncompleteTask) navigate({ to: "/app/focus/complete" });
       }, 800);
       return () => clearTimeout(timer);
     }
@@ -423,14 +419,43 @@ export default function FocusPage() {
           </div>
 
           <div className="pl-[38px] sm:pl-0">
-            <FocusTimer
-              task={task}
-              onActualMinsChange={handleActualMinsChange}
-              onPlannedMinsChange={handlePlannedMinsChange}
-              timerRef={timerRef}
-            />
+            <PomodoroPanel task={task}>
+              <FocusTimer
+                task={task}
+                onActualMinsChange={handleActualMinsChange}
+                onPlannedMinsChange={handlePlannedMinsChange}
+                timerRef={timerRef}
+              />
+            </PomodoroPanel>
           </div>
         </div>
+
+        {isCompleted && nextIncompleteTask && (
+          <div
+            data-testid="next-up"
+            className="mt-6 flex items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3"
+          >
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
+                Next up
+              </p>
+              <p className="truncate text-sm font-medium">{nextIncompleteTask.title}</p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/app/focus/complete" })}>
+                Done for now
+              </Button>
+              <Button
+                size="sm"
+                onClick={() =>
+                  navigate({ to: "/app/focus/$taskId", params: { taskId: nextIncompleteTask.id } })
+                }
+              >
+                Start
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Quiet details under the title: priority and day. */}
         <div className="mt-2 flex items-center gap-1 pl-[30px] text-sm text-muted-foreground">
