@@ -79,6 +79,15 @@ export interface TasksApi {
   reorder(input: ReorderTasksInput, options?: RequestOptions): Promise<Task[]>;
 
   /**
+   * Wake snoozed tasks and auto-archive stale backlog tasks.
+   * @param today The user's local date (YYYY-MM-DD)
+   */
+  housekeeping(
+    today: string,
+    options?: RequestOptions
+  ): Promise<{ woken: number; archived: number }>;
+
+  /**
    * Mark a task as complete
    * @param id Task ID
    * @returns The updated task
@@ -275,6 +284,16 @@ export function createTasksApi(client: OpenSunsamaClient): TasksApi {
         options
       );
       return response.data ?? [];
+    },
+
+    async housekeeping(
+      today: string,
+      options?: RequestOptions
+    ): Promise<{ woken: number; archived: number }> {
+      const response = await client.post<
+        ApiResponseWrapper<{ woken: number; archived: number }>
+      >("tasks/housekeeping", { today }, options);
+      return response.data;
     },
 
     async complete(id: string, options?: RequestOptions): Promise<Task> {

@@ -14,6 +14,9 @@ import {
   Archive,
   Repeat,
   Flag,
+  AlarmClock,
+  FolderOpen,
+  Hourglass,
 } from "lucide-react";
 import type { Task, CreateTaskSeriesInput, TaskPriority } from "@open-sunsama/types";
 import {
@@ -42,6 +45,9 @@ import { useCreateTaskSeries } from "@/hooks/useTaskSeries";
 import { formatShortcut, SHORTCUTS } from "@/hooks/useKeyboardShortcuts";
 import { toast } from "@/hooks/use-toast";
 import { RepeatConfigDialog } from "./repeat-config-popover";
+import { SnoozeDialog } from "@/components/backlog/snooze-dialog";
+import { useBacklogFolders } from "@/hooks/useBacklogFolders";
+import { HORIZON_LABELS, HORIZON_ORDER, snoozeDate } from "@/lib/backlog";
 import { cn } from "@/lib/utils";
 
 const PRIORITIES: TaskPriority[] = ["P0", "P1", "P2", "P3"];
@@ -69,6 +75,14 @@ export function TaskContextMenu({
 
   // State for repeat config dialog
   const [repeatDialogOpen, setRepeatDialogOpen] = React.useState(false);
+  const [snoozeOpen, setSnoozeOpen] = React.useState(false);
+  const { data: folders = [] } = useBacklogFolders();
+  const inBacklog = !task.scheduledDate;
+  const snoozeFor = (kind: "day" | "week") => {
+    const until = snoozeDate(kind, format(new Date(), "yyyy-MM-dd"));
+    updateTask.mutate({ id: task.id, data: { scheduledDate: null, snoozeUntil: until } });
+    toast({ title: `Snoozed until ${until}` });
+  };
 
   // Fetch tasks for the same date/backlog to support reordering
   const { data: tasksInSameList } = useTasks(
@@ -314,6 +328,79 @@ export function TaskContextMenu({
             </ContextMenuShortcut>
           </ContextMenuItem>
 
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>
+              <AlarmClock className="mr-2 h-4 w-4" />
+              Snooze
+            </ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuItem onClick={() => snoozeFor("day")}>Snooze one day</ContextMenuItem>
+              <ContextMenuItem onClick={() => snoozeFor("week")}>Snooze one week</ContextMenuItem>
+              <ContextMenuItem onSelect={() => setSnoozeOpen(true)}>Pick a date…</ContextMenuItem>
+              {task.snoozeUntil && (
+                <ContextMenuItem
+                  onClick={() => updateTask.mutate({ id: task.id, data: { snoozeUntil: null } })}
+                >
+                  Cancel snooze
+                </ContextMenuItem>
+              )}
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+
+          {inBacklog && (
+            <>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>
+                  <Hourglass className="mr-2 h-4 w-4" />
+                  Time horizon
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  {HORIZON_ORDER.map((h) => (
+                    <ContextMenuItem
+                      key={h}
+                      className={cn(task.timeHorizon === h && "bg-accent")}
+                      onClick={() => updateTask.mutate({ id: task.id, data: { timeHorizon: h } })}
+                    >
+                      {HORIZON_LABELS[h]}
+                    </ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+              <ContextMenuSub>
+                <ContextMenuSubTrigger>
+                  <FolderOpen className="mr-2 h-4 w-4" />
+                  Move to folder
+                </ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  <ContextMenuItem
+                    className={cn(!task.backlogFolderId && "bg-accent")}
+                    onClick={() => updateTask.mutate({ id: task.id, data: { backlogFolderId: null } })}
+                  >
+                    No folder
+                  </ContextMenuItem>
+                  {folders.map((f) => (
+                    <ContextMenuItem
+                      key={f.id}
+                      className={cn(task.backlogFolderId === f.id && "bg-accent")}
+                      onClick={() => updateTask.mutate({ id: task.id, data: { backlogFolderId: f.id } })}
+                    >
+                      {f.name}
+                    </ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            </>
+          )}
+
+          <ContextMenuItem
+            onClick={() =>
+              updateTask.mutate({ id: task.id, data: { archivedAt: new Date().toISOString() } })
+            }
+          >
+            <Archive className="mr-2 h-4 w-4" />
+            Archive
+          </ContextMenuItem>
+
           <ContextMenuSeparator />
 
           {/* Priority */}
@@ -389,6 +476,8 @@ export function TaskContextMenu({
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
+
+      <SnoozeDialog task={task} open={snoozeOpen} onOpenChange={setSnoozeOpen} />
 
       {/* Repeat Config Dialog - rendered outside context menu */}
       {!task.seriesId && (

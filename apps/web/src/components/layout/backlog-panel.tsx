@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Plus, Eraser } from "lucide-react";
+import { Plus, Eraser, Archive, FolderPlus, ListFilter } from "lucide-react";
+import { format } from "date-fns";
 import { useDroppable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import {
@@ -9,6 +10,27 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import type { Task } from "@open-sunsama/types";
 import { useTasks, useCompleteTask } from "@/hooks/useTasks";
+import {
+  useBacklogFolders,
+  useCreateBacklogFolder,
+  useDeleteBacklogFolder,
+} from "@/hooks/useBacklogFolders";
+import { useHousekeeping } from "@/hooks/useHousekeeping";
+import {
+  groupByFolder,
+  groupByHorizon,
+  isSnoozed,
+  sortByDue,
+  type TaskGroup,
+} from "@/lib/backlog";
+import { ArchiveDialog } from "@/components/backlog/archive-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TaskCardContent } from "@/components/kanban/task-card-content";
 import { TaskContextMenu } from "@/components/kanban/task-context-menu";
 import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
@@ -19,6 +41,64 @@ import { AddTaskModal } from "@/components/kanban/add-task-modal.lazy";
 import { TaskModal } from "@/components/kanban/task-modal.lazy";
 import { CleanUpBacklogModal } from "@/components/backlog/clean-up-backlog-modal";
 
+type BacklogView = "list" | "horizon" | "folder" | "due";
+const VIEW_LABELS: Record<BacklogView, string> = {
+  list: "Manual order",
+  horizon: "By time horizon",
+  folder: "By folder",
+  due: "By due date",
+};
+const VIEW_KEY = "open-sunsama:backlog-view";
+
+function readView(): BacklogView {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    if (v === "horizon" || v === "folder" || v === "due" || v === "list") return v;
+  } catch {
+    // Falls back to the manual order.
+  }
+  return "list";
+}
+
+/** A group heading that tasks can be dropped on to file them there. */
+function GroupHeader({
+  group,
+  patch,
+  onDelete,
+}: {
+  group: TaskGroup;
+  patch: Record<string, unknown>;
+  onDelete?: () => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({
+    id: `backlog-group:${group.key}`,
+    data: { type: "backlog-group", patch },
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      data-testid={`backlog-group-${group.key}`}
+      className={cn(
+        "group/header flex items-center justify-between rounded px-1 py-1 text-xs font-medium text-muted-foreground",
+        isOver && "bg-primary/10 text-foreground"
+      )}
+    >
+      <span>
+        {group.label} <span className="font-normal">{group.tasks.length}</span>
+      </span>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="hidden text-[11px] hover:text-destructive group-hover/header:block"
+        >
+          Delete
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The backlog (tasks without a date) as the content of a side panel: a drop
  * target for unscheduling, a sortable list, and add / clean-up actions.
@@ -27,6 +107,21 @@ export function BacklogPanel({ className }: { className?: string }) {
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false);
   const [isCleanupOpen, setIsCleanupOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
+  const [isArchiveOpen, setIsArchiveOpen] = React.useState(false);
+  const [view, setViewState] = React.useState<BacklogView>(readView);
+  const setView = (v: BacklogView) => {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // The choice then lasts until reload.
+    }
+  };
+  useHousekeeping();
+  const { data: folders = [] } = useBacklogFolders();
+  const createFolder = useCreateBacklogFolder();
+  const deleteFolder = useDeleteBacklogFolder();
+  const { data: archivedTasks } = useTasks({ archived: "true", limit: 200 });
 
   // Use high limit to ensure we get all backlog tasks (API default is 50)
   const BACKLOG_LIMIT = 500;
@@ -52,12 +147,16 @@ export function BacklogPanel({ className }: { className?: string }) {
   // Separate pending and completed tasks
   // CRITICAL: Preserve the actively dragged task to prevent removeChild DOM errors
   const { pendingTasks, completedTasks } = React.useMemo(() => {
-    const all = (tasks ?? []).filter((t) =>
-      matchesChannelFilter(t.channelId, channelFilter)
+    const todayStr = format(new Date(), "yyyy-MM-dd");
+    const all = (tasks ?? []).filter(
+      (t) =>
+        matchesChannelFilter(t.channelId, channelFilter) &&
+        !isSnoozed(t, todayStr)
     );
     let pending = all
       .filter((task) => !task.completedAt)
       .sort((a, b) => a.position - b.position);
+    if (view === "due") pending = sortByDue(pending);
     const completed = all.filter((task) => task.completedAt);
 
     // If dragging a backlog task, ensure it stays in the list
@@ -69,7 +168,17 @@ export function BacklogPanel({ className }: { className?: string }) {
     }
 
     return { pendingTasks: pending, completedTasks: completed };
-  }, [tasks, isDragging, activeTask, channelFilter]);
+  }, [tasks, isDragging, activeTask, channelFilter, view]);
+
+  const snoozedCount = (tasks ?? []).filter(
+    (t) => !t.completedAt && isSnoozed(t, format(new Date(), "yyyy-MM-dd"))
+  ).length;
+
+  const groups = React.useMemo(() => {
+    if (view === "horizon") return groupByHorizon(pendingTasks);
+    if (view === "folder") return groupByFolder(pendingTasks, folders);
+    return null;
+  }, [view, pendingTasks, folders]);
 
   return (
     <div
@@ -95,6 +204,62 @@ export function BacklogPanel({ className }: { className?: string }) {
           )}
         </div>
         <div className="flex items-center gap-0.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="h-7 w-7 text-muted-foreground"
+                title={`View: ${VIEW_LABELS[view]}`}
+                aria-label="Backlog view"
+              >
+                <ListFilter className="h-3.5 w-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup value={view} onValueChange={(v) => setView(v as BacklogView)}>
+                {(Object.keys(VIEW_LABELS) as BacklogView[]).map((v) => (
+                  <DropdownMenuRadioItem key={v} value={v}>
+                    {VIEW_LABELS[v]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="h-7 w-7 text-muted-foreground"
+            onClick={() => {
+              const name = window.prompt("Folder name");
+              if (name?.trim()) {
+                createFolder.mutate(name.trim());
+                setView("folder");
+              }
+            }}
+            title="Add folder"
+            aria-label="Add folder"
+          >
+            <FolderPlus className="h-3.5 w-3.5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="relative h-7 w-7 text-muted-foreground"
+            onClick={() => setIsArchiveOpen(true)}
+            title="Archive"
+            aria-label="Archive"
+          >
+            <Archive className="h-3.5 w-3.5" />
+            {(archivedTasks?.length ?? 0) > 0 && (
+              <span
+                data-testid="archive-count"
+                className="absolute -right-0.5 -top-0.5 rounded-full bg-muted px-1 text-[9px] leading-3 text-foreground"
+              >
+                {archivedTasks!.length}
+              </span>
+            )}
+          </Button>
           {pendingTasks.length > 0 && (
             <Button
               variant="ghost"
@@ -138,18 +303,56 @@ export function BacklogPanel({ className }: { className?: string }) {
             </div>
           ) : (
             <>
-              <SortableContext
-                items={pendingTasks.map((t) => t.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {pendingTasks.map((task) => (
-                  <SortableBacklogTaskCard
-                    key={task.id}
-                    task={task}
-                    onSelect={() => setSelectedTask(task)}
-                  />
-                ))}
-              </SortableContext>
+              {groups ? (
+                groups.map((group) => (
+                  <div key={group.key} className="space-y-2">
+                    <GroupHeader
+                      group={group}
+                      patch={
+                        view === "folder"
+                          ? { backlogFolderId: group.key === "none" ? null : group.key }
+                          : { timeHorizon: group.key }
+                      }
+                      onDelete={
+                        view === "folder" && group.key !== "none"
+                          ? () => deleteFolder.mutate(group.key)
+                          : undefined
+                      }
+                    />
+                    <SortableContext
+                      items={group.tasks.map((t) => t.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      {group.tasks.map((task) => (
+                        <SortableBacklogTaskCard
+                          key={task.id}
+                          task={task}
+                          onSelect={() => setSelectedTask(task)}
+                        />
+                      ))}
+                    </SortableContext>
+                  </div>
+                ))
+              ) : (
+                <SortableContext
+                  items={pendingTasks.map((t) => t.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {pendingTasks.map((task) => (
+                    <SortableBacklogTaskCard
+                      key={task.id}
+                      task={task}
+                      onSelect={() => setSelectedTask(task)}
+                    />
+                  ))}
+                </SortableContext>
+              )}
+
+              {snoozedCount > 0 && (
+                <p className="px-1 pt-2 text-[11px] text-muted-foreground" data-testid="snoozed-count">
+                  {snoozedCount} snoozed
+                </p>
+              )}
 
               {/* Completed Tasks in Backlog */}
               {completedTasks.length > 0 && (
@@ -185,6 +388,7 @@ export function BacklogPanel({ className }: { className?: string }) {
         onOpenChange={setIsAddModalOpen}
         scheduledDate={null}
       />
+      <ArchiveDialog open={isArchiveOpen} onOpenChange={setIsArchiveOpen} />
       <CleanUpBacklogModal
         open={isCleanupOpen}
         onOpenChange={setIsCleanupOpen}

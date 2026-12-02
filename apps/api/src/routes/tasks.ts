@@ -23,7 +23,7 @@ import {
   notificationPreferences,
 } from "@open-sunsama/database";
 import { users, rolloverLogs } from "@open-sunsama/database/schema";
-import { NotFoundError, uuidSchema } from "@open-sunsama/utils";
+import { NotFoundError, uuidSchema, dateSchema } from "@open-sunsama/utils";
 import { auth, requireScopes, type AuthVariables } from "../middleware/auth.js";
 import {
   createTaskSchema,
@@ -45,6 +45,7 @@ import { format, subDays } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { assertTaskRefsOwned } from "../lib/ownership.js";
 import { getPgBoss, JOBS } from "../lib/pgboss.js";
+import { runHousekeeping } from "../lib/housekeeping.js";
 
 const tasksRouter = new Hono<{ Variables: AuthVariables }>();
 tasksRouter.use("*", auth);
@@ -657,6 +658,22 @@ tasksRouter.post(
     }
 
     return c.json({ success: true, data: updatedTask });
+  }
+);
+
+/** POST /tasks/housekeeping - Wake snoozed tasks and auto-archive stale backlog tasks */
+tasksRouter.post(
+  "/housekeeping",
+  requireScopes("tasks:write"),
+  zValidator("json", z.object({ today: dateSchema })),
+  async (c) => {
+    const userId = c.get("userId");
+    const { today } = c.req.valid("json");
+    const result = await runHousekeeping(userId, today);
+    if (result.woken > 0 || result.archived > 0) {
+      publishEvent(userId, "task:updated", { taskId: "", scheduledDate: today });
+    }
+    return c.json({ success: true, data: result });
   }
 );
 

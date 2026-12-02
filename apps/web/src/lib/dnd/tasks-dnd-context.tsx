@@ -16,7 +16,7 @@ import { snapCenterToCursor } from "@dnd-kit/modifiers";
 import { liftAboveCursor } from "./lift-above-cursor";
 import type { Task, Idea } from "@open-sunsama/types";
 import { addMinutes } from "date-fns";
-import { useMoveTask, useReorderTasks, taskKeys } from "@/hooks/useTasks";
+import { useMoveTask, useReorderTasks, useUpdateTask, taskKeys } from "@/hooks/useTasks";
 import { useCreateTimeBlock } from "@/hooks/useTimeBlocks";
 import {
   DEFAULT_DROP_MINS,
@@ -94,6 +94,7 @@ export function TasksDndProvider({ children }: TasksDndProviderProps) {
   const saveTaskAsIdea = useSaveTaskAsIdea();
   const moveTask = useMoveTask();
   const reorderTasks = useReorderTasks();
+  const updateTask = useUpdateTask();
   const createTimeBlock = useCreateTimeBlock();
 
   // Drag and drop sensors with keyboard support for accessibility
@@ -264,6 +265,16 @@ export function TasksDndProvider({ children }: TasksDndProviderProps) {
           taskId: task.id,
           boardId: target.idea?.boardId ?? target.boardId,
           columnId: target.idea?.columnId ?? target.columnId,
+        });
+        return;
+      }
+
+      // Dropped on a backlog folder or time-horizon header: file it there
+      // (and take it off its day if it was scheduled).
+      if (target?.type === "backlog-group") {
+        updateTask.mutate({
+          id: task.id,
+          data: { ...(target.patch as Record<string, unknown>), scheduledDate: null },
         });
         return;
       }

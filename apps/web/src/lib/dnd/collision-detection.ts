@@ -34,6 +34,15 @@ export const taskPriorityCollision: CollisionDetection = (args) => {
     return cards.length ? cards : ideaTray;
   }
 
+  // A backlog folder / horizon header takes the drop when the pointer is on it.
+  const groups = pointerWithin({
+    ...args,
+    droppableContainers: droppableContainers.filter(
+      (c) => c.data.current?.type === "backlog-group"
+    ),
+  });
+  if (groups.length > 0) return groups;
+
   // Separate columns and tasks
   const columns = droppableContainers.filter(
     (c) => c.data.current?.type === "column"

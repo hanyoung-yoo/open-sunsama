@@ -23,6 +23,7 @@ import { PriorityMenu } from "./priority-menu";
 import { TaskSourceChips } from "./task-source-chip";
 import { ChannelPicker } from "@/components/channels/channel-picker";
 import { useChannelMap } from "@/hooks/useChannels";
+import { DueChip } from "@/components/backlog/due-chip";
 
 interface TaskCardContentProps {
   task: Task;
@@ -203,7 +204,7 @@ export function TaskCardContent({
 
   const hasSubtasks = !!subtasks?.length && !subtasksHidden;
   const showMeta =
-    !!formattedTime || task.priority !== "P2" || !!tag || !!channel;
+    !!formattedTime || task.priority !== "P2" || !!tag || !!channel || !!task.dueDate;
 
   return (
     <div
@@ -290,6 +291,7 @@ export function TaskCardContent({
             </span>
           )}
           {priorityChip}
+          {task.dueDate && !isCompleted && <DueChip dueDate={task.dueDate} />}
           {channel && (
             <Popover open={channelOpen} onOpenChange={setChannelOpen}>
               <PopoverTrigger asChild>

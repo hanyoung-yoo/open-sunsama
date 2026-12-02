@@ -77,6 +77,7 @@ import { RepeatConfigDialog } from "./repeat-config-popover";
 import { PriorityMenu } from "./priority-menu";
 import { ChannelField } from "@/components/channels/channel-field";
 import { ObjectiveField } from "@/components/rituals/objective-field";
+import { DueDateField } from "@/components/backlog/due-date-field";
 import { PriorityIcon, PRIORITY_META } from "@/components/ui/priority-badge";
 import { WithShortcut } from "@/components/ui/with-shortcut";
 import { useCreateTaskSeries } from "@/hooks/useTaskSeries";
@@ -655,6 +656,15 @@ export function TaskModal({
           }}
           className={cn(fieldButton, fieldValue)}
         />
+        {!isCompose && (
+          <DueDateField
+            value={renderTask.dueDate}
+            onChange={(dueDate) =>
+              task && updateTask.mutate({ id: task.id, data: { dueDate } })
+            }
+            className={cn(fieldButton, fieldValue)}
+          />
+        )}
         {!isCompose && (
           <ObjectiveField
             value={renderTask.objectiveId}
