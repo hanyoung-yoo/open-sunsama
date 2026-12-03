@@ -15,6 +15,7 @@ import {
 import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
 import { dayKey } from "@/lib/mobile-drag";
 import { drawerSections } from "@/lib/drawer-tasks";
+import { nextCarried, withCarried, type Carried } from "@/lib/carry-drag";
 import { EMPTY_SLOT_ATTR, useMobileCreateDrag } from "./use-mobile-create-drag";
 import { CreateDraftPreview } from "./create-draft-preview";
 import { MobileCreateSheet } from "./mobile-create-sheet";
@@ -433,6 +434,28 @@ export function MobileCalendarView({
     [dayBlocks, carriedBlock, dragBlockId]
   );
 
+  // The same for a calendar event carried to another day.
+  const dragEventId =
+    touchDrag.dragState && !touchDrag.dragState.eventId.startsWith(BLOCK_DRAG_PREFIX)
+      ? touchDrag.dragState.eventId
+      : null;
+  const liveDragEvent = dragEventId
+    ? timedEvents.find((e) => e.id === dragEventId)
+    : undefined;
+  const [carriedEvent, setCarriedEvent] = React.useState<Carried<CalendarEvent> | null>(null);
+  const nextCarriedEvent = nextCarried(carriedEvent, dragEventId, liveDragEvent, 0);
+  if (nextCarriedEvent !== carriedEvent) setCarriedEvent(nextCarriedEvent);
+  const renderedEvents = React.useMemo(
+    () => withCarried(timedEvents, nextCarriedEvent, 0),
+    [timedEvents, nextCarriedEvent]
+  );
+  /** Blocks, and events their calendar lets you move, ride a page change. */
+  const isCarryable = (dragId: string) => {
+    if (dragId.startsWith(BLOCK_DRAG_PREFIX)) return true;
+    const event = renderedEvents.find((e) => e.id === dragId);
+    return !!event && eventTools(event).edit;
+  };
+
   const selectedBlock = selection.selectedId
     ? renderedBlocks.find((b) => b.id === selection.selectedId)
     : undefined;
@@ -572,7 +595,7 @@ export function MobileCalendarView({
       createDrag.isDragging(),
     carryTouchId: () =>
       dayCount === 1
-        ? touchDrag.carryTouchId(BLOCK_DRAG_PREFIX)
+        ? touchDrag.carryTouchId(isCarryable)
         : multiDayCarryRef.current(),
   });
   // A page change under a carried block: re-place it on the new day.
@@ -880,8 +903,11 @@ export function MobileCalendarView({
                 iOS 15 has known bugs with pointer/touch events on
                 `display: contents` elements. Wiring through the
                 chip's root avoids the wrapper entirely. */}
-                {!isLoading &&
-                  timedEvents.map((event) => {
+                {/* Not hidden while a new day loads: an event carried
+                    there by a two-finger page must keep its element. */}
+                {renderedEvents.map((event) => {
+                    // Carried here from another day: mounted, not drawn.
+                    const carriedAway = !timedEvents.some((e) => e.id === event.id);
                     const canEdit = eventTools(event).edit;
                     const isSelected =
                       selection.selectedId === eventSelectionId(event.id);
@@ -901,7 +927,10 @@ export function MobileCalendarView({
                           layout={
                             itemLayouts.get(`event:${event.id}`) ?? DEFAULT_LAYOUT
                           }
-                          className={isSelected ? SELECTED_BLOCK_CLASS : undefined}
+                          className={cn(
+                            isSelected && SELECTED_BLOCK_CLASS,
+                            carriedAway && "invisible pointer-events-none"
+                          )}
                           onClick={() => {
                             if (touchDrag.shouldSuppressClick()) return;
                             if (selection.tapSwallowed()) return;

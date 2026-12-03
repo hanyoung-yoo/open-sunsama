@@ -11,6 +11,7 @@ import { columnIndexAtX, edgeScrollDelta, parseDayKey } from "@/lib/mobile-drag"
 import { resizedRange } from "@/lib/block-edit";
 import { haptic } from "@/lib/haptics";
 import { touchById } from "@/lib/swipe-pager";
+import { carryTouch } from "@/lib/carry-drag";
 
 /** ms to wait before a hold becomes a drag instead of a tap. */
 const LONG_PRESS_MS = 400;
@@ -489,15 +490,14 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
   }, [isDragging]);
 
   /**
-   * The finger holding a block that a second finger may carry to another
-   * period: a moving (not resizing) time block, once the drag is on.
-   * `blockPrefix` tells blocks from calendar events.
+   * The finger holding a block or event that a second finger may carry to
+   * another period: a move (not a resize) of an item `isCarryable` allows.
    */
-  const carryTouchId = React.useCallback((blockPrefix: string): number | null => {
-    const ds = dragStateRef.current;
-    if (!ds || ds.mode !== "move" || !ds.eventId.startsWith(blockPrefix)) return null;
-    return ds.touchId;
-  }, []);
+  const carryTouchId = React.useCallback(
+    (isCarryable: (dragId: string) => boolean): number | null =>
+      carryTouch(dragStateRef.current, isCarryable),
+    []
+  );
   const reposition = React.useCallback(() => repositionRef.current(), []);
 
   return {

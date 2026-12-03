@@ -14,6 +14,7 @@ import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isDeclined } from "@/lib/declined-event";
 import { calendarKeys } from "@/lib/query-keys";
+import { placeMovedEvent } from "@/lib/carry-drag";
 import { isDesktop } from "@/lib/desktop";
 import { trackGoal } from "@/lib/analytics";
 import { useChannelMap } from "@/hooks/useChannels";
@@ -492,10 +493,31 @@ export function useUpdateCalendarEvent() {
       const cached = queryClient.getQueriesData<CalendarEvent[]>({
         queryKey: eventsPrefix,
       });
+      // An event moved into a range that doesn't hold it yet (carried to
+      // another day or week) is added there too, so it shows at once.
+      let original: CalendarEvent | undefined;
+      for (const [, data] of cached) {
+        original = data?.find((ev) => ev.id === input.id);
+        if (original) break;
+      }
+      const moved =
+        original && input.patch.startTime && input.patch.endTime
+          ? ({
+              ...original,
+              startTime: input.patch.startTime.toISOString(),
+              endTime: input.patch.endTime.toISOString(),
+            } as unknown as CalendarEvent)
+          : undefined;
       for (const [key, data] of cached) {
         if (!data) continue;
         snapshots.push([key as unknown[], data]);
-        const next: CalendarEvent[] = data.map((ev) => {
+        const k = key as unknown[];
+        // Placed by its new times; the rest of the patch is merged below.
+        const list =
+          moved && typeof k[2] === "string" && typeof k[3] === "string"
+            ? placeMovedEvent(data, moved, k[2], k[3])
+            : data;
+        const next: CalendarEvent[] = list.map((ev) => {
           if (ev.id !== input.id) return ev;
           // Wire shape: API serialises Date → ISO string, so optimistic
           // values must be ISO strings to match the refetch payload.
