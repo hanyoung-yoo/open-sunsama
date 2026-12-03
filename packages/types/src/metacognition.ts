@@ -46,6 +46,15 @@ export interface WeeklyInsights {
   topReasons: Record<TaskReasonKind | "all", ChipCount[]>;
   accuracy: Array<{ weekStart: string; meanError: number | null; samples: number }>;
   mostRolled: Array<{ id: string; title: string; rolloverCount: number; scheduledDate: string | null }>;
+  /** Confirmed blocks started within ±10 minutes of their planned start. */
+  startRate?: StartRate;
+}
+
+export interface StartRate {
+  total: number;
+  onTime: number;
+  rate: number | null;
+  days: Array<{ date: string; total: number; onTime: number; rate: number | null }>;
 }
 
 /** A time block row as the API returns it (date + HH:MM strings). */

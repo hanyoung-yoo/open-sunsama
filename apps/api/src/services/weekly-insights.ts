@@ -6,6 +6,7 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { estimateErrorRatio, type TaskReasonKind } from '@open-sunsama/utils';
 import { addDaysToDate } from '../lib/calendar-day-window.js';
+import { ON_TIME_MINS, blockStartInstant, startedOnTime } from './block-start.js';
 
 export const ACCURACY_WEEKS = 8;
 
@@ -45,6 +46,30 @@ export interface RolledTaskRow {
   scheduledDate: string | null;
 }
 
+/** A confirmed block linked to a task, for the start rate. */
+export interface StartBlockRow {
+  date: string;
+  startTime: string;
+  endTime: string;
+  startedAt: Date | null;
+}
+
+export interface StartDayStat {
+  date: string;
+  /** Confirmed blocks whose start (plus the on-time window) has passed. */
+  total: number;
+  /** Started within ±10 minutes of the planned start. */
+  onTime: number;
+  rate: number | null;
+}
+
+export interface StartRate {
+  total: number;
+  onTime: number;
+  rate: number | null;
+  days: StartDayStat[];
+}
+
 export interface DayStat {
   date: string;
   planned: number;
@@ -72,6 +97,7 @@ export interface WeeklyInsights {
   topReasons: Record<TaskReasonKind | 'all', ChipCount[]>;
   accuracy: AccuracyWeek[];
   mostRolled: RolledTaskRow[];
+  startRate: StartRate;
 }
 
 const rate = (completed: number, planned: number) => (planned > 0 ? completed / planned : null);
@@ -92,6 +118,10 @@ export function buildWeeklyInsights(input: {
   reasons: ReasonRow[];
   completedForAccuracy: AccuracyRow[];
   mostRolled: RolledTaskRow[];
+  /** Confirmed, task-linked blocks of the week. */
+  blocks?: StartBlockRow[];
+  /** Blocks are only judged once their on-time window has passed. */
+  now?: Date;
 }): WeeklyInsights {
   const { weekStart, timezone } = input;
   const days: DayStat[] = Array.from({ length: 7 }, (_, i) => ({
@@ -142,6 +172,7 @@ export function buildWeeklyInsights(input: {
   return {
     weekStart,
     weekEnd: addDaysToDate(weekStart, 6),
+    startRate: buildStartRate(weekStart, timezone, input.blocks ?? [], input.now ?? new Date()),
     timezone,
     days,
     totals,
@@ -149,4 +180,32 @@ export function buildWeeklyInsights(input: {
     accuracy,
     mostRolled: input.mostRolled,
   };
+}
+
+/**
+ * Share of confirmed blocks started on time (±10 min), per day and for the
+ * week. A block counts once its start plus ten minutes has passed, so
+ * later blocks of the current week are not held against it.
+ */
+export function buildStartRate(
+  weekStart: string,
+  timezone: string,
+  blocks: StartBlockRow[],
+  now: Date
+): StartRate {
+  const days: StartDayStat[] = Array.from({ length: 7 }, (_, i) => ({
+    date: addDaysToDate(weekStart, i), total: 0, onTime: 0, rate: null,
+  }));
+  const cutoff = now.getTime() - ON_TIME_MINS * 60_000;
+  for (const b of blocks) {
+    const day = days[daysBetween(weekStart, b.date)];
+    if (!day) continue;
+    if (blockStartInstant(b, timezone).getTime() > cutoff) continue;
+    day.total++;
+    if (startedOnTime(b, timezone)) day.onTime++;
+  }
+  for (const d of days) d.rate = rate(d.onTime, d.total);
+  const total = days.reduce((n, d) => n + d.total, 0);
+  const onTime = days.reduce((n, d) => n + d.onTime, 0);
+  return { total, onTime, rate: rate(onTime, total), days };
 }
