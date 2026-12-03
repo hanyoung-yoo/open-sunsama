@@ -47,6 +47,7 @@ struct SettingsView: View {
                         }
                     }
                 LabeledContent("플로팅 보이기/숨기기", value: "⌥⌘P")
+                LabeledContent("위젯 연결(App Group)", value: model.appGroupStatus)
                 if let sync = model.lastSync {
                     LabeledContent("마지막 동기화", value: sync.formatted(date: .omitted, time: .standard))
                 }
