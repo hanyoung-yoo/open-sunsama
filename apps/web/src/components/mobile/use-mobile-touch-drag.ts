@@ -1,14 +1,13 @@
 import * as React from "react";
 import { addMinutes, differenceInMinutes } from "date-fns";
-import {
-  TIMELINE_END_HOUR,
-  TIMELINE_START_HOUR,
-  calculateTimeFromY,
-  snapToInterval,
-} from "@/hooks/useCalendarDnd";
+import { TIMELINE_START_HOUR } from "@/hooks/useCalendarDnd";
 import { useHourHeight } from "@/hooks/calendar-zoom";
+import {
+  atDayMinutes,
+  movedBlockStartMinutes,
+  movedBlockTopPx,
+} from "@/lib/calendar-drag";
 
-const TIMELINE_END_MINUTE = (TIMELINE_END_HOUR + 1) * 60;
 /** ms to wait before a hold becomes a drag instead of a tap. */
 const LONG_PRESS_MS = 400;
 /** px the finger can wander pre-long-press before we abort (treat as scroll). */
@@ -22,10 +21,10 @@ export interface MobileEventDragState {
   eventId: string;
   /** Day this event lives on. */
   dayDate: Date;
-  /** The timeline-content rect at drag-start. */
-  timelineRect: DOMRect;
-  scrollEl: HTMLElement | null;
-  scrollTopAtStart: number;
+  /** The timeline-content element; its live top maps Y to time. */
+  timelineEl: HTMLElement;
+  /** Its bounding top at drag start (already scroll-adjusted). */
+  timelineTopAtStart: number;
   /** Y of the touch at drag-start, used to compute pixel deltas. */
   startY: number;
   initialStart: Date;
@@ -142,11 +141,8 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
           // relative to the right element.
           const pending = pendingRef.current;
           if (!pending) return;
-          const timelineRect = pending.timelineEl.getBoundingClientRect();
-          const scrollEl =
-            pending.timelineEl.closest<HTMLElement>(
-              "[data-radix-scroll-area-viewport]"
-            ) ?? null;
+          const timelineTopAtStart =
+            pending.timelineEl.getBoundingClientRect().top;
           // Light haptic feedback (Android / iOS Safari support
           // varies — silently no-op when missing).
           try {
@@ -157,9 +153,8 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
           setDragState({
             eventId: pending.eventId,
             dayDate: pending.dayDate,
-            timelineRect,
-            scrollEl,
-            scrollTopAtStart: scrollEl?.scrollTop ?? 0,
+            timelineEl: pending.timelineEl,
+            timelineTopAtStart,
             startY: pending.startY,
             initialStart: pending.initialStart,
             initialEnd: pending.initialEnd,
@@ -208,48 +203,28 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       const touch = e.touches[0];
       if (!touch) return;
       e.preventDefault();
-      const liveScroll = ds.scrollEl?.scrollTop ?? ds.scrollTopAtStart;
-      const scrollDelta = liveScroll - ds.scrollTopAtStart;
       const originalDuration = differenceInMinutes(
         ds.initialEnd,
         ds.initialStart
       );
-      // Anchor the event's TOP to the finger's current Y minus the
-      // offset between the original touch Y and the event's top edge.
+      // The timeline sits inside the scroll viewport, so its live
+      // bounding top already includes scrolling; adding scrollTop again
+      // moved blocks up by the scroll offset.
       const initialTopPx =
         ((minutesFromMidnight(ds.initialStart) - TIMELINE_START_HOUR * 60) /
           60) *
         hourHeightRef.current;
-      const cursorOffsetWithinEvent =
-        ds.startY - ds.timelineRect.top + ds.scrollTopAtStart - initialTopPx;
-      const newTopPx =
-        touch.clientY - ds.timelineRect.top + scrollDelta - cursorOffsetWithinEvent;
-      const rawStart = calculateTimeFromY(
-        Math.max(0, newTopPx),
+      const newTopPx = movedBlockTopPx({
+        startClientY: ds.startY,
+        startColumnTop: ds.timelineTopAtStart,
+        clientY: touch.clientY,
+        columnTop: ds.timelineEl.getBoundingClientRect().top,
+        initialTopPx,
+      });
+      const snappedStart = atDayMinutes(
         ds.dayDate,
-        hourHeightRef.current
+        movedBlockStartMinutes(newTopPx, hourHeightRef.current, originalDuration)
       );
-      let snappedStart = snapToInterval(rawStart);
-      // Clamp to keep the event in the day. Detect snap-rolled-to-
-      // next-day and pull back to the last legal start slot.
-      const sameDay =
-        snappedStart.getDate() === ds.dayDate.getDate() &&
-        snappedStart.getMonth() === ds.dayDate.getMonth() &&
-        snappedStart.getFullYear() === ds.dayDate.getFullYear();
-      const startMins = minutesFromMidnight(snappedStart);
-      const maxStart = TIMELINE_END_MINUTE - originalDuration;
-      if (!sameDay || startMins > maxStart) {
-        const startOfDayBase = new Date(
-          ds.dayDate.getFullYear(),
-          ds.dayDate.getMonth(),
-          ds.dayDate.getDate(),
-          0,
-          0,
-          0,
-          0
-        );
-        snappedStart = addMinutes(startOfDayBase, Math.max(0, maxStart));
-      }
       const previewStart = snappedStart;
       const previewEnd = addMinutes(snappedStart, originalDuration);
       setDragState((prev) =>
