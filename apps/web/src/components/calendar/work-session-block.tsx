@@ -10,7 +10,8 @@ import {
 } from "date-fns";
 import type { TimeBlock, WorkSession } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
-import { calculateYFromTime, HOUR_HEIGHT } from "@/hooks/useCalendarDnd";
+import { calculateYFromTime } from "@/hooks/useCalendarDnd";
+import { useHourHeight } from "@/hooks/calendar-zoom";
 import type { LayoutItem, LayoutResult } from "./event-layout";
 import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
 
@@ -83,13 +84,14 @@ export function WorkSessionBlock({
   layout = { lane: 0, columnCount: 1 },
   onClick,
 }: WorkSessionBlockProps) {
+  const hourHeight = useHourHeight();
   const color = plannedColor(session, displayDate, blocks);
   const startTime = new Date(session.startedAt);
   const endTime = new Date(session.endedAt);
   const visible = sessionLayoutItem(session, displayDate);
-  const top = calculateYFromTime(visible.start);
+  const top = calculateYFromTime(visible.start, hourHeight);
   const height =
-    (differenceInMinutes(visible.end, visible.start) / 60) * HOUR_HEIGHT;
+    (differenceInMinutes(visible.end, visible.start) / 60) * hourHeight;
   const timeLabel = session.isRunning
     ? `${format(startTime, timePattern())}부터 작업 중`
     : `작업 ${format(startTime, timePatternNoPeriod())} – ${format(endTime, timePattern())}`;

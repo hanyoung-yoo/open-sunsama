@@ -1,12 +1,12 @@
 import * as React from "react";
 import { addMinutes, differenceInMinutes } from "date-fns";
 import {
-  HOUR_HEIGHT,
   TIMELINE_END_HOUR,
   TIMELINE_START_HOUR,
   calculateTimeFromY,
   snapToInterval,
 } from "@/hooks/useCalendarDnd";
+import { useHourHeight } from "@/hooks/calendar-zoom";
 
 const TIMELINE_END_MINUTE = (TIMELINE_END_HOUR + 1) * 60;
 /** ms to wait before a hold becomes a drag instead of a tap. */
@@ -72,6 +72,9 @@ interface PendingPress {
  * single-day, so it's moot here.
  */
 export function useMobileTouchDrag(options: MobileTouchDragOptions) {
+  const hourHeight = useHourHeight("mobile");
+  const hourHeightRef = React.useRef(hourHeight);
+  hourHeightRef.current = hourHeight;
   const [dragState, setDragState] =
     React.useState<MobileEventDragState | null>(null);
   const dragStateRef = React.useRef<MobileEventDragState | null>(null);
@@ -216,14 +219,15 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       const initialTopPx =
         ((minutesFromMidnight(ds.initialStart) - TIMELINE_START_HOUR * 60) /
           60) *
-        HOUR_HEIGHT;
+        hourHeightRef.current;
       const cursorOffsetWithinEvent =
         ds.startY - ds.timelineRect.top + ds.scrollTopAtStart - initialTopPx;
       const newTopPx =
         touch.clientY - ds.timelineRect.top + scrollDelta - cursorOffsetWithinEvent;
       const rawStart = calculateTimeFromY(
         Math.max(0, newTopPx),
-        ds.dayDate
+        ds.dayDate,
+        hourHeightRef.current
       );
       let snappedStart = snapToInterval(rawStart);
       // Clamp to keep the event in the day. Detect snap-rolled-to-

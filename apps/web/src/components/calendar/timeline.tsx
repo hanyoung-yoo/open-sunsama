@@ -24,10 +24,15 @@ import {
 } from "./work-session-block";
 import { layoutOverlappingItems, type LayoutResult } from "./event-layout";
 import { formatHourLabel } from "@/lib/time-format";
+import {
+  getHourHeight,
+  useHourHeight,
+  useCalendarPinchZoom,
+  shouldShowHourLabel,
+} from "@/hooks/calendar-zoom";
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
 import {
-  HOUR_HEIGHT,
   TIMELINE_START_HOUR,
   TIMELINE_END_HOUR,
   SNAP_INTERVAL,
@@ -115,6 +120,8 @@ export function Timeline({
   className,
 }: TimelineProps) {
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+  const hourHeight = useHourHeight();
+  useCalendarPinchZoom(scrollAreaRef);
   const hours = React.useMemo(() => generateHours(), []);
   // Tick once a minute so the now-indicator actually advances down the
   // timeline. Without this, `now` was captured at first render and the
@@ -129,14 +136,14 @@ export function Timeline({
   // Calculate current time indicator position
   const currentTimePosition = React.useMemo(() => {
     if (!isToday) return null;
-    return calculateYFromTime(now);
-  }, [isToday, now]);
+    return calculateYFromTime(now, hourHeight);
+  }, [isToday, now, hourHeight]);
 
   // Auto-scroll to current time on initial load
   React.useEffect(() => {
     if (isToday && scrollAreaRef.current) {
       // Scroll to 2 hours before current time, or start of day
-      const scrollPosition = Math.max(0, (now.getHours() - 2) * HOUR_HEIGHT);
+      const scrollPosition = Math.max(0, (now.getHours() - 2) * getHourHeight());
       
       // Find the scroll viewport within ScrollArea
       const viewport = scrollAreaRef.current.querySelector('[data-radix-scroll-area-viewport]');
@@ -284,7 +291,7 @@ export function Timeline({
     const relativeY = e.clientY - rect.top;
     
     // Calculate time from Y position
-    const clickedTime = calculateTimeFromY(relativeY, date);
+    const clickedTime = calculateTimeFromY(relativeY, date, hourHeight);
     const snappedStartTime = snapToInterval(clickedTime, SNAP_INTERVAL);
     const snappedEndTime = addMinutes(snappedStartTime, 60);
 
@@ -316,7 +323,7 @@ export function Timeline({
       <ScrollArea className="h-full flex-1" ref={scrollAreaRef}>
         <div
           className="flex"
-          style={{ minHeight: hours.length * HOUR_HEIGHT }}
+          style={{ minHeight: hours.length * hourHeight }}
         >
           {/* Time Labels Column */}
           <div className="w-12 sm:w-16 shrink-0 border-r bg-muted/30">
@@ -324,10 +331,10 @@ export function Timeline({
               <div
                 key={hour}
                 className="relative border-b border-border/50"
-                style={{ height: HOUR_HEIGHT }}
+                style={{ height: hourHeight }}
               >
                 <span className="absolute -top-2 right-1 sm:right-2 text-[10px] sm:text-xs text-muted-foreground font-medium">
-                  {formatHourLabel(hour)}
+                  {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>
             ))}
@@ -356,7 +363,7 @@ export function Timeline({
                   "border-b border-border/30",
                   "hover:bg-accent/30 transition-colors"
                 )}
-                style={{ height: HOUR_HEIGHT }}
+                style={{ height: hourHeight }}
               />
             ))}
 
@@ -365,7 +372,7 @@ export function Timeline({
               <div
                 key={`${hour}-half`}
                 className="absolute left-0 right-0 border-b border-border/15"
-                style={{ top: (hour - TIMELINE_START_HOUR) * HOUR_HEIGHT + HOUR_HEIGHT / 2 }}
+                style={{ top: (hour - TIMELINE_START_HOUR) * hourHeight + hourHeight / 2 }}
               />
             ))}
 
@@ -465,12 +472,12 @@ export function Timeline({
                 title="새 블록"
                 startTime={createDrag.range.start}
                 endTime={createDrag.range.end}
-                top={calculateYFromTime(createDrag.range.start)}
+                top={calculateYFromTime(createDrag.range.start, hourHeight)}
                 height={
                   ((createDrag.range.end.getTime() -
                     createDrag.range.start.getTime()) /
                     3_600_000) *
-                  HOUR_HEIGHT
+                  hourHeight
                 }
               />
             )}

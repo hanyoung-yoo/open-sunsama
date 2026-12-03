@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-reac
 import { Button } from "@/components/ui";
 import type { TimeBlock, CalendarViewMode } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
+import { CalendarZoomControls } from "./calendar-zoom-controls";
 
 interface CalendarViewToolbarProps {
   /**
@@ -168,6 +169,8 @@ export function CalendarViewToolbar({
             </button>
           ))}
         </div>
+
+        {viewMode !== "month" && <CalendarZoomControls />}
 
         {/* Block count badge — only on day view (per-day signal) */}
         {viewMode === "day" && timeBlocks.length > 0 && (

@@ -47,10 +47,16 @@ import {
 } from "@/components/calendar/event-layout";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import { eventSurface } from "@/lib/event-response";
+import { CalendarZoomControls } from "@/components/calendar/calendar-zoom-controls";
 import { useDragToCreate } from "@/hooks/useDragToCreate";
 import {
+  getHourHeight,
+  useHourHeight,
+  useCalendarPinchZoom,
+  shouldShowHourLabel,
+} from "@/hooks/calendar-zoom";
+import {
   useCalendarDnd,
-  HOUR_HEIGHT,
   TIMELINE_START_HOUR,
   TIMELINE_END_HOUR,
   SNAP_INTERVAL,
@@ -107,6 +113,7 @@ export function KanbanCalendarPanel({
   const { data: allTimeBlocks = [] } = useTimeBlocks({ date: dateString });
   const { selected: channelFilter } = useChannelFilter();
   const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  useCalendarPinchZoom(scrollContainerRef);
 
   // External calendar events for the same day. Use the day's local
   // start / end as the API range — matches CalendarView's convention
@@ -169,6 +176,7 @@ export function KanbanCalendarPanel({
 
   // Mutations
   const createTimeBlock = useCreateTimeBlock();
+  const hourHeight = useHourHeight();
   const projectedDragRef = React.useRef<Task | null>(null);
   const moveTimeBlock = useMoveTimeBlock();
   const cascadeResizeTimeBlock = useCascadeResizeTimeBlock();
@@ -237,9 +245,9 @@ export function KanbanCalendarPanel({
     (clientY: number) => {
       const rect = timelineRef.current?.getBoundingClientRect();
       const y = rect ? clientY - rect.top : 0;
-      return snapToInterval(calculateTimeFromY(Math.max(0, y), date), SNAP_INTERVAL);
+      return snapToInterval(calculateTimeFromY(Math.max(0, y), date, hourHeight), SNAP_INTERVAL);
     },
-    [date, timelineRef]
+    [date, timelineRef, hourHeight]
   );
   const dropData: CalendarDropData = { type: "calendar", date: dateString, timeAt };
   const { setNodeRef: setDropRef, isOver: isCardOver } = useDroppable({
@@ -301,7 +309,7 @@ export function KanbanCalendarPanel({
   React.useEffect(() => {
     const updateCurrentTime = () => {
       if (isToday) {
-        setCurrentTimePosition(calculateYFromTime(new Date()));
+        setCurrentTimePosition(calculateYFromTime(new Date(), hourHeight));
       } else {
         setCurrentTimePosition(null);
       }
@@ -310,7 +318,7 @@ export function KanbanCalendarPanel({
     updateCurrentTime();
     const interval = setInterval(updateCurrentTime, 60000); // Update every minute
     return () => clearInterval(interval);
-  }, [isToday]);
+  }, [isToday, hourHeight]);
 
   // Blocks for this day. Every block stays "busy" for the projection; the
   // channel filter only decides which ones are drawn.
@@ -435,8 +443,8 @@ export function KanbanCalendarPanel({
   React.useEffect(() => {
     if (scrollContainerRef.current) {
       const scrollTo = isToday
-        ? Math.max(0, (now.getHours() - 1) * HOUR_HEIGHT)
-        : 8 * HOUR_HEIGHT; // Default to 8 AM
+        ? Math.max(0, (now.getHours() - 1) * getHourHeight())
+        : 8 * getHourHeight(); // Default to 8 AM
       scrollContainerRef.current.scrollTop = scrollTo;
     }
   }, [dateString, isToday]);
@@ -553,7 +561,7 @@ export function KanbanCalendarPanel({
     const relativeY = e.clientY - rect.top;
 
     // Calculate time from Y position
-    const clickedTime = calculateTimeFromY(relativeY, date);
+    const clickedTime = calculateTimeFromY(relativeY, date, hourHeight);
     const snappedStartTime = snapToInterval(clickedTime, SNAP_INTERVAL);
     const snappedEndTime = addMinutes(snappedStartTime, 60);
 
@@ -569,11 +577,14 @@ export function KanbanCalendarPanel({
     >
       {/* Header — height matched to the board toolbar (h-14) so the two
           top rows line up as one uniform band. */}
-      <div className="flex h-14 shrink-0 flex-col justify-center px-3 leading-tight">
-        <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
-          {format(date, "EEE")}
+      <div className="flex h-14 shrink-0 items-center justify-between px-3 leading-tight">
+        <div className="flex flex-col justify-center">
+          <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
+            {format(date, "EEE")}
+          </div>
+          <div className="text-base font-semibold">{format(date, "M월 d일")}</div>
         </div>
-        <div className="text-base font-semibold">{format(date, "M월 d일")}</div>
+        <CalendarZoomControls />
       </div>
 
       {/* All-day banner — only renders when there's at least one all-day
@@ -614,17 +625,17 @@ export function KanbanCalendarPanel({
         ref={scrollContainerRef}
         className="flex-1 overflow-y-auto overflow-x-hidden"
       >
-        <div className="flex" style={{ minHeight: hours.length * HOUR_HEIGHT }}>
+        <div className="flex" style={{ minHeight: hours.length * hourHeight }}>
           {/* Time Labels Column */}
           <div className="w-10 shrink-0 sticky left-0 bg-canvas z-10">
             {hours.map((hour) => (
               <div
                 key={hour}
                 className="relative border-b border-border/30"
-                style={{ height: HOUR_HEIGHT }}
+                style={{ height: hourHeight }}
               >
                 <span className="absolute -top-2 right-1 text-[10px] text-muted-foreground/70">
-                  {formatHourLabel(hour)}
+                  {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>
             ))}
@@ -650,7 +661,7 @@ export function KanbanCalendarPanel({
               <div
                 key={hour}
                 className="border-b border-border/20 hover:bg-accent/30 transition-colors"
-                style={{ height: HOUR_HEIGHT }}
+                style={{ height: hourHeight }}
               />
             ))}
 
@@ -661,8 +672,8 @@ export function KanbanCalendarPanel({
                 className="absolute left-0 right-0 border-b border-border/10"
                 style={{
                   top:
-                    (hour - TIMELINE_START_HOUR) * HOUR_HEIGHT +
-                    HOUR_HEIGHT / 2,
+                    (hour - TIMELINE_START_HOUR) * hourHeight +
+                    hourHeight / 2,
                 }}
               />
             ))}
@@ -672,7 +683,7 @@ export function KanbanCalendarPanel({
               hour > TIMELINE_START_HOUR && hour <= TIMELINE_END_HOUR ? (
                 <WorkdayEdge
                   key={hour}
-                  top={(hour - TIMELINE_START_HOUR) * HOUR_HEIGHT}
+                  top={(hour - TIMELINE_START_HOUR) * hourHeight}
                   label={hour === workStartHour ? "업무 시작" : "업무 종료"}
                 />
               ) : null
@@ -694,10 +705,10 @@ export function KanbanCalendarPanel({
                   className="absolute left-1 right-2 z-10 overflow-hidden rounded border border-dotted border-primary/50 bg-primary/[0.04] px-1.5 text-left text-[11px] leading-4 text-primary transition-colors hover:bg-primary/[0.09]"
                   style={{
                     opacity: dragState?.blockId === `projected:${task.id}` ? 0.4 : 1,
-                    top: calculateYFromTime(start) + 1,
+                    top: calculateYFromTime(start, hourHeight) + 1,
                     height: Math.max(
                       16,
-                      (differenceInMinutes(end, start) / 60) * HOUR_HEIGHT - 2
+                      (differenceInMinutes(end, start) / 60) * hourHeight - 2
                     ),
                   }}
                 >
@@ -787,11 +798,11 @@ export function KanbanCalendarPanel({
                 title={cardPreview.title}
                 startTime={cardPreview.start}
                 endTime={cardPreview.end}
-                top={calculateYFromTime(cardPreview.start)}
+                top={calculateYFromTime(cardPreview.start, hourHeight)}
                 height={
                   (differenceInMinutes(cardPreview.end, cardPreview.start) /
                     60) *
-                  HOUR_HEIGHT
+                  hourHeight
                 }
               />
             )}
@@ -802,12 +813,12 @@ export function KanbanCalendarPanel({
                 title="새 블록"
                 startTime={createDrag.range.start}
                 endTime={createDrag.range.end}
-                top={calculateYFromTime(createDrag.range.start)}
+                top={calculateYFromTime(createDrag.range.start, hourHeight)}
                 height={
                   ((createDrag.range.end.getTime() -
                     createDrag.range.start.getTime()) /
                     3_600_000) *
-                  HOUR_HEIGHT
+                  hourHeight
                 }
               />
             )}

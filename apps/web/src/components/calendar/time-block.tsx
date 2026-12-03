@@ -4,8 +4,8 @@ import type { TimeBlock as TimeBlockType } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import {
   calculateYFromTime,
-  HOUR_HEIGHT,
 } from "@/hooks/useCalendarDnd";
+import { useHourHeight } from "@/hooks/calendar-zoom";
 import { TimeBlockContextMenu } from "./time-block-context-menu";
 import type { LayoutResult } from "./event-layout";
 import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
@@ -86,13 +86,14 @@ export function TimeBlock({
   isDragging = false,
   className,
 }: TimeBlockProps) {
+  const hourHeight = useHourHeight();
   const startTime = new Date(block.startTime);
   const endTime = new Date(block.endTime);
 
   // Calculate position and size
-  const top = calculateYFromTime(startTime);
+  const top = calculateYFromTime(startTime, hourHeight);
   const durationMins = differenceInMinutes(endTime, startTime);
-  const height = (durationMins / 60) * HOUR_HEIGHT;
+  const height = (durationMins / 60) * hourHeight;
 
   // Get colors
   const colors = getBlockColors(block);
