@@ -31,7 +31,14 @@ import {
   sessionsOnDay,
 } from "@/components/calendar/work-session-block";
 import type { LayoutResult } from "@/components/calendar/event-layout";
-import { formatHourLabel } from "@/lib/time-format";
+import { formatHourLabel, timePattern } from "@/lib/time-format";
+import { dayKey } from "@/lib/mobile-drag";
+import {
+  NO_TOUCH_CALLOUT_STYLE,
+  suppressTouchContextMenu,
+  useMobileTouchDrag,
+} from "./use-mobile-touch-drag";
+import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
 
 /**
  * Chips here aren't packed into lanes, so actual time always takes the right
@@ -46,6 +53,8 @@ interface MobileMultiDayViewProps {
   onSelectDate: (date: Date) => void;
   onEventClick: (event: CalendarEvent) => void;
   onBlockClick: (block: TimeBlock) => void;
+  /** Reports a block drag starting and ending, so swipes can stand down. */
+  onDraggingChange?: (dragging: boolean) => void;
   className?: string;
 }
 
@@ -71,15 +80,17 @@ function chipStyle(day: Date, start: Date, end: Date, hourHeight: number) {
  * The 3-day and week modes of the mobile calendar.
  *
  * Standard phone-calendar treatment: one shared hour gutter, a narrow column
- * per day, and compact chips you tap to open. Editing gestures (drag to
- * reschedule, tap-empty-slot to create) stay in the 1-day timeline where
- * there's room for them — tapping a day header jumps there.
+ * per day, and compact chips you tap to open. Long-press a time block to
+ * drag it: up and down changes the time, sideways moves it to another day
+ * (and its task with it). Tap-empty-slot to create stays in the 1-day
+ * timeline — tapping a day header jumps there.
  */
 export function MobileMultiDayView({
   days,
   onSelectDate,
   onEventClick,
   onBlockClick,
+  onDraggingChange,
   className,
 }: MobileMultiDayViewProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -109,6 +120,23 @@ export function MobileMultiDayView({
     startOfDay(rangeStart).toISOString(),
     endOfDay(rangeEnd).toISOString()
   );
+
+  const commitBlockMove = useMobileBlockMove();
+  const touchDrag = useMobileTouchDrag({
+    onCommit: (dragId, startTime, endTime) => {
+      const blockId = dragId.slice(BLOCK_DRAG_PREFIX.length);
+      const block = blocks.find((b) => b.id === blockId);
+      if (block) commitBlockMove(block, startTime, endTime);
+    },
+  });
+  const drag = touchDrag.dragState;
+  const isDragging = touchDrag.isDragging;
+  React.useEffect(() => {
+    onDraggingChange?.(isDragging);
+  }, [isDragging, onDraggingChange]);
+  const dragBlock = drag
+    ? blocks.find((b) => `${BLOCK_DRAG_PREFIX}${b.id}` === drag.eventId)
+    : undefined;
 
   // Scroll to the working day (08:00) on mount, like the day view does.
   React.useEffect(() => {
@@ -150,7 +178,11 @@ export function MobileMultiDayView({
       </div>
 
       <ScrollArea className="flex-1" ref={scrollRef}>
-        <div className="flex" style={{ minHeight: hours.length * hourHeight }}>
+        <div
+          data-mobile-columns
+          className="flex"
+          style={{ minHeight: hours.length * hourHeight, ...NO_TOUCH_CALLOUT_STYLE }}
+        >
           {/* Hour gutter */}
           <div className="w-10 shrink-0 border-r bg-muted/30">
             {hours.map((hour) => (
@@ -182,8 +214,11 @@ export function MobileMultiDayView({
             return (
               <div
                 key={day.toISOString()}
+                // The touch drag finds day columns by these attributes.
+                data-mobile-timeline
+                data-day={dayKey(day)}
                 className={cn(
-                  "relative flex-1 border-r border-border/40 last:border-r-0",
+                  "relative min-w-0 flex-1 touch-pan-y border-r border-border/40 last:border-r-0",
                   isToday(day) && "bg-primary/3"
                 )}
               >
@@ -202,14 +237,33 @@ export function MobileMultiDayView({
                     new Date(block.endTime),
                     hourHeight
                   );
+                  const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
                   const chip = (
                     <button
                       key={block.id}
-                      onClick={() => onBlockClick(block)}
+                      {...suppressTouchContextMenu}
+                      onTouchStart={(e) =>
+                        touchDrag.handleTouchStart(
+                          dragId,
+                          day,
+                          new Date(block.startTime),
+                          new Date(block.endTime),
+                          e,
+                          { crossDay: true }
+                        )
+                      }
+                      onTouchMove={touchDrag.handleTouchMove}
+                      onTouchEnd={touchDrag.handleTouchEnd}
+                      onTouchCancel={touchDrag.handleTouchEnd}
+                      onClick={() => {
+                        if (touchDrag.shouldSuppressClick()) return;
+                        onBlockClick(block);
+                      }}
                       style={block.isDraft ? undefined : { top, height }}
                       className={cn(
                         "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95",
-                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5")
+                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5"),
+                        drag?.eventId === dragId && "opacity-40"
                       )}
                     >
                       <span className="line-clamp-2">
@@ -270,6 +324,27 @@ export function MobileMultiDayView({
                     layout={ACTUAL_TIME_LANE}
                   />
                 ))}
+
+                {/* Where the dragged block lands, with its new time. */}
+                {drag && dragBlock && isSameDay(drag.dayDate, day) && (() => {
+                  const { top, height } = chipStyle(
+                    day,
+                    drag.previewStart,
+                    drag.previewEnd,
+                    hourHeight
+                  );
+                  return (
+                    <div
+                      className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded border-2 border-dashed border-primary bg-primary/20 px-0.5 text-[10px] leading-tight text-foreground"
+                      style={{ top, height: Math.max(height, 28) }}
+                    >
+                      <span className="block font-semibold tabular-nums text-primary">
+                        {format(drag.previewStart, timePattern())}
+                      </span>
+                      <span className="line-clamp-1">{dragBlock.title}</span>
+                    </div>
+                  );
+                })()}
 
                 {nowTop !== null && (
                   <div

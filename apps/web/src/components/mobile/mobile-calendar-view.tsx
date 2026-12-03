@@ -33,8 +33,15 @@ import {
   useUpdateCalendarEvent,
 } from "@/hooks/useCalendars";
 import { CalendarZoomControls } from "@/components/calendar/calendar-zoom-controls";
-import { useMobileTouchDrag } from "./use-mobile-touch-drag";
-import { getSwipeDirection, shiftDateBySwipe } from "@/lib/swipe-nav";
+import {
+  NO_TOUCH_CALLOUT_STYLE,
+  suppressTouchContextMenu,
+  useMobileTouchDrag,
+} from "./use-mobile-touch-drag";
+import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
+import { shiftDateBySwipe } from "@/lib/swipe-nav";
+import { navDirection } from "@/lib/swipe-pager";
+import { useSwipePager } from "./use-swipe-pager";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import { eventSurface } from "@/lib/event-response";
 import {
@@ -115,9 +122,9 @@ function generateHours(): number[] {
  * shows time blocks AND external Google/Outlook events on the same
  * timeline, with prev/next/today navigation, an "all-day" banner above
  * the timeline, and click-to-edit via the same detail sheet the
- * desktop uses (Radix Sheet renders fine on phones). Drag-to-
- * reschedule on touch is deferred — the long-press / scroll-conflict
- * handling is a separate problem from the desktop mouse-drag path.
+ * desktop uses (Radix Sheet renders fine on phones). Long-press drags
+ * events and blocks (`useMobileTouchDrag`); sideways swipes slide to the
+ * next or previous period (`useSwipePager`).
  */
 export function MobileCalendarView({
   initialDate = new Date(),
@@ -236,12 +243,20 @@ export function MobileCalendarView({
     return m;
   }, [calendarsList, accountProviderById]);
 
-  // Long-press-to-drag for external events. Same write-back path the
-  // desktop uses — useUpdateCalendarEvent handles optimistic update +
-  // rollback + cross-range invalidation.
+  // Long-press-to-drag for external events and time blocks (drafts
+  // included). Events use the desktop's write-back path —
+  // useUpdateCalendarEvent handles optimistic update + rollback +
+  // cross-range invalidation; blocks save like a desktop block move.
   const updateCalendarEvent = useUpdateCalendarEvent();
+  const commitBlockMove = useMobileBlockMove();
   const touchDrag = useMobileTouchDrag({
     onCommit: (eventId, startTime, endTime) => {
+      if (eventId.startsWith(BLOCK_DRAG_PREFIX)) {
+        const blockId = eventId.slice(BLOCK_DRAG_PREFIX.length);
+        const block = timeBlocks.find((b) => b.id === blockId);
+        if (block) commitBlockMove(block, startTime, endTime);
+        return;
+      }
       updateCalendarEvent.mutate({
         id: eventId,
         rangeFrom: fromDate,
@@ -370,34 +385,31 @@ export function MobileCalendarView({
     []
   );
 
-  const goToPrevDay = () => setSelectedDate((d) => subDays(d, dayCount));
-  const goToNextDay = () => setSelectedDate((d) => addDays(d, dayCount));
-  const goToToday = () => setSelectedDate(startOfDay(new Date()));
+  // Sideways swipes and the ‹ › / 오늘 buttons slide the timeline: the
+  // current period leaves the way the finger went and the next one comes
+  // in from the other side. Swipes stand down while an event or block is
+  // being dragged, here or in the 3-day / week view.
+  const multiDayDraggingRef = React.useRef(false);
+  const handleMultiDayDragging = React.useCallback((dragging: boolean) => {
+    multiDayDraggingRef.current = dragging;
+  }, []);
+  const dayDraggingRef = React.useRef(false);
+  dayDraggingRef.current = touchDrag.dragState !== null;
+  const pager = useSwipePager({
+    onSwipe: (direction) =>
+      setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction)),
+    isBlocked: () => dayDraggingRef.current || multiDayDraggingRef.current,
+  });
 
-  // Swipe sideways to change dates: one day in day / 3-day view, one week in
-  // week view. Ignored while an event or time block is being dragged.
-  const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
-  const swipeDragging = touchDrag.dragState !== null;
-  const swipeDraggingRef = React.useRef(swipeDragging);
-  swipeDraggingRef.current = swipeDragging;
-  const onSwipeTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    swipeStart.current =
-      e.touches.length === 1 && t && !swipeDraggingRef.current
-        ? { x: t.clientX, y: t.clientY }
-        : null;
-  };
-  const onSwipeTouchMove = () => {
-    if (swipeDraggingRef.current) swipeStart.current = null;
-  };
-  const onSwipeTouchEnd = (e: React.TouchEvent) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    const t = e.changedTouches[0];
-    if (!start || !t || swipeDraggingRef.current) return;
-    const direction = getSwipeDirection(t.clientX - start.x, t.clientY - start.y);
-    if (direction === 0) return;
-    setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction));
+  const goToPrevDay = () =>
+    void pager.slide(-1, () => setSelectedDate((d) => subDays(d, dayCount)));
+  const goToNextDay = () =>
+    void pager.slide(1, () => setSelectedDate((d) => addDays(d, dayCount)));
+  const goToToday = () => {
+    const today = startOfDay(new Date());
+    void pager.slide(navDirection(selectedDate, today), () =>
+      setSelectedDate(today)
+    );
   };
 
   return (
@@ -412,12 +424,7 @@ export function MobileCalendarView({
         "flex h-full flex-col overflow-hidden bg-background",
         className
       )}
-      onTouchStart={onSwipeTouchStart}
-      onTouchMove={onSwipeTouchMove}
-      onTouchEnd={onSwipeTouchEnd}
-      onTouchCancel={() => {
-        swipeStart.current = null;
-      }}
+      ref={pager.surfaceRef}
     >
       {/* Header */}
       <header className="flex shrink-0 flex-col gap-2 border-b bg-background px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
@@ -520,9 +527,11 @@ export function MobileCalendarView({
         </div>
       </header>
 
-      {/* 3-day / week: compact multi-column overview. Tapping a day header
-          drops back into this same view at 1 day, where the editing gestures
-          (drag to reschedule, tap an empty slot) live. */}
+      {/* The page the swipe pager slides sideways. */}
+      <div ref={pager.pageRef} className="flex min-h-0 flex-1 flex-col">
+      {/* 3-day / week: compact multi-column overview with long-press block
+          drag across days. Tapping a day header drops back into this same
+          view at 1 day, where tapping an empty slot creates a block. */}
       {dayCount > 1 && (
         <MobileMultiDayView
           days={visibleDays}
@@ -534,6 +543,7 @@ export function MobileCalendarView({
           onBlockClick={(block) => {
             onBlockClick?.(block);
           }}
+          onDraggingChange={handleMultiDayDragging}
         />
       )}
 
@@ -597,11 +607,13 @@ export function MobileCalendarView({
                 // this element via element.closest() so it can compute
                 // pixel-to-time math against the right rect.
                 data-mobile-timeline
+                data-day={format(selectedDate, "yyyy-MM-dd")}
                 className={cn(
                   "relative flex-1",
                   "touch-pan-y",
                   isToday && "bg-accent/5"
                 )}
+                style={NO_TOUCH_CALLOUT_STYLE}
               >
                 {/* Hour grid lines */}
                 {hours.map((hour) => (
@@ -724,20 +736,48 @@ export function MobileCalendarView({
                     );
                   })()}
 
-                {/* Time blocks */}
+                {/* Time blocks. Long-press drags them like events; the
+                wrapper adds no box (`contents`), it only carries the touch
+                handlers so TimeBlock stays the desktop component. The ✓ on
+                a draft stops its own touches, so pressing it never drags. */}
                 {!isLoading &&
-                  dayBlocks.map((block) => (
-                    <TimeBlock
-                      key={block.id}
-                      block={block}
-                      dayBlocks={dayBlocks}
-                      layout={
-                        itemLayouts.get(`block:${block.id}`) ?? DEFAULT_LAYOUT
-                      }
-                      onClick={() => onBlockClick?.(block)}
-                      onViewTask={onViewTask}
-                    />
-                  ))}
+                  dayBlocks.map((block) => {
+                    const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
+                    return (
+                      <div
+                        key={block.id}
+                        className="contents"
+                        {...suppressTouchContextMenu}
+                        onTouchStart={(e) =>
+                          touchDrag.handleTouchStart(
+                            dragId,
+                            selectedDate,
+                            new Date(block.startTime),
+                            new Date(block.endTime),
+                            e
+                          )
+                        }
+                        onTouchMove={touchDrag.handleTouchMove}
+                        onTouchEnd={touchDrag.handleTouchEnd}
+                        onTouchCancel={touchDrag.handleTouchEnd}
+                      >
+                        <TimeBlock
+                          block={block}
+                          dayBlocks={dayBlocks}
+                          layout={
+                            itemLayouts.get(`block:${block.id}`) ??
+                            DEFAULT_LAYOUT
+                          }
+                          isDragging={touchDrag.dragState?.eventId === dragId}
+                          onClick={() => {
+                            if (touchDrag.shouldSuppressClick()) return;
+                            onBlockClick?.(block);
+                          }}
+                          onViewTask={onViewTask}
+                        />
+                      </div>
+                    );
+                  })}
 
                 {/* Actual time worked, next to the planned blocks */}
                 {!isLoading &&
@@ -759,6 +799,7 @@ export function MobileCalendarView({
           </ScrollArea>
         </>
       )}
+      </div>
 
       {/* FAB for creating time blocks — 1-day only; the multi-day overview
           has no slot to anchor a new block to. */}
