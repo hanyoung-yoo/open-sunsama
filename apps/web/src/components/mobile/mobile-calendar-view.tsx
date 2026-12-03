@@ -27,9 +27,14 @@ import type {
 import { cn } from "@/lib/utils";
 import {
   useCascadeResizeTimeBlock,
+  useCreateTimeBlock,
+  useMoveTask,
   useTasks,
   useTimeBlocksForDate,
 } from "@/hooks";
+import { toast } from "@/hooks/use-toast";
+import { OFFLINE_SAVE_MESSAGE } from "@/lib/offline";
+import { TaskDragLayer, useMobileTaskDrag } from "./use-mobile-task-drag";
 import {
   useCalendarEvents,
   useCalendars,
@@ -156,6 +161,30 @@ export function MobileCalendarView({
     startOfDay(initialDate)
   );
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // While a task is dragged out of it, the drawer slides aside but stays
+  // mounted, so the touch keeps reaching us (see useMobileTaskDrag).
+  const [drawerAside, setDrawerAside] = React.useState(false);
+  const createTimeBlock = useCreateTimeBlock();
+  const moveTask = useMoveTask();
+  const taskDrag = useMobileTaskDrag({
+    onLift: () => setDrawerAside(true),
+    onCancel: () => setDrawerAside(false),
+    onDrop: (task, startTime, endTime) => {
+      setDrawerAside(false);
+      if (!navigator.onLine) {
+        toast({ variant: "destructive", title: OFFLINE_SAVE_MESSAGE });
+        return;
+      }
+      setDrawerOpen(false);
+      // As on desktop: a task lives on the day it's blocked, and a block
+      // the user places by hand is a confirmed one.
+      const dropDate = format(startTime, "yyyy-MM-dd");
+      if (task.scheduledDate !== dropDate) {
+        moveTask.mutate({ id: task.id, targetDate: dropDate });
+      }
+      createTimeBlock.mutate({ taskId: task.id, title: task.title, startTime, endTime });
+    },
+  });
   // 1 / 3 / 7-day modes, the standard phone-calendar set. Persisted so the
   // chosen span survives navigation.
   const [dayCount, setDayCount] = React.useState<CalendarDayCount>(() => {
@@ -488,11 +517,19 @@ export function MobileCalendarView({
             <SheetContent
               side="left"
               hideClose
-              className="w-[70vw] min-w-[260px] max-w-sm p-0 flex flex-col"
+              className={cn(
+                "w-[70vw] min-w-[260px] max-w-sm p-0 flex flex-col transition-transform duration-200",
+                drawerAside && "-translate-x-full"
+              )}
+              overlayClassName={cn(
+                "transition-opacity duration-200",
+                drawerAside && "opacity-0"
+              )}
             >
               <UnscheduledTasksDrawer
                 tasks={unscheduledTasks}
                 isLoading={isLoading}
+                taskDrag={taskDrag}
                 onTaskClick={(task) => {
                   onTaskClick?.(task);
                   setDrawerOpen(false);
@@ -986,6 +1023,7 @@ export function MobileCalendarView({
       )}
 
       {/* External event detail sheet — read + edit + delete on tap. */}
+      <TaskDragLayer drag={taskDrag.drag} />
       <CalendarEventDetailSheet
         event={selectedExternalEvent}
         open={externalEventSheetOpen}

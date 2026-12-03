@@ -51,6 +51,7 @@ import { DragOverlay } from "./drag-overlay";
 import { CalendarViewToolbar } from "./calendar-view-toolbar";
 import { CalendarEventDetailSheet } from "./calendar-event-detail-sheet";
 import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { DEFAULT_TASK_BLOCK_MINS } from "@/lib/task-drop";
 import {
   AddTaskModal,
   prefetchAddTaskModal,
@@ -60,7 +61,6 @@ import {
 const TASK_DRAG_PREFIX = "task:";
 
 /** Length of the block a task gets when it has no time estimate. */
-const DEFAULT_TASK_BLOCK_MINS = 30;
 
 /**
  * Persist the calendar view mode in localStorage so the user's choice
