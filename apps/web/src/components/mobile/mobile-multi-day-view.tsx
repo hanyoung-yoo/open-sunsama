@@ -69,6 +69,7 @@ import {
 import { TaskCheckCircle } from "@/components/calendar/task-check-circle";
 import { EMPTY_SLOT_ATTR, type MobileCreateDrag } from "./use-mobile-create-drag";
 import { CreateDraftPreview } from "./create-draft-preview";
+import { nextCarried, withCarried, type Carried } from "@/lib/carry-drag";
 
 /** Full width, for an item the lane layout has no entry for. */
 const FULL_LANE: LayoutResult = { lane: 0, columnCount: 1 };
@@ -227,7 +228,7 @@ export function MobileMultiDayView({
   const { carryTouchId, reposition } = touchDrag;
   React.useEffect(() => {
     if (!carryTouchIdRef) return;
-    carryTouchIdRef.current = () => carryTouchId(BLOCK_DRAG_PREFIX);
+    carryTouchIdRef.current = () => carryTouchId(isCarryableRef.current);
     return () => {
       carryTouchIdRef.current = () => null;
     };
@@ -262,8 +263,31 @@ export function MobileMultiDayView({
         ? carried.block
         : undefined))
     : undefined;
-  const dragEvent =
-    drag && !dragBlock ? events.find((e) => e.id === drag.eventId) : undefined;
+  // The same for a calendar event carried to another period.
+  const dragEventId = drag && !drag.eventId.startsWith(BLOCK_DRAG_PREFIX) ? drag.eventId : null;
+  const liveDragEvent = dragEventId ? events.find((e) => e.id === dragEventId) : undefined;
+  const [carriedEvent, setCarriedEvent] = React.useState<Carried<CalendarEvent> | null>(null);
+  const nextCarriedEvent = nextCarried(
+    carriedEvent,
+    dragEventId,
+    liveDragEvent,
+    liveDragEvent
+      ? days.findIndex((d) => isSameDay(d, new Date(liveDragEvent.startTime)))
+      : -1
+  );
+  if (nextCarriedEvent !== carriedEvent) setCarriedEvent(nextCarriedEvent);
+  // Blocks, and events their calendar lets you move, ride a page change.
+  const isCarryableRef = React.useRef<(dragId: string) => boolean>(() => false);
+  isCarryableRef.current = (dragId) => {
+    if (dragId.startsWith(BLOCK_DRAG_PREFIX)) return true;
+    const event =
+      events.find((e) => e.id === dragId) ??
+      (nextCarriedEvent?.item.id === dragId ? nextCarriedEvent.item : undefined);
+    return !!event && eventTools(event).edit;
+  };
+  const dragEvent = drag && !dragBlock
+    ? (liveDragEvent ?? (nextCarriedEvent?.item.id === drag.eventId ? nextCarriedEvent.item : undefined))
+    : undefined;
   const dragTitle = dragBlock?.title ?? dragEvent?.title;
   const selectedBlock = selection.selectedId
     ? blocks.find((b) => b.id === selection.selectedId)
@@ -539,11 +563,13 @@ export function MobileMultiDayView({
                   );
                 })}
 
-                {dayEvents.map((event) => {
+                {withCarried(dayEvents, nextCarriedEvent, columnIndex).map((event) => {
+                  // Carried here from another period: mounted, not drawn.
+                  const carriedAway = !dayEvents.some((e) => e.id === event.id);
                   const lane = lanes.get(`event:${event.id}`);
                   const isSelected =
                     selection.selectedId === eventSelectionId(event.id);
-                  if (!lane && !isSelected) return null;
+                  if (!lane && !isSelected && !carriedAway) return null;
                   const { top, height } = chipStyle(
                     day,
                     new Date(event.startTime),
@@ -593,7 +619,8 @@ export function MobileMultiDayView({
                         "absolute z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
                         declinedEventClass(event),
                         isSelected && SELECTED_BLOCK_CLASS,
-                        drag?.eventId === event.id && "opacity-40"
+                        drag?.eventId === event.id && "opacity-40",
+                        carriedAway && "invisible pointer-events-none"
                       )}
                     >
                       <span className="line-clamp-2">{event.title}</span>
