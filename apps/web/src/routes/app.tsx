@@ -39,6 +39,7 @@ import {
 import { ImportTaskDialog } from "@/components/kanban/import-task-dialog";
 import { ReasonSheet } from "@/components/metacognition/reason-sheet";
 import { AppUpdateBanner } from "@/components/app-update-banner.lazy";
+import { noteFirstAppPath } from "@/lib/home-tab";
 import { prefetchRichTextEditor } from "@/components/ui/rich-text-editor.lazy";
 
 /**
@@ -52,6 +53,8 @@ import { prefetchRichTextEditor } from "@/components/ui/rich-text-editor.lazy";
 export default function AppLayout() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  noteFirstAppPath(pathname);
 
   // Redirect to login if not authenticated
   React.useEffect(() => {

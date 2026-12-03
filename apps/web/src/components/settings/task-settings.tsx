@@ -90,7 +90,7 @@ export function TaskSettings() {
         );
         toast({
           title: "홈 탭을 저장했어요",
-          description: `/app을 열면 이제 다음으로 이동해요: ${
+          description: `앱을 열면 이제 이 화면부터 보여요: ${
             selectedOption?.label ?? nextHomeTab
           }.`,
         });
