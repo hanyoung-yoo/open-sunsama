@@ -411,6 +411,7 @@ export interface Task {
   userId: string;
   title: string;
   notes: string | null;
+  firstStep?: string | null;
   scheduledDate: string | null;
   estimatedMins: number | null;
   actualMins: number | null;
@@ -428,11 +429,13 @@ export interface CreateTaskInput {
   estimatedMins?: number;
   priority?: TaskPriority;
   position?: number;
+  firstStep?: string | null;
 }
 
 export interface UpdateTaskInput {
   title?: string;
   notes?: string | null;
+  firstStep?: string | null;
   scheduledDate?: string | null;
   estimatedMins?: number | null;
   actualMins?: number | null;
@@ -479,6 +482,9 @@ export interface TimeBlock {
   durationMins: number;
   color: string | null;
   position: number;
+  isDraft?: boolean;
+  replacesBlockId?: string | null;
+  startedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   task?: Task | null;
@@ -493,6 +499,8 @@ export interface CreateTimeBlockInput {
   description?: string;
   color?: string;
   position?: number;
+  isDraft?: boolean;
+  replacesBlockId?: string;
 }
 
 export interface UpdateTimeBlockInput {

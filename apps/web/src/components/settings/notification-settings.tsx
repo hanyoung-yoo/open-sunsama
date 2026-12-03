@@ -26,6 +26,14 @@ import {
   isStandalonePwa,
 } from "@/hooks/useNotificationPreferences";
 
+type ToggleKey =
+  | "taskRemindersEnabled"
+  | "taskEndRemindersEnabled"
+  | "startNudgesEnabled"
+  | "transitionAlertsEnabled"
+  | "overrunAlertsEnabled"
+  | "staleTaskAlertsEnabled";
+
 /** Get task reminders status text */
 function getTaskReminderStatus(preferences: { taskRemindersEnabled: boolean; reminderTiming: number } | undefined) {
   if (!preferences) return "";
@@ -238,6 +246,9 @@ export function NotificationSettings() {
               {[
                 { key: "taskRemindersEnabled", label: "시작 전 알림", hint: "블록이 시작되기 전에 알려드려요" },
                 { key: "taskEndRemindersEnabled", label: "종료 시점 알림", hint: "블록이 끝났는데 할 일이 남아 있으면 물어봐요" },
+                { key: "startNudgesEnabled", label: "시작 넛지", hint: "블록이 시작되고 5분이 지났는데 타이머가 꺼져 있으면 5분만 해 보자고 알려요" },
+                { key: "transitionAlertsEnabled", label: "전환 알림", hint: "타이머가 도는 블록이 끝나기 5분 전에 마무리하라고 알려요" },
+                { key: "overrunAlertsEnabled", label: "시간 초과 경고", hint: "블록이 끝났는데 타이머가 계속 돌아 다음 일정이 밀리면 알려요" },
                 { key: "staleTaskAlertsEnabled", label: "방치된 할 일 알림", hint: "매일 오전 9시, 오래 두거나 3번 넘게 미룬 할 일을 모아서 알려요" },
               ].map(({ key, label, hint }) => (
                 <div key={key} className="flex items-center justify-between gap-4">
@@ -250,7 +261,7 @@ export function NotificationSettings() {
                   ) : (
                     <Switch
                       aria-label={label}
-                      checked={preferences?.[key as "taskRemindersEnabled" | "taskEndRemindersEnabled" | "staleTaskAlertsEnabled"] ?? true}
+                      checked={preferences?.[key as ToggleKey] ?? true}
                       onCheckedChange={(checked) =>
                         updatePreferences.mutate({ [key]: checked })
                       }

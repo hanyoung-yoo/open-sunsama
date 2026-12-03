@@ -31,6 +31,12 @@ export interface TimeBlock {
   /** A proposed block: not mirrored or reminded about until confirmed */
   isDraft?: boolean;
 
+  /** Draft only: the confirmed block this re-plan proposal replaces */
+  replacesBlockId?: string | null;
+
+  /** When the linked task's timer first started near this block */
+  startedAt?: Date | null;
+
   /** Title/label for the time block */
   title: string;
 
@@ -95,6 +101,9 @@ export interface CreateTimeBlockInput {
 
   /** Create as a draft (never mirrored to a calendar until confirmed) */
   isDraft?: boolean;
+
+  /** Draft only: the confirmed block this proposal replaces */
+  replacesBlockId?: string | null;
 }
 
 /**

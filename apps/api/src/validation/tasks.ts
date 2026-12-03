@@ -28,6 +28,8 @@ const parityFields = {
   backlogFolderId: uuidSchema.optional().nullable(),
   timeHorizon: timeHorizonSchema.optional(),
   objectiveId: uuidSchema.optional().nullable(),
+  /** The tiniest first action, one line. Empty string clears it. */
+  firstStep: z.string().trim().max(200).optional().nullable(),
 };
 
 /** Sort by options for tasks */

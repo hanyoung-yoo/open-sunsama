@@ -20,6 +20,10 @@ function formatTask(task: Task): string {
     `Status: ${task.completedAt ? "Completed" : "Pending"}`,
   ];
 
+  if (task.firstStep) {
+    lines.push(`First step: ${task.firstStep}`);
+  }
+
   if (task.estimatedMins) {
     lines.push(`Estimated: ${task.estimatedMins} minutes`);
   }
@@ -219,7 +223,10 @@ Example: { "id": "task_abc123" }`,
     `Create a new task.
 
 Required: title
-Optional: notes, scheduledDate, estimatedMins, priority
+Optional: notes, scheduledDate, estimatedMins, priority, firstStep
+
+firstStep is the tiniest physical first action (one short line, e.g. "작년 파일만 열기").
+It is shown in the start reminder push and in focus mode to lower the barrier to starting.
 
 Priority levels:
 - P0: Critical/Urgent (highest priority)
@@ -257,6 +264,11 @@ Examples:
         .enum(["P0", "P1", "P2", "P3"])
         .optional()
         .describe("Priority level (P0=highest, P3=lowest). Default: P2."),
+      firstStep: z
+        .string()
+        .max(200)
+        .optional()
+        .describe("The tiniest first action, one line (e.g. '작년 파일만 열기')."),
     },
     async (input) => {
       try {
@@ -266,6 +278,7 @@ Examples:
           scheduledDate: input.scheduledDate,
           estimatedMins: input.estimatedMins,
           priority: input.priority,
+          firstStep: input.firstStep,
         });
 
         if (!response.success || !response.data) {
@@ -292,9 +305,9 @@ Examples:
     "update_task",
     `Update an existing task. Only provide fields you want to change.
 
-You can update: title, notes, scheduledDate, estimatedMins, actualMins, priority
+You can update: title, notes, scheduledDate, estimatedMins, actualMins, priority, firstStep
 
-To clear a field, set it to null (for notes, scheduledDate, estimatedMins, actualMins).
+To clear a field, set it to null (for notes, scheduledDate, estimatedMins, actualMins, firstStep).
 To mark complete/incomplete, use the dedicated complete_task/uncomplete_task tools instead.
 
 Examples:
@@ -338,6 +351,12 @@ Examples:
         .enum(["P0", "P1", "P2", "P3"])
         .optional()
         .describe("New priority level."),
+      firstStep: z
+        .string()
+        .max(200)
+        .nullable()
+        .optional()
+        .describe("The tiniest first action, one line. Set to null to clear."),
     },
     async (input) => {
       try {

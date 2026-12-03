@@ -30,6 +30,18 @@ export const timeBlocks = pgTable(
      * flips this to false, and only then is the block mirrored.
      */
     isDraft: boolean('is_draft').notNull().default(false),
+    /**
+     * Draft only: the confirmed block this re-plan proposal replaces.
+     * Confirming the draft deletes that block. No FK so a replaced block can
+     * be removed without touching the draft.
+     */
+    replacesBlockId: uuid('replaces_block_id'),
+    /** When the linked task's timer first started near this block (start-rate metric). */
+    startedAt: timestamp('started_at'),
+    /** Pushes already sent for this block, so each fires once. */
+    startNudgedAt: timestamp('start_nudged_at'),
+    transitionNotifiedAt: timestamp('transition_notified_at'),
+    overrunNotifiedAt: timestamp('overrun_notified_at'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

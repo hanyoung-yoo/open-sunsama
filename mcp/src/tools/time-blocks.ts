@@ -37,6 +37,18 @@ function formatTimeBlock(block: TimeBlock): string {
     lines.push(`Color: ${block.color}`);
   }
 
+  if (block.isDraft) {
+    lines.push(
+      block.replacesBlockId
+        ? `Draft (replaces block ${block.replacesBlockId})`
+        : "Draft (not confirmed)"
+    );
+  }
+
+  if (block.startedAt) {
+    lines.push(`Started At: ${block.startedAt}`);
+  }
+
   lines.push(`Created: ${block.createdAt}`);
   lines.push(`Updated: ${block.updatedAt}`);
 
@@ -316,6 +328,18 @@ You can optionally link it to an existing task to track what you'll work on.`,
         .describe(
           "Optional: Hex color code for visual distinction (e.g., '#3B82F6' for blue, '#10B981' for green)"
         ),
+      isDraft: z
+        .boolean()
+        .optional()
+        .describe(
+          "Optional: create a draft (proposal) the user confirms in the app. Drafts are never written to Google Calendar or reminded about until confirmed."
+        ),
+      replacesBlockId: z
+        .string()
+        .optional()
+        .describe(
+          "Optional, drafts only: id of the confirmed block this re-plan draft replaces. Confirming the draft deletes that block."
+        ),
     },
     async (input) => {
       try {
@@ -362,6 +386,8 @@ You can optionally link it to an existing task to track what you'll work on.`,
           taskId: input.taskId,
           description: input.description,
           color: input.color,
+          isDraft: input.isDraft,
+          replacesBlockId: input.isDraft ? input.replacesBlockId : undefined,
         });
 
         if (!response.success) {

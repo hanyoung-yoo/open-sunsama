@@ -44,6 +44,15 @@ export interface NotificationPreferences {
   /** Daily 09:00 push about stale backlog / repeatedly rolled-over tasks */
   staleTaskAlertsEnabled: boolean;
 
+  /** Push when a block started 5+ minutes ago and its timer is still off */
+  startNudgesEnabled: boolean;
+
+  /** Push 5 minutes before a block ends while its timer runs */
+  transitionAlertsEnabled: boolean;
+
+  /** Push when a timer runs past the block end into the next plan */
+  overrunAlertsEnabled: boolean;
+
   /** Where incomplete tasks should be moved during rollover */
   rolloverDestination: RolloverDestination;
 
@@ -82,6 +91,10 @@ export interface UpdateNotificationPreferencesInput {
 
   /** Enable/disable the daily stale-task push */
   staleTaskAlertsEnabled?: boolean;
+
+  startNudgesEnabled?: boolean;
+  transitionAlertsEnabled?: boolean;
+  overrunAlertsEnabled?: boolean;
 
   /** Where incomplete tasks should be moved during rollover */
   rolloverDestination?: RolloverDestination;

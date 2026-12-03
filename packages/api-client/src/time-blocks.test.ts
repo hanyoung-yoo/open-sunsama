@@ -43,4 +43,19 @@ describe("transformTimeBlock", () => {
     expect(block.date).toBe("2026-12-03");
     expect(block.externalEventId).toBe("event-1");
   });
+
+  it("keeps the re-plan link and the start time", () => {
+    const block = transformTimeBlock({
+      ...raw,
+      isDraft: true,
+      replacesBlockId: "b0",
+      startedAt: "2026-12-03T00:31:00.000Z",
+    });
+    expect(block.isDraft).toBe(true);
+    expect(block.replacesBlockId).toBe("b0");
+    expect(block.startedAt?.toISOString()).toBe("2026-12-03T00:31:00.000Z");
+    const bare = transformTimeBlock(raw);
+    expect(bare.replacesBlockId).toBeNull();
+    expect(bare.startedAt).toBeNull();
+  });
 });

@@ -265,6 +265,7 @@ tasksRouter.post(
         backlogFolderId: data.backlogFolderId ?? null,
         timeHorizon: data.timeHorizon ?? "none",
         objectiveId: data.objectiveId ?? null,
+        firstStep: data.firstStep || null,
       })
       .returning();
 
@@ -420,6 +421,8 @@ tasksRouter.patch(
         updateData.timeHorizon = updates.timeHorizon;
       if (updates.objectiveId !== undefined)
         updateData.objectiveId = updates.objectiveId;
+      if (updates.firstStep !== undefined)
+        updateData.firstStep = updates.firstStep || null;
       if (updates.archivedAt !== undefined)
         updateData.archivedAt = updates.archivedAt
           ? new Date(updates.archivedAt)

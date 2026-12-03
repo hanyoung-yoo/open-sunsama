@@ -41,6 +41,11 @@ export const tasks = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     title: varchar("title", { length: 500 }).notNull(),
     notes: text("notes"),
+    /**
+     * The tiniest first physical action ("open last year's file"). Shown in
+     * start reminders and focus mode to lower the barrier to starting.
+     */
+    firstStep: text("first_step"),
     scheduledDate: date("scheduled_date"),
     estimatedMins: integer("estimated_mins"),
     actualMins: integer("actual_mins").default(0),

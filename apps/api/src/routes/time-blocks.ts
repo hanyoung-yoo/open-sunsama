@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { getDb, eq, and, asc, inArray, gte, lte, timeBlocks, tasks, users, calendars, calendarEvents, sql } from '@open-sunsama/database';
-import { NotFoundError, uuidSchema } from '@open-sunsama/utils';
+import { NotFoundError, ValidationError, uuidSchema } from '@open-sunsama/utils';
 import { auth, requireScopes, type AuthVariables } from '../middleware/auth.js';
 import { calculateCascadeShifts } from '../services/time-block-cascade.js';
 import {
@@ -113,6 +113,18 @@ function findNextAvailableSlot(
 }
 import { publishEvent } from '../lib/websocket/index.js';
 
+/** A re-plan draft may only replace one of the user's confirmed blocks. */
+async function assertReplaceable(userId: string, blockId: string, selfId?: string) {
+  if (blockId === selfId) throw new ValidationError('A block cannot replace itself');
+  const [target] = await getDb()
+    .select({ id: timeBlocks.id, isDraft: timeBlocks.isDraft })
+    .from(timeBlocks)
+    .where(and(eq(timeBlocks.id, blockId), eq(timeBlocks.userId, userId)))
+    .limit(1);
+  if (!target) throw new NotFoundError('Time block', blockId);
+  if (target.isDraft) throw new ValidationError('replacesBlockId must point at a confirmed block');
+}
+
 const timeBlocksRouter = new Hono<{ Variables: AuthVariables }>();
 timeBlocksRouter.use('*', auth);
 
@@ -159,6 +171,7 @@ timeBlocksRouter.post('/', requireScopes('time-blocks:write'), zValidator('json'
     const [task] = await db.select().from(tasks).where(and(eq(tasks.id, data.taskId), eq(tasks.userId, userId))).limit(1);
     if (!task) throw new NotFoundError('Task', data.taskId);
   }
+  if (data.isDraft && data.replacesBlockId) await assertReplaceable(userId, data.replacesBlockId);
 
   const durationMins = calculateDuration(data.startTime, data.endTime);
   let position = data.position;
@@ -176,6 +189,7 @@ timeBlocksRouter.post('/', requireScopes('time-blocks:write'), zValidator('json'
     calendarId: data.isDraft ? null : data.calendarId ?? null,
     externalEventId: data.isDraft ? null : data.externalEventId ?? null,
     isDraft: data.isDraft ?? false,
+    replacesBlockId: data.isDraft ? data.replacesBlockId ?? null : null,
   }).returning();
 
   let task = null;
@@ -440,6 +454,10 @@ timeBlocksRouter.patch('/:id', requireScopes('time-blocks:write'), zValidator('p
   if (updates.calendarId !== undefined) updateData.calendarId = updates.calendarId;
   if (updates.externalEventId !== undefined) updateData.externalEventId = updates.externalEventId;
   if (updates.isDraft !== undefined) updateData.isDraft = updates.isDraft;
+  if (updates.replacesBlockId !== undefined) {
+    if (updates.replacesBlockId) await assertReplaceable(userId, updates.replacesBlockId, id);
+    updateData.replacesBlockId = updates.replacesBlockId;
+  }
 
   if (updates.startTime !== undefined || updates.endTime !== undefined) {
     updateData.durationMins = calculateDuration(updates.startTime ?? existing.startTime, updates.endTime ?? existing.endTime);

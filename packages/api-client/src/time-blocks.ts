@@ -55,6 +55,8 @@ export interface RawTimeBlock {
   calendarId?: string | null;
   externalEventId?: string | null;
   isDraft?: boolean;
+  replacesBlockId?: string | null;
+  startedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   task?: unknown;
@@ -84,6 +86,8 @@ export function transformTimeBlock(raw: RawTimeBlock): TimeBlock {
     color: raw.color,
     notes: raw.description ?? null,
     isDraft: raw.isDraft ?? false,
+    replacesBlockId: raw.replacesBlockId ?? null,
+    startedAt: raw.startedAt ? new Date(raw.startedAt) : null,
     createdAt: new Date(raw.createdAt),
     updatedAt: new Date(raw.updatedAt),
   };
