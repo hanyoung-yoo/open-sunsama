@@ -35,6 +35,8 @@ interface TimeBlockProps {
   className?: string;
   /** The other blocks of the day, to link a re-plan draft to the block it moves. */
   dayBlocks?: TimeBlockType[];
+  /** Mobile edit mode: the action bar confirms, and a handle takes the ✓'s corner. */
+  hideDraftConfirm?: boolean;
 }
 
 /**
@@ -93,6 +95,7 @@ export function TimeBlock({
   isDragging = false,
   className,
   dayBlocks,
+  hideDraftConfirm = false,
 }: TimeBlockProps) {
   const hourHeight = useHourHeight();
   const startTime = new Date(block.startTime);
@@ -234,7 +237,7 @@ export function TimeBlock({
         </div>
 
         {/* Above the top resize handle; finger-sized below `sm`. */}
-        {block.isDraft && (
+        {block.isDraft && !hideDraftConfirm && (
           <DraftConfirmButton
             blockId={block.id}
             className="-right-1 -top-1 h-7 w-7 sm:right-0.5 sm:top-0.5 sm:h-4 sm:w-4"

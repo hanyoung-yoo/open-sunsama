@@ -8,6 +8,8 @@ import {
   movedBlockTopPx,
 } from "@/lib/calendar-drag";
 import { columnIndexAtX, edgeScrollDelta, parseDayKey } from "@/lib/mobile-drag";
+import { resizedRange } from "@/lib/block-edit";
+import { haptic } from "@/lib/haptics";
 
 /** ms to wait before a hold becomes a drag instead of a tap. */
 const LONG_PRESS_MS = 400;
@@ -30,9 +32,26 @@ export const NO_TOUCH_CALLOUT_STYLE: React.CSSProperties = {
   userSelect: "none",
 };
 
+/**
+ * The mobile timeline's ScrollArea. A swipe that reaches the end of the
+ * hours stays in the timeline instead of chaining to the page, which iOS
+ * would rubber-band as a whole.
+ */
+export const TIMELINE_SCROLL_CLASS =
+  "flex-1 [&>[data-radix-scroll-area-viewport]]:overscroll-y-contain";
+
+/** What a drag changes: the whole item, or one edge of a selected block. */
+export type MobileDragMode = "move" | "resize-start" | "resize-end";
+
 export interface MobileEventDragState {
   /** Whatever the caller passed in: an event id or a prefixed block id. */
   eventId: string;
+  mode: MobileDragMode;
+  /**
+   * Began on touch, with no long press: a selected block's body or handle.
+   * Lifting without moving is then a tap, not the end of a drag.
+   */
+  immediate: boolean;
   /** Day the item started on. */
   originDay: Date;
   /** Day column the item would land in now. */
@@ -41,7 +60,8 @@ export interface MobileEventDragState {
   timelineEl: HTMLElement;
   /** Its bounding top at drag start (already scroll-adjusted). */
   timelineTopAtStart: number;
-  /** Y of the touch at drag-start, used to compute pixel deltas. */
+  /** Touch at drag-start, used to compute pixel deltas. */
+  startX: number;
   startY: number;
   initialStart: Date;
   initialEnd: Date;
@@ -52,7 +72,22 @@ export interface MobileEventDragState {
 
 export interface MobileTouchDragOptions {
   /** Fired when the user lifts their finger after a real drag. */
-  onCommit: (eventId: string, startTime: Date, endTime: Date) => void;
+  onCommit: (
+    eventId: string,
+    startTime: Date,
+    endTime: Date,
+    mode: MobileDragMode
+  ) => void;
+  /** Fired when a long press takes hold, before any movement. */
+  onLongPress?: (eventId: string) => void;
+}
+
+export interface MobileTouchStartOptions {
+  /** Sideways travel moves the item to the day column under the finger. */
+  crossDay?: boolean;
+  /** Start dragging at once instead of after a long press. */
+  immediate?: boolean;
+  mode?: MobileDragMode;
 }
 
 interface PendingPress {
@@ -62,6 +97,7 @@ interface PendingPress {
   initialEnd: Date;
   timelineEl: HTMLElement;
   crossDay: boolean;
+  mode: MobileDragMode;
   startX: number;
   startY: number;
   timer: ReturnType<typeof setTimeout>;
@@ -98,7 +134,8 @@ function columnAt(
  * blocks and drafts, in the 1-day timeline and the 3-day / week columns.
  *
  * - Tap = open the detail sheet (the item's own onClick still fires).
- * - Long-press (~400ms still finger) = enter drag mode. Subsequent
+ * - Long-press (~400ms still finger) = enter drag mode, with a haptic and
+ *   `onLongPress` (which selects a block). Subsequent
  *   touchmoves update the live preview and preventDefault so the
  *   timeline doesn't scroll under the finger. Near the viewport's top
  *   or bottom edge the timeline scrolls by itself.
@@ -106,6 +143,10 @@ function columnAt(
  *   was a scroll, so the browser keeps it.
  * - With `crossDay`, sideways travel moves the item to the day column
  *   under the finger (3-day and week views).
+ * - With `immediate` (a selected block's body or handle) the drag starts
+ *   at first touch; `mode` makes it move the block or one of its edges.
+ *   Lifting without moving is then an ordinary tap.
+ * - Each new 15-minute slot ticks a haptic; lifting plays one more.
  * - Lift after a real drag → commit, and the trailing tap is swallowed.
  */
 export function useMobileTouchDrag(options: MobileTouchDragOptions) {
@@ -137,9 +178,37 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
 
   React.useEffect(() => cancelPending, [cancelPending]);
 
+  const beginDrag = React.useCallback(
+    (
+      p: Omit<PendingPress, "timer">,
+      immediate: boolean
+    ) => {
+      crossDayRef.current = p.crossDay && p.mode === "move";
+      const next: MobileEventDragState = {
+        eventId: p.eventId,
+        mode: p.mode,
+        immediate,
+        originDay: p.dayDate,
+        dayDate: p.dayDate,
+        timelineEl: p.timelineEl,
+        timelineTopAtStart: p.timelineEl.getBoundingClientRect().top,
+        startX: p.startX,
+        startY: p.startY,
+        initialStart: p.initialStart,
+        initialEnd: p.initialEnd,
+        previewStart: p.initialStart,
+        previewEnd: p.initialEnd,
+      };
+      dragStateRef.current = next;
+      setDragState(next);
+    },
+    []
+  );
+
   /**
    * Wire onto the item's onTouchStart with its id, day and current
-   * times. Stages the long-press timer; on fire, the rest of the
+   * times. Stages the long-press timer (or, with
+   * `immediate`, starts at once); then the rest of the
    * gesture is handled by the document listeners below.
    */
   const handleTouchStart = React.useCallback(
@@ -149,7 +218,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       eventStart: Date,
       eventEnd: Date,
       e: React.TouchEvent,
-      opts?: { crossDay?: boolean }
+      opts?: MobileTouchStartOptions
     ) => {
       const touch = e.touches[0];
       if (!touch || e.touches.length > 1) {
@@ -161,41 +230,34 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       );
       if (!timelineEl) return;
       cancelPending();
-      pendingRef.current = {
+      const press = {
         eventId,
         dayDate,
         initialStart: eventStart,
         initialEnd: eventEnd,
         timelineEl,
         crossDay: opts?.crossDay ?? false,
+        mode: opts?.mode ?? "move",
         startX: touch.clientX,
         startY: touch.clientY,
+      };
+      if (opts?.immediate) {
+        beginDrag(press, true);
+        return;
+      }
+      pendingRef.current = {
+        ...press,
         timer: setTimeout(() => {
           const pending = pendingRef.current;
           if (!pending) return;
           pendingRef.current = null;
-          try {
-            navigator.vibrate?.(15);
-          } catch {
-            /* ignore */
-          }
-          crossDayRef.current = pending.crossDay;
-          setDragState({
-            eventId: pending.eventId,
-            originDay: pending.dayDate,
-            dayDate: pending.dayDate,
-            timelineEl: pending.timelineEl,
-            timelineTopAtStart: pending.timelineEl.getBoundingClientRect().top,
-            startY: pending.startY,
-            initialStart: pending.initialStart,
-            initialEnd: pending.initialEnd,
-            previewStart: pending.initialStart,
-            previewEnd: pending.initialEnd,
-          });
+          haptic("select");
+          beginDrag(pending, false);
+          optionsRef.current.onLongPress?.(pending.eventId);
         }, LONG_PRESS_MS),
       };
     },
-    [cancelPending]
+    [beginDrag, cancelPending]
   );
 
   // Pre-long-press: a finger that wanders is scrolling, not dragging.
@@ -245,6 +307,30 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         : ds.timelineEl;
       const day = parseDayKey(column.dataset.day) ?? ds.dayDate;
       const duration = differenceInMinutes(ds.initialEnd, ds.initialStart);
+      if (ds.mode !== "move") {
+        // The column's own top moves with auto-scroll; count that travel too.
+        const columnTop = ds.timelineEl.getBoundingClientRect().top;
+        const deltaPx = clientY - ds.startY - (columnTop - ds.timelineTopAtStart);
+        const range = resizedRange({
+          startMin: minutesFromMidnight(ds.initialStart),
+          endMin: minutesFromMidnight(ds.initialStart) + duration,
+          edge: ds.mode === "resize-start" ? "start" : "end",
+          deltaMinutes: (deltaPx / hourHeightRef.current) * 60,
+        });
+        const previewStart = atDayMinutes(ds.dayDate, range.startMin);
+        const previewEnd = atDayMinutes(ds.dayDate, range.endMin);
+        if (
+          previewStart.getTime() === ds.previewStart.getTime() &&
+          previewEnd.getTime() === ds.previewEnd.getTime()
+        ) {
+          return;
+        }
+        const next = { ...ds, previewStart, previewEnd };
+        dragStateRef.current = next;
+        setDragState(next);
+        haptic("tick");
+        return;
+      }
       // Column tops already move with the scroll viewport: no scrollTop.
       const initialTopPx =
         ((minutesFromMidnight(ds.initialStart) - TIMELINE_START_HOUR * 60) /
@@ -275,6 +361,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       };
       dragStateRef.current = next;
       setDragState(next);
+      haptic("tick");
     };
 
     // Edge auto-scroll: while the finger rests near the viewport's top or
@@ -296,10 +383,21 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     };
     frame = requestAnimationFrame(tick);
 
+    // A touch that starts the drag at once (a selected block) holds still
+    // until the finger really travels, so a shaky tap moves nothing.
+    let engaged = dragStateRef.current?.immediate !== true;
     const handleMove = (e: TouchEvent) => {
       const touch = e.touches[0];
       if (!touch) return;
       e.preventDefault();
+      if (!engaged) {
+        const ds = dragStateRef.current;
+        if (!ds) return;
+        const dx = touch.clientX - ds.startX;
+        const dy = touch.clientY - ds.startY;
+        if (dx * dx + dy * dy <= SCROLL_ABORT_PX * SCROLL_ABORT_PX) return;
+        engaged = true;
+      }
       lastTouch = { x: touch.clientX, y: touch.clientY };
       updatePreview(touch.clientX, touch.clientY);
     };
@@ -307,13 +405,26 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     const finish = (commit: boolean) => {
       const ds = dragStateRef.current;
       if (!ds) return;
+      const changed =
+        ds.previewStart.getTime() !== ds.initialStart.getTime() ||
+        ds.previewEnd.getTime() !== ds.initialEnd.getTime();
       // A hold without movement is not a drag.
-      if (commit && ds.previewStart.getTime() !== ds.initialStart.getTime()) {
-        optionsRef.current.onCommit(ds.eventId, ds.previewStart, ds.previewEnd);
+      if (commit && changed) {
+        optionsRef.current.onCommit(
+          ds.eventId,
+          ds.previewStart,
+          ds.previewEnd,
+          ds.mode
+        );
       }
-      suppressClickUntilRef.current = Date.now() + CLICK_SUPPRESS_MS;
-      setJustEndedDrag(true);
-      setTimeout(() => setJustEndedDrag(false), CLICK_SUPPRESS_MS);
+      // A touch on a selected block that never moved is a tap: let its
+      // click through. Everything else swallows the trailing click.
+      if (changed || !ds.immediate) {
+        if (commit) haptic("release");
+        suppressClickUntilRef.current = Date.now() + CLICK_SUPPRESS_MS;
+        setJustEndedDrag(true);
+        setTimeout(() => setJustEndedDrag(false), CLICK_SUPPRESS_MS);
+      }
       dragStateRef.current = null;
       setDragState(null);
     };

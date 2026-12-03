@@ -25,7 +25,11 @@ import type {
   CalendarEvent,
 } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
-import { useTasks, useTimeBlocksForDate } from "@/hooks";
+import {
+  useCascadeResizeTimeBlock,
+  useTasks,
+  useTimeBlocksForDate,
+} from "@/hooks";
 import {
   useCalendarEvents,
   useCalendars,
@@ -37,8 +41,20 @@ import {
   NO_TOUCH_CALLOUT_STYLE,
   suppressTouchContextMenu,
   useMobileTouchDrag,
+  TIMELINE_SCROLL_CLASS,
 } from "./use-mobile-touch-drag";
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
+import {
+  BlockActionBar,
+  BlockHandles,
+  DRAG_LABEL_OFFSET,
+  DragTimeLabel,
+  KEEP_SELECTION_ATTR,
+  SELECTED_BLOCK_CLASS,
+  useBlockActions,
+  useBlockSelection,
+} from "./mobile-block-edit";
+import { actionBarPlacement } from "@/lib/block-edit";
 import { shiftDateBySwipe } from "@/lib/swipe-nav";
 import { navDirection } from "@/lib/swipe-pager";
 import { useSwipePager } from "./use-swipe-pager";
@@ -249,12 +265,28 @@ export function MobileCalendarView({
   // cross-range invalidation; blocks save like a desktop block move.
   const updateCalendarEvent = useUpdateCalendarEvent();
   const commitBlockMove = useMobileBlockMove();
+  // A handle's new start or end saves like a desktop resize: the server
+  // pushes later confirmed blocks down, never drafts.
+  const cascadeResize = useCascadeResizeTimeBlock();
+  // Long-pressed block: lifted, with an action bar. Shared with the 3-day /
+  // week view so a block stays selected across the switch to this view.
+  const selection = useBlockSelection();
+  const blockActions = useBlockActions();
   const touchDrag = useMobileTouchDrag({
-    onCommit: (eventId, startTime, endTime) => {
+    onLongPress: (eventId) => {
+      if (!eventId.startsWith(BLOCK_DRAG_PREFIX)) return;
+      selection.dispatch({
+        type: "long-press",
+        blockId: eventId.slice(BLOCK_DRAG_PREFIX.length),
+      });
+    },
+    onCommit: (eventId, startTime, endTime, mode) => {
       if (eventId.startsWith(BLOCK_DRAG_PREFIX)) {
         const blockId = eventId.slice(BLOCK_DRAG_PREFIX.length);
         const block = timeBlocks.find((b) => b.id === blockId);
-        if (block) commitBlockMove(block, startTime, endTime);
+        if (!block) return;
+        if (mode === "move") commitBlockMove(block, startTime, endTime);
+        else cascadeResize.mutate({ id: block.id, startTime, endTime });
         return;
       }
       updateCalendarEvent.mutate({
@@ -300,6 +332,10 @@ export function MobileCalendarView({
       isSameDay(new Date(block.startTime), selectedDate)
     );
   }, [timeBlocks, selectedDate]);
+
+  const selectedBlock = selection.selectedId
+    ? dayBlocks.find((b) => b.id === selection.selectedId)
+    : undefined;
 
   const daySessions = React.useMemo(
     () => sessionsOnDay(workSessions, selectedDate),
@@ -544,6 +580,11 @@ export function MobileCalendarView({
             onBlockClick?.(block);
           }}
           onDraggingChange={handleMultiDayDragging}
+          selection={selection}
+          onOpenDay={(day) => {
+            setSelectedDate(startOfDay(day));
+            changeDayCount(1);
+          }}
         />
       )}
 
@@ -580,7 +621,7 @@ export function MobileCalendarView({
           )}
 
           {/* Timeline */}
-          <ScrollArea className="flex-1" ref={scrollAreaRef}>
+          <ScrollArea className={TIMELINE_SCROLL_CLASS} ref={scrollAreaRef}>
             <div
               className="flex"
               style={{ minHeight: hours.length * hourHeight }}
@@ -720,19 +761,26 @@ export function MobileCalendarView({
                         touchDrag.dragState.previewStart.getTime()) /
                       60000;
                     const previewHeight = (previewMins / 60) * hourHeight;
+                    const label = `${format(touchDrag.dragState.previewStart, timePattern())} – ${format(touchDrag.dragState.previewEnd, timePattern())}`;
                     return (
+                      <>
+                      <DragTimeLabel
+                        label={label}
+                        className="right-2"
+                        top={
+                          touchDrag.dragState.mode === "resize-end"
+                            ? previewTop + Math.max(previewHeight, 16) + 6
+                            : previewTop - DRAG_LABEL_OFFSET
+                        }
+                      />
                       <div
-                        className="absolute inset-x-1 z-30 rounded border-2 border-dashed border-primary bg-primary/10 pointer-events-none flex items-start justify-start px-1.5 py-0.5"
+                        className="absolute inset-x-1 z-30 rounded border-2 border-dashed border-primary bg-primary/10 pointer-events-none"
                         style={{
                           top: `${previewTop}px`,
                           height: `${Math.max(previewHeight, 16)}px`,
                         }}
-                      >
-                        <span className="text-[10px] font-semibold text-primary">
-                          {format(touchDrag.dragState.previewStart, timePattern())} –{" "}
-                          {format(touchDrag.dragState.previewEnd, timePattern())}
-                        </span>
-                      </div>
+                      />
+                      </>
                     );
                   })()}
 
@@ -743,18 +791,22 @@ export function MobileCalendarView({
                 {!isLoading &&
                   dayBlocks.map((block) => {
                     const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
+                    const isSelected = selection.selectedId === block.id;
                     return (
                       <div
                         key={block.id}
                         className="contents"
+                        {...(isSelected ? { [KEEP_SELECTION_ATTR]: "" } : {})}
                         {...suppressTouchContextMenu}
+                        // A selected block moves at first touch, no long press.
                         onTouchStart={(e) =>
                           touchDrag.handleTouchStart(
                             dragId,
                             selectedDate,
                             new Date(block.startTime),
                             new Date(block.endTime),
-                            e
+                            e,
+                            { immediate: isSelected }
                           )
                         }
                         onTouchMove={touchDrag.handleTouchMove}
@@ -769,15 +821,105 @@ export function MobileCalendarView({
                             DEFAULT_LAYOUT
                           }
                           isDragging={touchDrag.dragState?.eventId === dragId}
+                          className={isSelected ? SELECTED_BLOCK_CLASS : undefined}
+                          hideDraftConfirm={isSelected}
                           onClick={() => {
                             if (touchDrag.shouldSuppressClick()) return;
-                            onBlockClick?.(block);
+                            if (selection.tapSwallowed()) return;
+                            const open = selection.dispatch({
+                              type: "tap-block",
+                              blockId: block.id,
+                            });
+                            if (open) onBlockClick?.(block);
                           }}
                           onViewTask={onViewTask}
                         />
                       </div>
                     );
                   })}
+
+                {/* The selected block's handles follow it while it drags. */}
+                {selectedBlock && (() => {
+                  const dragId = `${BLOCK_DRAG_PREFIX}${selectedBlock.id}`;
+                  const ds =
+                    touchDrag.dragState?.eventId === dragId
+                      ? touchDrag.dragState
+                      : null;
+                  const start = ds?.previewStart ?? new Date(selectedBlock.startTime);
+                  const end = ds?.previewEnd ?? new Date(selectedBlock.endTime);
+                  const layout =
+                    itemLayouts.get(`block:${selectedBlock.id}`) ?? DEFAULT_LAYOUT;
+                  const gutter = layout.lane === 0 ? "4px" : "1px";
+                  const height = ((end.getTime() - start.getTime()) / 3_600_000) * hourHeight;
+                  const onHandle = (edge: "start" | "end", e: React.TouchEvent) =>
+                    touchDrag.handleTouchStart(
+                      dragId,
+                      selectedDate,
+                      new Date(selectedBlock.startTime),
+                      new Date(selectedBlock.endTime),
+                      e,
+                      {
+                        immediate: true,
+                        mode: edge === "start" ? "resize-start" : "resize-end",
+                      }
+                    );
+                  return (
+                    <BlockHandles
+                      // Same box as TimeBlock: 2px margin, 20px minimum.
+                      top={calculateYFromTime(start, hourHeight) + 2}
+                      height={Math.max(height - 4, 20)}
+                      left={`calc(${(100 / layout.columnCount) * layout.lane}% + ${gutter})`}
+                      width={`calc(${100 / layout.columnCount - 1}% - ${gutter})`}
+                      onHandleTouchStart={onHandle}
+                    />
+                  );
+                })()}
+
+                {/* The selected block's action bar, hidden while it drags. */}
+                {selectedBlock && !touchDrag.isDragging && (() => {
+                  const top = calculateYFromTime(
+                    new Date(selectedBlock.startTime),
+                    hourHeight
+                  );
+                  const height =
+                    ((new Date(selectedBlock.endTime).getTime() -
+                      new Date(selectedBlock.startTime).getTime()) /
+                      3_600_000) *
+                    hourHeight;
+                  const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+                    "[data-radix-scroll-area-viewport]"
+                  );
+                  const bar = actionBarPlacement({
+                    blockTop: top,
+                    blockBottom: top + height,
+                    scrollTop: viewport?.scrollTop ?? 0,
+                    viewportHeight: viewport?.clientHeight ?? 0,
+                  });
+                  const done = () => selection.dispatch({ type: "action-done" });
+                  return (
+                    <BlockActionBar
+                      key={selectedBlock.id}
+                      block={selectedBlock}
+                      top={bar.top}
+                      onConfirm={() => {
+                        blockActions.confirm(selectedBlock);
+                        done();
+                      }}
+                      onDuplicate={() => {
+                        blockActions.duplicate(selectedBlock, dayBlocks);
+                        done();
+                      }}
+                      onDelete={() => {
+                        blockActions.remove(selectedBlock);
+                        done();
+                      }}
+                      onDetail={() => {
+                        done();
+                        onBlockClick?.(selectedBlock);
+                      }}
+                    />
+                  );
+                })()}
 
                 {/* Actual time worked, next to the planned blocks */}
                 {!isLoading &&

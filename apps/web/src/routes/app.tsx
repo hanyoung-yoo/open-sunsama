@@ -213,7 +213,7 @@ function AppLayoutInner() {
 
   return (
     <>
-      <div className="flex h-dvh flex-col overflow-hidden bg-canvas lg:bg-chrome">
+      <div data-app-shell className="flex h-dvh flex-col overflow-hidden bg-canvas lg:bg-chrome">
         <AppUpdateBanner />
         <Header />
         {/* On desktop the page sits in a rounded panel inset from the
