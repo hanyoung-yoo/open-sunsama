@@ -35,6 +35,7 @@ export function createMockDb() {
       onConflictDoUpdate: () => chain(),
       innerJoin: () => chain(),
       leftJoin: () => chain(),
+      for: () => chain(),
       offset: () => chain(),
       returning: async () => state.results.shift() ?? [],
       then: (resolve: (v: unknown[]) => unknown) =>

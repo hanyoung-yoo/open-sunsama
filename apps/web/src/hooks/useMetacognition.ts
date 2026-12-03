@@ -138,6 +138,7 @@ export function useConfirmDrafts() {
       qc.invalidateQueries({ queryKey: timeBlockKeys.lists() });
       toast({ title: `초안 ${rows.length}개를 확정했어요` });
     },
+    onError: (error) => confirmFailed(qc, error),
   });
 }
 
@@ -150,6 +151,17 @@ export function useConfirmDraft() {
       return row;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: timeBlockKeys.lists() }),
+    onError: (error) => confirmFailed(qc, error),
+  });
+}
+
+/** A failed confirm changed nothing; refresh so the calendar shows the real state. */
+function confirmFailed(qc: ReturnType<typeof useQueryClient>, error: unknown) {
+  qc.invalidateQueries({ queryKey: timeBlockKeys.lists() });
+  toast({
+    title: "초안을 확정하지 못했어요",
+    description: error instanceof Error ? error.message : "알 수 없는 오류",
+    variant: "destructive",
   });
 }
 

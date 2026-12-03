@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import { getDb, eq, and, asc, inArray, gte, lte, timeBlocks, tasks, users, calendars, calendarEvents, sql } from '@open-sunsama/database';
-import { NotFoundError, ValidationError, uuidSchema } from '@open-sunsama/utils';
+import { ConflictError, NotFoundError, ValidationError, uuidSchema } from '@open-sunsama/utils';
 import { auth, requireScopes, type AuthVariables } from '../middleware/auth.js';
 import { calculateCascadeShifts } from '../services/time-block-cascade.js';
 import {
@@ -115,16 +115,30 @@ function findNextAvailableSlot(
 }
 import { publishEvent } from '../lib/websocket/index.js';
 
-/** A re-plan draft may only replace one of the user's confirmed blocks. */
+/**
+ * A re-plan draft may only replace one of the user's confirmed blocks, and a
+ * block has at most one replacement draft at a time.
+ */
 async function assertReplaceable(userId: string, blockId: string, selfId?: string) {
-  if (blockId === selfId) throw new ValidationError('A block cannot replace itself');
-  const [target] = await getDb()
+  if (blockId === selfId) throw new ValidationError('블록이 자기 자신을 대체할 수는 없습니다');
+  const db = getDb();
+  const [target] = await db
     .select({ id: timeBlocks.id, isDraft: timeBlocks.isDraft })
     .from(timeBlocks)
     .where(and(eq(timeBlocks.id, blockId), eq(timeBlocks.userId, userId)))
     .limit(1);
   if (!target) throw new NotFoundError('Time block', blockId);
-  if (target.isDraft) throw new ValidationError('replacesBlockId must point at a confirmed block');
+  if (target.isDraft) throw new ValidationError('replacesBlockId는 확정된 블록만 가리킬 수 있습니다');
+  const others = [
+    eq(timeBlocks.userId, userId),
+    eq(timeBlocks.isDraft, true),
+    eq(timeBlocks.replacesBlockId, blockId),
+  ];
+  if (selfId) others.push(sql`${timeBlocks.id} <> ${selfId}`);
+  const [other] = await db.select({ id: timeBlocks.id }).from(timeBlocks).where(and(...others)).limit(1);
+  if (other) {
+    throw new ConflictError('이 블록을 대체하는 초안이 이미 있습니다. 기존 초안을 지우거나 고친 뒤 다시 시도하세요.', 'replacesBlockId');
+  }
 }
 
 const timeBlocksRouter = new Hono<{ Variables: AuthVariables }>();
@@ -408,28 +422,45 @@ type TimeBlockRow = typeof timeBlocks.$inferSelect;
  * Confirms drafts. A draft that replaces a confirmed block takes over that
  * block's calendar event (so the event moves instead of duplicating) and the
  * old block is deleted. Each returned row says which block it replaced.
+ *
+ * Each draft is re-read under a row lock, so a retried or concurrent confirm
+ * of the same draft skips it instead of confirming it twice. A replacement
+ * draft whose original is already gone (replaced by another draft or deleted)
+ * fails the whole call: it must not quietly become a second, ordinary block.
+ * Everything runs in one transaction, so a failure leaves no partial change.
  */
 async function confirmDraftRows(userId: string, drafts: TimeBlockRow[]) {
   const db = getDb();
   return db.transaction(async (tx) => {
     const out: Array<TimeBlockRow & { replacedBlockId: string | null }> = [];
     for (const draft of drafts) {
+      const [current] = await tx
+        .select()
+        .from(timeBlocks)
+        .where(and(eq(timeBlocks.id, draft.id), eq(timeBlocks.userId, userId)))
+        .for('update')
+        .limit(1);
+      if (!current?.isDraft) continue;
       let handover: Partial<TimeBlockRow> = {};
       let replacedBlockId: string | null = null;
-      if (draft.replacesBlockId) {
+      if (current.replacesBlockId) {
         const [original] = await tx
           .delete(timeBlocks)
           .where(and(
-            eq(timeBlocks.id, draft.replacesBlockId),
+            eq(timeBlocks.id, current.replacesBlockId),
             eq(timeBlocks.userId, userId),
             eq(timeBlocks.isDraft, false),
           ))
           .returning();
-        if (original) {
-          replacedBlockId = original.id;
-          if (original.externalEventId) {
-            handover = { calendarId: original.calendarId, externalEventId: original.externalEventId };
-          }
+        if (!original) {
+          throw new ConflictError(
+            `"${current.title}" 초안이 대체하려던 원래 블록이 이미 다른 초안으로 대체되었거나 삭제되었습니다. 이 초안을 지우거나 새로 만들어 주세요.`,
+            'replacesBlockId',
+          );
+        }
+        replacedBlockId = original.id;
+        if (original.externalEventId) {
+          handover = { calendarId: original.calendarId, externalEventId: original.externalEventId };
         }
       }
       const [updated] = await tx
@@ -487,7 +518,16 @@ timeBlocksRouter.post('/:id/confirm', requireScopes('time-blocks:write'), zValid
   if (!block) throw new NotFoundError('Time block', id);
   if (!block.isDraft) return c.json({ success: true, data: { ...block, replacedBlockId: null } });
   const [updated] = await confirmDraftRows(userId, [block]);
-  if (!updated) throw new NotFoundError('Time block', id);
+  if (!updated) {
+    // A concurrent request confirmed (or deleted) it first.
+    const [now] = await getDb()
+      .select()
+      .from(timeBlocks)
+      .where(and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId)))
+      .limit(1);
+    if (!now) throw new NotFoundError('Time block', id);
+    return c.json({ success: true, data: { ...now, replacedBlockId: null } });
+  }
   publishEvent(userId, 'timeblock:updated', { timeBlockId: id, date: updated.date });
   if (updated.replacedBlockId) {
     publishEvent(userId, 'timeblock:deleted', { timeBlockId: updated.replacedBlockId, date: updated.date });
@@ -539,6 +579,11 @@ timeBlocksRouter.patch('/:id', requireScopes('time-blocks:write'), zValidator('p
   if (updates.calendarId !== undefined) updateData.calendarId = updates.calendarId;
   if (updates.externalEventId !== undefined) updateData.externalEventId = updates.externalEventId;
   if (updates.isDraft !== undefined) updateData.isDraft = updates.isDraft;
+  const replaces = updates.replacesBlockId !== undefined ? updates.replacesBlockId : existing.replacesBlockId;
+  if (existing.isDraft && updates.isDraft === false && replaces) {
+    // Confirming here would skip removing the original block.
+    throw new ValidationError('대체 초안은 확정 기능(POST /time-blocks/:id/confirm)으로 확정해 주세요');
+  }
   if (updates.replacesBlockId !== undefined) {
     if (updates.replacesBlockId) await assertReplaceable(userId, updates.replacesBlockId, id);
     updateData.replacesBlockId = updates.replacesBlockId;

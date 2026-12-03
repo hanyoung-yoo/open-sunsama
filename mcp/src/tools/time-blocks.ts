@@ -338,7 +338,7 @@ You can optionally link it to an existing task to track what you'll work on.`,
         .string()
         .optional()
         .describe(
-          "Optional, drafts only: id of the confirmed block this re-plan draft replaces. Confirming the draft deletes that block."
+          "Optional, drafts only: id of the confirmed block this re-plan draft replaces. Confirming the draft deletes that block. A block can have only one replacement draft at a time (409 otherwise): update or delete the existing draft instead."
         ),
     },
     async (input) => {

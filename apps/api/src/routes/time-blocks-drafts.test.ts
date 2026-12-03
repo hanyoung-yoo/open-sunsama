@@ -49,7 +49,11 @@ describe("draft time blocks", () => {
   });
 
   it("confirms every draft on a day", async () => {
-    mock.state.results = [[{ id: BLOCK, isDraft: true, replacesBlockId: null }], [{ id: BLOCK, isDraft: false }]];
+    mock.state.results = [
+      [{ id: BLOCK, isDraft: true, replacesBlockId: null }],
+      [{ id: BLOCK, isDraft: true, replacesBlockId: null }], // locked re-read
+      [{ id: BLOCK, isDraft: false }],
+    ];
     const res = await req("/time-blocks/drafts/confirm", "POST", { date: "2026-12-04" });
     expect(res.status).toBe(200);
     expect(mock.state.sets[0]).toMatchObject({ isDraft: false });
@@ -72,6 +76,7 @@ describe("draft time blocks", () => {
     expect((await req(`/time-blocks/${BLOCK}/confirm`, "POST")).status).toBe(404);
     mock.state.results = [
       [{ id: BLOCK, date: "2026-12-04", isDraft: true, replacesBlockId: null }],
+      [{ id: BLOCK, date: "2026-12-04", isDraft: true, replacesBlockId: null }],
       [{ id: BLOCK, date: "2026-12-04", isDraft: false }],
     ];
     expect((await req(`/time-blocks/${BLOCK}/confirm`, "POST")).status).toBe(200);
@@ -82,6 +87,7 @@ describe("draft time blocks", () => {
     const OLD = "5d1f2c3b-4a5e-4f60-8a71-92b3c4d5e6f7";
     mock.state.results = [
       [{ id: BLOCK, date: "2026-12-04", isDraft: true, replacesBlockId: OLD }],
+      [{ id: BLOCK, date: "2026-12-04", isDraft: true, replacesBlockId: OLD }], // locked re-read
       [{ id: OLD, calendarId: CAL, externalEventId: "ev-1", isDraft: false }], // delete … returning
       [{ id: BLOCK, date: "2026-12-04", isDraft: false, calendarId: CAL, externalEventId: "ev-1" }],
     ];
@@ -89,7 +95,7 @@ describe("draft time blocks", () => {
     const { data } = (await res.json()) as any;
     expect(data.replacedBlockId).toBe(OLD);
     expect(mock.state.sets[0]).toMatchObject({ isDraft: false, calendarId: CAL, externalEventId: "ev-1" });
-    const del = sqlOf(mock.state.predicates[1]!);
+    const del = sqlOf(mock.state.predicates[2]!);
     expect(del.params).toEqual(expect.arrayContaining([OLD, USER, false]));
     expect(mocks.publish).toHaveBeenCalledWith(USER, "timeblock:deleted", expect.objectContaining({ timeBlockId: OLD }));
   });
@@ -101,7 +107,7 @@ describe("draft time blocks", () => {
     expect((await req("/time-blocks", "POST", body)).status).toBe(404);
     mock.state.results = [[{ id: OLD, isDraft: true }]];
     expect((await req("/time-blocks", "POST", body)).status).toBe(400);
-    mock.state.results = [[{ id: OLD, isDraft: false }], [{ max: 0 }], [{ id: BLOCK }]];
+    mock.state.results = [[{ id: OLD, isDraft: false }], [], [{ max: 0 }], [{ id: BLOCK }]];
     expect((await req("/time-blocks", "POST", body)).status).toBe(201);
     expect(mock.state.values[0]).toMatchObject({ isDraft: true, replacesBlockId: OLD });
   });
@@ -164,5 +170,96 @@ describe("draft time blocks", () => {
     const { data } = (await res.json()) as any;
     expect(data.intervals).toHaveLength(2);
     expect(data.merged).toEqual([{ start: "09:00", end: "11:00" }]);
+  });
+});
+
+describe("replacement drafts (one original, many drafts)", () => {
+  const OLD = "5d1f2c3b-4a5e-4f60-8a71-92b3c4d5e6f7";
+  const D2 = "7e2a1b0c-5d6f-4a70-9b81-a3b4c5d6e7f8";
+  const draft = (id: string, extra = {}) => ({ id, title: "재계획", date: "2026-12-04", isDraft: true, replacesBlockId: OLD, ...extra });
+
+  it("refuses a second replacement draft for the same block", async () => {
+    const body = { title: "재계획", date: "2026-12-04", startTime: "17:00", endTime: "18:00", isDraft: true, replacesBlockId: OLD };
+    mock.state.results = [[{ id: OLD, isDraft: false }], [{ id: BLOCK }]];
+    const res = await req("/time-blocks", "POST", body);
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as any).error.message).toContain("이미 있습니다");
+    expect(mock.state.values).toHaveLength(0);
+    const dup = sqlOf(mock.state.predicates[1]!);
+    expect(dup.sql).toContain('"replaces_block_id"');
+    expect(dup.params).toEqual(expect.arrayContaining([USER, true, OLD]));
+  });
+
+  it("PATCH excludes the draft itself from the one-draft check and refuses a confirm that skips the original", async () => {
+    mock.state.results = [[draft(BLOCK)], [{ id: OLD, isDraft: false }], [], [draft(BLOCK, { replacesBlockId: OLD })]];
+    expect((await req(`/time-blocks/${BLOCK}`, "PATCH", { replacesBlockId: OLD })).status).toBe(200);
+    expect(sqlOf(mock.state.predicates[2]!).params).toEqual(expect.arrayContaining([BLOCK]));
+
+    mock.state.results = [[draft(BLOCK)]];
+    const res = await req(`/time-blocks/${BLOCK}`, "PATCH", { isDraft: false });
+    expect(res.status).toBe(400);
+    expect(mock.state.sets).toHaveLength(1);
+  });
+
+  it("confirming a draft whose original is already gone fails instead of becoming a plain block", async () => {
+    mock.state.results = [[draft(D2)], [draft(D2)], [] /* original already deleted */];
+    const res = await req(`/time-blocks/${D2}/confirm`, "POST");
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as any).error.message).toContain("이미 다른 초안으로 대체되었거나 삭제");
+    expect(mock.state.sets).toHaveLength(0); // the draft was never flipped
+    expect(mocks.publish).not.toHaveBeenCalled();
+  });
+
+  it("bulk confirm fails as a whole when two drafts replace the same block", async () => {
+    mock.state.results = [
+      [draft(BLOCK), draft(D2)],
+      [draft(BLOCK)], [{ id: OLD, isDraft: false, externalEventId: null }], [{ ...draft(BLOCK), isDraft: false }],
+      [draft(D2)], [], // second draft: original already deleted by the first
+    ];
+    const res = await req("/time-blocks/drafts/confirm", "POST", { date: "2026-12-04" });
+    expect(res.status).toBe(409);
+    // The thrown error rolls the transaction back, so nothing is published.
+    expect(mocks.publish).not.toHaveBeenCalled();
+  });
+
+  it("a retried or concurrent confirm of an already confirmed draft returns it without deleting anything", async () => {
+    const done = { ...draft(BLOCK), isDraft: false, replacesBlockId: null };
+    mock.state.results = [[draft(BLOCK)], [done] /* locked re-read: someone else confirmed it */, [done]];
+    const res = await req(`/time-blocks/${BLOCK}/confirm`, "POST");
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).data).toMatchObject({ id: BLOCK, isDraft: false, replacedBlockId: null });
+    expect(mock.db.delete).not.toHaveBeenCalled();
+    expect(mock.state.sets).toHaveLength(0);
+  });
+
+  it("bulk confirm skips drafts another request already confirmed", async () => {
+    mock.state.results = [[draft(BLOCK)], [{ ...draft(BLOCK), isDraft: false }]];
+    const res = await req("/time-blocks/drafts/confirm", "POST", { date: "2026-12-04" });
+    expect(((await res.json()) as any).data).toEqual([]);
+    expect(mock.db.delete).not.toHaveBeenCalled();
+  });
+
+  it("locks each draft row while confirming", async () => {
+    const forSpy = vi.fn();
+    const select = mock.db.select as ReturnType<typeof vi.fn>;
+    select.mockImplementationOnce(select.getMockImplementation()!);
+    select.mockImplementationOnce(() => {
+      const c = (select.getMockImplementation() as () => any)();
+      const from = c.from;
+      c.from = (...a: unknown[]) => {
+        const n = from(...a);
+        const where = n.where;
+        n.where = (p: unknown) => {
+          const w = where(p);
+          w.for = (mode: string) => { forSpy(mode); return w; };
+          return w;
+        };
+        return n;
+      };
+      return c;
+    });
+    mock.state.results = [[{ ...draft(BLOCK), replacesBlockId: null }], [{ ...draft(BLOCK), replacesBlockId: null }], [{ id: BLOCK, isDraft: false }]];
+    await req(`/time-blocks/${BLOCK}/confirm`, "POST");
+    expect(forSpy).toHaveBeenCalledWith("update");
   });
 });
