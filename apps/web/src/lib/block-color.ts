@@ -19,9 +19,9 @@ export function hexToRgba(hex: string, alpha: number): string {
 }
 
 /**
- * The block's own color, the one the day view has always drawn. Its
- * channel's color doesn't take part: the block keeps whatever was picked
- * for it, default blue included.
+ * The color the day view has always drawn: `block.color`, which
+ * `useTimeBlocks` has already replaced with the task's channel color
+ * (`withChannelBlockColors`), else blue.
  */
 export function blockColor(block: Pick<TimeBlock, "color">): string {
   return block.color || DEFAULT_BLOCK_COLOR;

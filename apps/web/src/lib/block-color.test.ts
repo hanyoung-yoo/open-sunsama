@@ -8,10 +8,9 @@ import {
 } from "./block-color";
 
 describe("block colors", () => {
-  it("uses the block's own color, not its channel's", () => {
-    // 눈사람 영상: block #06B6D4; 일기 & 노션: block #3B82F6 on a #F59E0B channel.
+  it("uses the block's color (its channel's, once useTimeBlocks applied it)", () => {
     expect(blockColor({ color: "#06B6D4" })).toBe("#06B6D4");
-    expect(blockColor({ color: "#3B82F6" })).toBe("#3B82F6");
+    expect(blockColor({ color: "#64748B" })).toBe("#64748B");
   });
 
   it("falls back to blue for a block without a color", () => {

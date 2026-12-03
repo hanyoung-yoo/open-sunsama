@@ -4,6 +4,7 @@ import { getApi } from "@/lib/api";
 import { timeBlockKeys } from "@/lib/query-keys";
 import { useChannelMap } from "@/hooks/useChannels";
 import { withChannelBlockColors } from "@/lib/channel-colors";
+import { dateRangeFilter } from "@/lib/time-block-range";
 
 // Re-export so existing `import { timeBlockKeys } from "./useTimeBlocks"`
 // callers keep working while the canonical source lives in lib/query-keys.
@@ -33,10 +34,7 @@ export function useTimeBlocks(
  * Fetch time blocks for a specific date range
  */
 export function useTimeBlocksForDateRange(startDate: Date, endDate: Date) {
-  return useTimeBlocks({
-    startTimeFrom: startDate,
-    startTimeTo: endDate,
-  });
+  return useTimeBlocks(dateRangeFilter(startDate, endDate));
 }
 
 /**
