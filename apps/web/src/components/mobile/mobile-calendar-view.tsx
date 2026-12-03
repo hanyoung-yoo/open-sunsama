@@ -32,6 +32,7 @@ import {
   useUpdateCalendarEvent,
 } from "@/hooks/useCalendars";
 import { useMobileTouchDrag } from "./use-mobile-touch-drag";
+import { getSwipeDirection, shiftDateBySwipe } from "@/lib/swipe-nav";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import { eventSurface } from "@/lib/event-response";
 import {
@@ -363,6 +364,32 @@ export function MobileCalendarView({
   const goToNextDay = () => setSelectedDate((d) => addDays(d, dayCount));
   const goToToday = () => setSelectedDate(startOfDay(new Date()));
 
+  // Swipe sideways to change dates: one day in day / 3-day view, one week in
+  // week view. Ignored while an event or time block is being dragged.
+  const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
+  const swipeDragging = touchDrag.dragState !== null;
+  const swipeDraggingRef = React.useRef(swipeDragging);
+  swipeDraggingRef.current = swipeDragging;
+  const onSwipeTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStart.current =
+      e.touches.length === 1 && t && !swipeDraggingRef.current
+        ? { x: t.clientX, y: t.clientY }
+        : null;
+  };
+  const onSwipeTouchMove = () => {
+    if (swipeDraggingRef.current) swipeStart.current = null;
+  };
+  const onSwipeTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const t = e.changedTouches[0];
+    if (!start || !t || swipeDraggingRef.current) return;
+    const direction = getSwipeDirection(t.clientX - start.x, t.clientY - start.y);
+    if (direction === 0) return;
+    setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction));
+  };
+
   return (
     // Definite height (viewport minus the bottom tab bar) so the timeline
     // ScrollArea scrolls internally and the header + all-day bar stay fixed.
@@ -374,6 +401,12 @@ export function MobileCalendarView({
         "flex h-full flex-col overflow-hidden bg-background",
         className
       )}
+      onTouchStart={onSwipeTouchStart}
+      onTouchMove={onSwipeTouchMove}
+      onTouchEnd={onSwipeTouchEnd}
+      onTouchCancel={() => {
+        swipeStart.current = null;
+      }}
     >
       {/* Header */}
       <header className="flex shrink-0 flex-col gap-2 border-b bg-background px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
