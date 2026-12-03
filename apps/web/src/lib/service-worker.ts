@@ -1,12 +1,12 @@
 import { isDesktop } from "./desktop";
 
-/** Same-origin hashed files this page already loaded. */
+/** Same-origin files this page already loaded; the worker keeps the cacheable ones. */
 export function loadedAssetUrls(names: readonly string[], origin: string): string[] {
   const urls = new Set<string>();
   for (const name of names) {
     try {
       const url = new URL(name, origin);
-      if (url.origin === origin && url.pathname.startsWith("/assets/")) urls.add(url.pathname);
+      if (url.origin === origin) urls.add(url.pathname);
     } catch {
       // not a URL
     }

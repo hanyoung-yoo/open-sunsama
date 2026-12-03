@@ -76,7 +76,7 @@ describe("offline banner", () => {
 });
 
 describe("loadedAssetUrls", () => {
-  it("keeps this origin's hashed files", async () => {
+  it("keeps this origin's files", async () => {
     const { loadedAssetUrls } = await import("./service-worker");
     expect(
       loadedAssetUrls(
@@ -84,10 +84,10 @@ describe("loadedAssetUrls", () => {
           "https://opensunsama.com/assets/index-abc.js",
           "https://opensunsama.com/assets/index-abc.js",
           "https://api.opensunsama.com/assets/x.js",
-          "https://opensunsama.com/sw.js",
+          "https://opensunsama.com/fonts/geist.woff2",
         ],
         "https://opensunsama.com"
       )
-    ).toEqual(["/assets/index-abc.js"]);
+    ).toEqual(["/assets/index-abc.js", "/fonts/geist.woff2"]);
   });
 });

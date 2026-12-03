@@ -21,6 +21,9 @@ const SHELL_KEY = '/app';
 const SHELL_TIMEOUT_MS = 4000;
 // Old builds' hashed files pile up; keep the newest this many.
 const MAX_ASSETS = 400;
+// Servers may send `Vary: Origin`; module scripts carry an Origin header and
+// the precache fetch doesn't, so a strict match would always miss.
+const MATCH = { ignoreVary: true };
 
 // Default notification options
 const DEFAULT_ICON = '/android-chrome-192x192.png';
@@ -164,10 +167,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type !== 'CACHE_ASSETS' || !Array.isArray(data.urls)) return;
-  const urls = data.urls.filter(
-    (url) => self.swRoute({ url, origin: self.location.origin, mode: 'cors', method: 'GET' }) === 'asset'
+  const byRoute = { asset: [], static: [] };
+  for (const raw of data.urls) {
+    const url = new URL(raw, self.location.origin).href;
+    const route = self.swRoute({ url, origin: self.location.origin, mode: 'cors', method: 'GET' });
+    if (byRoute[route]) byRoute[route].push(url);
+  }
+  event.waitUntil(
+    Promise.all([cacheAssets(byRoute.asset), cacheUrls(STATIC_CACHE, byRoute.static)])
   );
-  event.waitUntil(cacheAssets(urls));
 });
 
 self.addEventListener('fetch', (event) => {
@@ -204,11 +212,16 @@ async function precacheShell() {
 }
 
 async function cacheAssets(urls) {
-  const cache = await caches.open(ASSET_CACHE);
+  const cache = await cacheUrls(ASSET_CACHE, urls);
+  await pruneAssets(cache);
+}
+
+async function cacheUrls(cacheName, urls) {
+  const cache = await caches.open(cacheName);
   await Promise.all(
     urls.map(async (url) => {
       try {
-        if (await cache.match(url)) return;
+        if (await cache.match(url, MATCH)) return;
         const response = await fetch(url);
         if (isCacheable(response)) await cache.put(url, response);
       } catch {
@@ -216,7 +229,7 @@ async function cacheAssets(urls) {
       }
     })
   );
-  await pruneAssets(cache);
+  return cache;
 }
 
 async function pruneAssets(cache) {
@@ -231,7 +244,7 @@ async function pruneAssets(cache) {
  */
 async function shell(request) {
   const cache = await caches.open(SHELL_CACHE);
-  const cached = await cache.match(SHELL_KEY);
+  const cached = await cache.match(SHELL_KEY, MATCH);
   const network = fetch(request).then((response) => {
     if (isCacheable(response) && (response.headers.get('content-type') || '').includes('text/html')) {
       cache.put(SHELL_KEY, response.clone());
@@ -249,7 +262,7 @@ async function shell(request) {
 
 async function cacheFirst(request) {
   const cache = await caches.open(ASSET_CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, MATCH);
   if (cached) return cached;
   const response = await fetch(request);
   if (isCacheable(response)) {
@@ -261,7 +274,7 @@ async function cacheFirst(request) {
 
 async function staleWhileRevalidate(request, event) {
   const cache = await caches.open(STATIC_CACHE);
-  const cached = await cache.match(request);
+  const cached = await cache.match(request, MATCH);
   const network = fetch(request)
     .then((response) => {
       if (isCacheable(response)) cache.put(request, response.clone());
