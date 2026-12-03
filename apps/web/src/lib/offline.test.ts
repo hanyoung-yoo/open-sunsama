@@ -67,6 +67,8 @@ describe("offline banner", () => {
     const at = new Date(2026, 11, 3, 9, 5).getTime();
     expect(offlineLabel(at)).toBe("오프라인 · 마지막 동기화 09:05");
     expect(offlineLabel(null)).toBe("오프라인");
+    expect(offlineLabel(at, 3)).toBe("오프라인 · 저장 대기 3개");
+    expect(offlineLabel(at, 2, true)).toBe("저장 대기 2개 반영 중");
   });
 
   it("takes the newest fetch", () => {

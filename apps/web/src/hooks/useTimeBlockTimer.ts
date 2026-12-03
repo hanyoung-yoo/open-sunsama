@@ -4,6 +4,7 @@ import type { TimeBlock } from "@open-sunsama/types";
 import { toast } from "@/hooks/use-toast";
 import { timeBlockKeys } from "@/lib/query-keys";
 import { useUpdateTimeBlock } from "./useTimeBlockMutations";
+import { queueBlockMove, queueBlockResize, shouldQueueEdit } from "@/lib/offline-queue";
 import { useApiClient } from "@/lib/api";
 
 /**
@@ -128,6 +129,11 @@ export function useCascadeResizeTimeBlock() {
       startTime: Date;
       endTime: Date;
     }) => {
+      // Offline: shown now, sent (with the cascade) when back online.
+      if (shouldQueueEdit()) {
+        queueBlockResize(queryClient, id, startTime, endTime);
+        return [];
+      }
       // Use the server-side cascade resize endpoint
       return api.timeBlocks.cascadeResize(id, { startTime, endTime });
     },
@@ -149,6 +155,7 @@ export function useCascadeResizeTimeBlock() {
  */
 export function useMoveTimeBlock() {
   const updateTimeBlock = useUpdateTimeBlock();
+  const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
@@ -163,6 +170,7 @@ export function useMoveTimeBlock() {
       // The block's day follows its start: lists, the drafts bar and
       // "모두 확정" select by `date`, so a block dragged to another day
       // must carry the new one.
+      if (shouldQueueEdit()) return queueBlockMove(queryClient, id, startTime, endTime);
       return updateTimeBlock.mutateAsync({
         id,
         data: {

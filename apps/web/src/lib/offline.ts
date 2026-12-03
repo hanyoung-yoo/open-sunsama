@@ -4,8 +4,9 @@ import { format } from "date-fns";
 export const OFFLINE_SAVE_MESSAGE = "오프라인이라 저장하지 못했어요";
 
 /**
- * Thrown in place of a write request while offline. Edits aren't queued:
- * the mutation fails at once, its hook rolls back and shows this message.
+ * Thrown in place of a write request while offline. The calendar's edits
+ * never get here: they wait in the offline queue (`offline-queue.ts`).
+ * Any other write fails at once; its hook rolls back and shows this.
  */
 export class OfflineSaveError extends Error {
   constructor() {
@@ -55,8 +56,14 @@ export function isSignedOutError(err: unknown): boolean {
   return status === 401 || status === 403 || status === 404;
 }
 
-/** "오프라인 · 마지막 동기화 15:04", or without a time when nothing was ever fetched. */
-export function offlineLabel(lastSyncedAt: number | null): string {
+/**
+ * The strip's words: "오프라인 · 저장 대기 3개" while edits wait, else
+ * "오프라인 · 마지막 동기화 15:04" (no time when nothing was ever fetched).
+ * Online with edits still waiting: "저장 대기 3개 반영 중".
+ */
+export function offlineLabel(lastSyncedAt: number | null, pending = 0, online = false): string {
+  if (online) return `저장 대기 ${pending}개 반영 중`;
+  if (pending > 0) return `오프라인 · 저장 대기 ${pending}개`;
   return lastSyncedAt
     ? `오프라인 · 마지막 동기화 ${format(new Date(lastSyncedAt), "HH:mm")}`
     : "오프라인";

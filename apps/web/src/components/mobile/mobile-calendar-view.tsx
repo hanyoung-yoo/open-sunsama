@@ -32,8 +32,6 @@ import {
   useTasks,
   useTimeBlocksForDate,
 } from "@/hooks";
-import { toast } from "@/hooks/use-toast";
-import { OFFLINE_SAVE_MESSAGE } from "@/lib/offline";
 import { TaskDragLayer, useMobileTaskDrag } from "./use-mobile-task-drag";
 import {
   useCalendars,
@@ -175,10 +173,7 @@ export function MobileCalendarView({
     onCancel: () => setDrawerAside(false),
     onDrop: (task, startTime, endTime) => {
       setDrawerAside(false);
-      if (!navigator.onLine) {
-        toast({ variant: "destructive", title: OFFLINE_SAVE_MESSAGE });
-        return;
-      }
+      // Offline, both writes wait in the offline queue (lib/offline-queue).
       setDrawerOpen(false);
       // As on desktop: a task lives on the day it's blocked, and a block
       // the user places by hand is a confirmed one.

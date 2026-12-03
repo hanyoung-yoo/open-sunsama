@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { taskKeys, timeBlockKeys } from "@/lib/query-keys";
 import { toast } from "@/hooks/use-toast";
 import { mirrorSync, type MirrorBlock } from "@/lib/calendar-mirror";
+import { queueBlockConfirm, shouldQueueEdit } from "@/lib/offline-queue";
 
 export const insightKeys = {
   all: ["insights"] as const,
@@ -146,6 +147,10 @@ export function useConfirmDraft() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (blockId: string) => {
+      if (shouldQueueEdit()) {
+        queueBlockConfirm(qc, blockId);
+        return null;
+      }
       const row = await getApi().metacognition.confirmDraft(blockId);
       mirrorConfirmed([row]);
       return row;

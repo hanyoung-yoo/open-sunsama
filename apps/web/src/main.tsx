@@ -26,6 +26,7 @@ import { isDesktop } from "@/lib/desktop";
 import { setUses24HourClock } from "@/lib/time-format";
 import { routeTree } from "./routeTree.gen.tsx";
 import { registerAppServiceWorker } from "@/lib/service-worker";
+import { installOfflineQueue, resumeOfflineQueue } from "@/lib/offline-queue";
 
 import "./index.css";
 
@@ -91,6 +92,10 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Calendar edits made offline wait in a queue and show over the cache.
+installOfflineQueue(queryClient);
+if (!persister) resumeOfflineQueue(queryClient);
 
 // Treat tab focus as the only signal to revalidate — Tauri windows that lose
 // focus shouldn't refetch in the background.
@@ -169,6 +174,8 @@ function App() {
             onSuccess={() => {
               // Disk writes are throttled, so restored data may predate a saved edit.
               void queryClient.invalidateQueries();
+              // Pending offline edits go back over the restored cache.
+              resumeOfflineQueue(queryClient);
             }}
           >
             {inner}
