@@ -123,7 +123,7 @@ export function MobileMultiDayView({
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       {/* Day headers — tap one to open that day full-width */}
       <div className="flex shrink-0 border-b bg-background">
-        <div className="w-10 shrink-0 border-r bg-muted/30" />
+        <div className="w-12 shrink-0 border-r bg-muted/30" />
         {days.map((day) => (
           <button
             key={day.toISOString()}
@@ -151,14 +151,14 @@ export function MobileMultiDayView({
       <ScrollArea className="flex-1" ref={scrollRef}>
         <div className="flex" style={{ minHeight: hours.length * hourHeight }}>
           {/* Hour gutter */}
-          <div className="w-10 shrink-0 border-r bg-muted/30">
+          <div className="w-12 shrink-0 border-r bg-muted/30">
             {hours.map((hour) => (
               <div
                 key={hour}
                 className="relative border-b border-border/50"
                 style={{ height: hourHeight }}
               >
-                <span className="absolute -top-1.5 right-1 text-[9px] font-medium tabular-nums text-muted-foreground">
+                <span className="absolute -top-1.5 right-1 whitespace-nowrap text-[9px] font-medium tabular-nums text-muted-foreground">
                   {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>

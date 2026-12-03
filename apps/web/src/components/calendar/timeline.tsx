@@ -326,14 +326,14 @@ export function Timeline({
           style={{ minHeight: hours.length * hourHeight }}
         >
           {/* Time Labels Column */}
-          <div className="w-12 sm:w-16 shrink-0 border-r bg-muted/30">
+          <div className="w-14 sm:w-16 shrink-0 border-r bg-muted/30">
             {hours.map((hour) => (
               <div
                 key={hour}
                 className="relative border-b border-border/50"
                 style={{ height: hourHeight }}
               >
-                <span className="absolute -top-2 right-1 sm:right-2 text-[10px] sm:text-xs text-muted-foreground font-medium">
+                <span className="absolute -top-2 right-1 sm:right-2 whitespace-nowrap text-[10px] sm:text-xs text-muted-foreground font-medium">
                   {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>

@@ -574,14 +574,14 @@ export function MobileCalendarView({
               style={{ minHeight: hours.length * hourHeight }}
             >
               {/* Time Labels Column — 12-hour to match desktop. */}
-              <div className="w-14 shrink-0 border-r bg-muted/30">
+              <div className="w-16 shrink-0 border-r bg-muted/30">
                 {hours.map((hour) => (
                   <div
                     key={hour}
                     className="relative border-b border-border/50"
                     style={{ height: hourHeight }}
                   >
-                    <span className="absolute -top-2 right-2 text-[11px] text-muted-foreground font-medium tabular-nums">
+                    <span className="absolute -top-2 right-1.5 whitespace-nowrap text-[11px] text-muted-foreground font-medium tabular-nums">
                       {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                     </span>
                   </div>

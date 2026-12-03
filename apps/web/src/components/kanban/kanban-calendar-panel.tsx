@@ -639,14 +639,14 @@ export function KanbanCalendarPanel({
       >
         <div className="flex" style={{ minHeight: hours.length * hourHeight }}>
           {/* Time Labels Column */}
-          <div className="w-10 shrink-0 sticky left-0 bg-canvas z-10">
+          <div className="w-[52px] shrink-0 sticky left-0 bg-canvas z-10">
             {hours.map((hour) => (
               <div
                 key={hour}
                 className="relative border-b border-border/30"
                 style={{ height: hourHeight }}
               >
-                <span className="absolute -top-2 right-1 text-[10px] text-muted-foreground/70">
+                <span className="absolute -top-2 right-1 whitespace-nowrap text-[10px] text-muted-foreground/70">
                   {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>

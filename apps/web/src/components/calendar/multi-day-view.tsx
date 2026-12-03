@@ -572,7 +572,7 @@ export function MultiDayView({
       {/* Day-of-week headers */}
       <div className="flex shrink-0 border-b bg-background">
         {/* Empty gutter to align with hour axis */}
-        <div className="w-12 sm:w-14 shrink-0 border-r" />
+        <div className="w-14 shrink-0 border-r" />
         {days.map((day) => {
           const today = isToday(day);
           const weekend = isWeekend(day);
@@ -626,7 +626,7 @@ export function MultiDayView({
           spanning bars positioned absolutely on top. */}
       {hasAnyAllDay && (
         <div className="flex shrink-0 border-b bg-muted/30">
-          <div className="w-12 sm:w-14 shrink-0 border-r flex items-start justify-end px-2 py-1">
+          <div className="w-14 shrink-0 border-r flex items-start justify-end px-2 py-1">
             <span className="text-[10px] font-medium text-muted-foreground">
               종일
             </span>
@@ -703,7 +703,7 @@ export function MultiDayView({
           <div className="flex relative">
             {/* Hour axis gutter */}
             <div
-              className="w-12 sm:w-14 shrink-0 border-r relative"
+              className="w-14 shrink-0 border-r relative"
               style={{
                 height: `${(TIMELINE_END_HOUR - TIMELINE_START_HOUR + 1) * hourHeight}px`,
               }}
@@ -711,7 +711,7 @@ export function MultiDayView({
               {hours.map((hour) => (
                 <div
                   key={hour}
-                  className="absolute left-0 right-0 px-1.5 text-[10px] text-muted-foreground text-right -translate-y-1/2"
+                  className="absolute left-0 right-0 pr-1 whitespace-nowrap text-[10px] text-muted-foreground text-right -translate-y-1/2"
                   style={{
                     top: `${(hour - TIMELINE_START_HOUR) * hourHeight}px`,
                   }}
