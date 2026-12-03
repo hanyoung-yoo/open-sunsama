@@ -23,7 +23,7 @@ import {
   useCalendarPinchZoom,
   shouldShowHourLabel,
 } from "@/hooks/calendar-zoom";
-import { useCalendarEvents } from "@/hooks/useCalendars";
+import { useVisibleCalendarEvents } from "@/hooks/useVisibleCalendarEvents";
 import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
 import { useWorkSessions } from "@/hooks/useWorkSessions";
 import {
@@ -51,7 +51,6 @@ import {
   type useBlockSelection,
 } from "./mobile-block-edit";
 import { actionBarPlacement, showsResizeHandles } from "@/lib/block-edit";
-import { withoutMirroredEvents } from "@/lib/mirror-events";
 import {
   blockColor,
   blockSurface,
@@ -135,19 +134,15 @@ export function MobileMultiDayView({
   const rangeStart = days[0] ?? new Date();
   const rangeEnd = days[days.length - 1] ?? rangeStart;
 
-  const { data: fetchedEvents = [] } = useCalendarEvents(
-    startOfDay(rangeStart).toISOString(),
-    endOfDay(rangeEnd).toISOString()
-  );
   const { data: blocks = [] } = useTimeBlocksForDateRange(
     startOfDay(rangeStart),
     endOfDay(rangeEnd)
   );
-  // A confirmed block's own calendar event comes back through sync. Drawn
-  // too, it covers the block and a long press grabs the event instead.
-  const events = React.useMemo(
-    () => withoutMirroredEvents(fetchedEvents, blocks),
-    [fetchedEvents, blocks]
+  // Without the events a block mirrors (see useVisibleCalendarEvents).
+  const { data: events } = useVisibleCalendarEvents(
+    startOfDay(rangeStart).toISOString(),
+    endOfDay(rangeEnd).toISOString(),
+    blocks
   );
   const { data: sessions = [] } = useWorkSessions(
     startOfDay(rangeStart).toISOString(),

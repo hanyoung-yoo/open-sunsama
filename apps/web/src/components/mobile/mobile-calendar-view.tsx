@@ -36,7 +36,6 @@ import { toast } from "@/hooks/use-toast";
 import { OFFLINE_SAVE_MESSAGE } from "@/lib/offline";
 import { TaskDragLayer, useMobileTaskDrag } from "./use-mobile-task-drag";
 import {
-  useCalendarEvents,
   useCalendars,
   useCalendarAccounts,
   useUpdateCalendarEvent,
@@ -100,7 +99,7 @@ import {
 import { MobileMultiDayView } from "./mobile-multi-day-view";
 import { UnscheduledTasksDrawer } from "./mobile-unscheduled-drawer";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
-import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { useVisibleCalendarEvents } from "@/hooks/useVisibleCalendarEvents";
 import { eventColor } from "@/lib/block-color";
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
@@ -261,12 +260,11 @@ export function MobileCalendarView({
     useTimeBlocksForDate(dateString);
 
   // External calendar events
-  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
-  // A confirmed block's own calendar event comes back through sync. Drawn
-  // too, it covers the block and a long press grabs the event instead.
-  const calendarEvents = React.useMemo(
-    () => withoutMirroredEvents(fetchedEvents, timeBlocks),
-    [fetchedEvents, timeBlocks]
+  // Without the events a block mirrors (see useVisibleCalendarEvents).
+  const { data: calendarEvents } = useVisibleCalendarEvents(
+    fromDate,
+    toDate,
+    timeBlocks
   );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 

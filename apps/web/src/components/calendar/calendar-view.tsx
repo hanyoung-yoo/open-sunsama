@@ -35,7 +35,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSavePreferences } from "@/hooks/useUserPreferences";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import {
-  useCalendarEvents,
   useCalendars,
   useCalendarAccounts,
   useUpdateCalendarEvent,
@@ -50,7 +49,7 @@ import { UnscheduledTasksPanel } from "./unscheduled-tasks";
 import { DragOverlay } from "./drag-overlay";
 import { CalendarViewToolbar } from "./calendar-view-toolbar";
 import { CalendarEventDetailSheet } from "./calendar-event-detail-sheet";
-import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { useVisibleCalendarEvents } from "@/hooks/useVisibleCalendarEvents";
 import { DEFAULT_TASK_BLOCK_MINS } from "@/lib/task-drop";
 import {
   AddTaskModal,
@@ -276,12 +275,11 @@ export function CalendarView({
   // server parses it back to the same instant.
   const fromDate = range.start.toISOString();
   const toDate = range.end.toISOString();
-  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
-  // A confirmed block's own calendar event comes back through sync; the
-  // block stands for it.
-  const calendarEvents = React.useMemo(
-    () => withoutMirroredEvents(fetchedEvents, timeBlocks),
-    [fetchedEvents, timeBlocks]
+  // Without the events a block mirrors (see useVisibleCalendarEvents).
+  const { data: calendarEvents } = useVisibleCalendarEvents(
+    fromDate,
+    toDate,
+    timeBlocks
   );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
