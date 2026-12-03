@@ -41,7 +41,10 @@ import { OfflineSaveError } from "./offline";
  */
 
 const STORAGE_KEY = "open_sunsama_offline_queue_v1";
-const RETRY_MS = 30_000;
+/** First retry after a send that found no connection; doubles up to a minute. */
+const RETRY_MIN_MS = 5_000;
+const RETRY_MAX_MS = 60_000;
+let retryMs = RETRY_MIN_MS;
 
 function load(): OfflineOp[] {
   try {
@@ -141,10 +144,15 @@ export function installOfflineQueue(qc: QueryClient): () => void {
     overlayQuery(qc, q.queryKey, q.state.data, q.state.dataUpdatedAt);
   });
   const onOnline = () => void flushOfflineEdits(qc);
+  const onVisible = () => {
+    if (document.visibilityState === "visible") void flushOfflineEdits(qc);
+  };
   window.addEventListener("online", onOnline);
+  document.addEventListener("visibilitychange", onVisible);
   return () => {
     unsubscribe();
     window.removeEventListener("online", onOnline);
+    document.removeEventListener("visibilitychange", onVisible);
   };
 }
 
@@ -497,8 +505,13 @@ export function flushOfflineEdits(qc: QueryClient): Promise<void> {
         description: "다른 곳에서 먼저 바뀌었거나 이미 삭제된 항목이라 서버 내용을 그대로 뒀어요.",
       });
     }
+    // `navigator.onLine` can say online with no way out (and then no
+    // "online" event comes): keep trying, less and less often.
     if (retry && isOnline()) {
-      retryTimer = setTimeout(() => void flushOfflineEdits(qc), RETRY_MS);
+      retryTimer = setTimeout(() => void flushOfflineEdits(qc), retryMs);
+      retryMs = Math.min(retryMs * 2, RETRY_MAX_MS);
+    } else {
+      retryMs = RETRY_MIN_MS;
     }
   })().finally(() => {
     flushing = null;
