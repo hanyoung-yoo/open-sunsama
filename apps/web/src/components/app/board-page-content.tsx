@@ -25,6 +25,10 @@ export function BoardPageContent() {
   const isMobile = useIsMobile();
   const [activeDate, setActiveDate] = React.useState<Date | null>(null);
   const [mode, setMode] = useBoardMode();
+  const boardNavRef = React.useRef<{
+    navigatePrevious: () => void;
+    navigateNext: () => void;
+  } | null>(null);
 
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
   const [selectedTaskId, setSelectedTaskId] = React.useState<string | null>(null);
@@ -91,6 +95,11 @@ export function BoardPageContent() {
         setCreateDialogOpen(true);
       }}
       onViewTask={handleViewTask}
+      onSwipe={(direction) =>
+        direction > 0
+          ? boardNavRef.current?.navigateNext()
+          : boardNavRef.current?.navigatePrevious()
+      }
     />
   );
 
@@ -105,6 +114,7 @@ export function BoardPageContent() {
             <WeekObjectiveChips />
             <KanbanBoard
               onFirstVisibleDateChange={setActiveDate}
+              navigationRef={boardNavRef}
               mode={mode}
               onModeChange={setMode}
               // Today puts the calendar beside the day, in the middle.

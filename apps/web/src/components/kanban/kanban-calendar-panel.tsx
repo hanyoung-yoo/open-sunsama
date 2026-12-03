@@ -1,6 +1,7 @@
 import { useTasksDnd } from "@/lib/dnd/tasks-dnd-context";
 import type { CalendarCreateAnchor } from "@/hooks/useDragToCreate";
 import * as React from "react";
+import { useWheelSwipe } from "@/hooks/useWheelSwipe";
 import { useDndMonitor, useDroppable, type DragMoveEvent } from "@dnd-kit/core";
 import {
   format,
@@ -95,6 +96,8 @@ interface KanbanCalendarPanelProps {
   onEditBlock?: (block: TimeBlockType) => void;
   onTimeSlotClick?: (date: Date, startTime: Date, endTime: Date, anchor?: CalendarCreateAnchor) => void;
   onViewTask?: (taskId: string) => void;
+  /** Trackpad swipe: 1 = next day, -1 = previous (as the board's arrows). */
+  onSwipe?: (direction: 1 | -1) => void;
 }
 
 /**
@@ -108,6 +111,7 @@ export function KanbanCalendarPanel({
   onEditBlock,
   onTimeSlotClick,
   onViewTask,
+  onSwipe,
 }: KanbanCalendarPanelProps) {
   const dateString = format(date, "yyyy-MM-dd");
   const { data: allTimeBlocks = [] } = useTimeBlocks({ date: dateString });
@@ -266,7 +270,7 @@ export function KanbanCalendarPanel({
     start: Date;
     end: Date;
   } | null>(null);
-  const { pointerY } = useTasksDnd();
+  const { pointerY, isDragging: isCardDragging } = useTasksDnd();
   const cardDragActive = React.useRef(false);
   const cardDropEndedAt = React.useRef(0);
   useDndMonitor({
@@ -568,10 +572,18 @@ export function KanbanCalendarPanel({
     onTimeSlotClick(date, snappedStartTime, snappedEndTime, { x: e.clientX, y: e.clientY });
   };
 
+  const [swipeArea, setSwipeArea] = React.useState<HTMLDivElement | null>(null);
+  useWheelSwipe(
+    swipeArea,
+    (direction) => onSwipe?.(direction),
+    !!onSwipe && !isDragging && !isCardDragging
+  );
+
   return (
     <div
+      ref={setSwipeArea}
       className={cn(
-        "flex flex-col h-full w-[280px] bg-canvas border-l border-border/40",
+        "flex flex-col h-full w-[280px] bg-canvas border-l border-border/40 overscroll-x-none",
         className
       )}
     >
