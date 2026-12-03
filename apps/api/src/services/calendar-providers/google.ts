@@ -26,6 +26,7 @@ import {
   type GoogleTokenResponse,
   type GoogleCalendarListResponse,
 } from './google-helpers';
+import { googleRecurrence } from '../../lib/recurrence-rule';
 
 const GOOGLE_OAUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -273,6 +274,11 @@ export class GoogleCalendarProvider implements CalendarProvider {
         dateTime: payload.endTime.toISOString(),
         timeZone: tz,
       };
+    }
+
+    if (payload.recurrenceRule) {
+      // Google needs the start's timeZone to expand a timed series.
+      body.recurrence = googleRecurrence(payload.recurrenceRule);
     }
 
     const response = await fetch(

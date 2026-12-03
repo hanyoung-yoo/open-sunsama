@@ -45,6 +45,9 @@ import {
   type CalendarProvider,
 } from '../services/calendar-providers/index.js';
 import { publishEvent } from '../lib/websocket/index.js';
+import { getPgBoss, JOBS } from '../lib/pgboss.js';
+import type { SyncAccountPayload } from '../workers/calendar-sync/sync-account.js';
+import { isSupportedRecurrenceRule } from '../lib/recurrence-rule.js';
 
 const calendarEventsRouter = new Hono<{ Variables: AuthVariables }>();
 calendarEventsRouter.use('*', auth);
@@ -297,6 +300,12 @@ const createEventBodySchema = z
     endTime: z.iso.datetime(),
     isAllDay: z.boolean().optional(),
     timezone: z.string().max(100).nullable().optional(),
+    /** RRULE body without `RRULE:` (`FREQ=WEEKLY`); Google calendars only. */
+    recurrenceRule: z
+      .string()
+      .refine(isSupportedRecurrenceRule, { error: 'Unsupported recurrence rule' })
+      .nullable()
+      .optional(),
   })
   .refine((b) => new Date(b.endTime) > new Date(b.startTime), {
     error: 'endTime must be after startTime',
@@ -371,6 +380,20 @@ calendarEventsRouter.post(
       );
     }
 
+    const recurrenceRule = body.recurrenceRule ?? null;
+    if (recurrenceRule && target.account.provider !== 'google') {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'RECURRENCE_UNSUPPORTED',
+            message: 'Repeating events can only be created on Google calendars.',
+          },
+        },
+        409
+      );
+    }
+
     const tokenResult = await resolveAccessTokenOrAuthFail(
       target.account,
       provider
@@ -379,6 +402,7 @@ calendarEventsRouter.post(
     const accessToken = tokenResult.accessToken;
 
     const payload: EventPatch = {
+      recurrenceRule,
       title: body.title,
       description: body.description ?? undefined,
       location: body.location ?? undefined,
@@ -438,6 +462,30 @@ calendarEventsRouter.post(
           error: { code: 'PROVIDER_ERROR', message },
         },
         502
+      );
+    }
+
+    if (recurrenceRule) {
+      // Calendars sync expanded instances (singleEvents), never the
+      // series master, so storing the master here would leave a stray
+      // copy on its first day. Pull the instances in with a sync now.
+      const boss = await getPgBoss();
+      await boss.send(
+        JOBS.SYNC_CALENDAR_ACCOUNT,
+        {
+          accountId: target.account.id,
+          userId,
+          provider: target.account.provider,
+        } satisfies SyncAccountPayload,
+        { singletonKey: `create-sync-${target.account.id}`, singletonSeconds: 5 }
+      );
+      return c.json(
+        {
+          success: true,
+          data: null,
+          meta: { recurring: true, externalId: externalEvent.externalId },
+        },
+        201
       );
     }
 

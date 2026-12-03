@@ -81,6 +81,12 @@ export interface EventPatch {
    * populates it from the local row's `htmlLink` for iCloud.
    */
   eventUrl?: string | null;
+  /**
+   * Create only: an RRULE body without its `RRULE:` prefix
+   * (`FREQ=WEEKLY`). Only Google honours it; the route rejects it for
+   * other providers.
+   */
+  recurrenceRule?: string | null;
 }
 
 export interface CalendarProvider {
