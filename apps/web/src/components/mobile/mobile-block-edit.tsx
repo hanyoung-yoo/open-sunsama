@@ -176,7 +176,7 @@ export function BlockActionBar({
             destructive: true,
           },
           ...(onResizeInDayView
-            ? [{ label: "길이", onClick: onResizeInDayView }]
+            ? [{ label: "길이 조절", onClick: onResizeInDayView }]
             : []),
           { label: "상세", onClick: onDetail },
         ];
@@ -217,3 +217,87 @@ export function BlockActionBar({
     </div>
   );
 }
+
+/** Visible dot inside a 32px touch target, set in from the block's corner. */
+const HANDLE_INSET_PX = 12;
+
+interface BlockHandlesProps {
+  /** Box of the block in its column, in px / CSS lengths. */
+  top: number;
+  height: number;
+  left: string;
+  width: string;
+  /** Wire to the touch drag with `{ immediate: true, mode }`. */
+  onHandleTouchStart: (edge: "start" | "end", e: React.TouchEvent) => void;
+}
+
+/**
+ * The selected block's two resize handles, Apple Calendar style: a dot
+ * at the top right moves the start, one at the bottom left the end.
+ * Each dot is 10px; its touch target is 32px.
+ */
+export function BlockHandles({
+  top,
+  height,
+  left,
+  width,
+  onHandleTouchStart,
+}: BlockHandlesProps) {
+  const handle = (edge: "start" | "end") => (
+    <div
+      {...{ [KEEP_SELECTION_ATTR]: "" }}
+      aria-label={edge === "start" ? "끌어서 시작 시간 변경" : "끌어서 종료 시간 변경"}
+      onTouchStart={(e) => onHandleTouchStart(edge, e)}
+      className="pointer-events-auto absolute flex h-8 w-8 touch-none items-center justify-center"
+      style={
+        edge === "start"
+          ? { top: -16, right: HANDLE_INSET_PX - 16 }
+          : { bottom: -16, left: HANDLE_INSET_PX - 16 }
+      }
+    >
+      <span className="h-2.5 w-2.5 rounded-full bg-background shadow-sm ring-2 ring-primary" />
+    </div>
+  );
+  return (
+    <div
+      className="pointer-events-none absolute z-50"
+      style={{ top, height, left, width }}
+    >
+      {handle("start")}
+      {handle("end")}
+    </div>
+  );
+}
+
+/**
+ * The time a dragged block would take, in a pill beside it: above for a
+ * move or a new start, below for a new end.
+ */
+export function DragTimeLabel({
+  label,
+  top,
+  className,
+  style,
+}: {
+  label: string;
+  top: number;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <div
+      aria-live="polite"
+      className={cn(
+        "pointer-events-none absolute z-50 whitespace-nowrap rounded-full bg-primary px-2.5 py-1",
+        "text-[12px] font-semibold tabular-nums text-primary-foreground shadow-md",
+        className
+      )}
+      style={{ top, ...style }}
+    >
+      {label}
+    </div>
+  );
+}
+
+/** Label height plus gap, to place it clear of the block. */
+export const DRAG_LABEL_OFFSET = 30;

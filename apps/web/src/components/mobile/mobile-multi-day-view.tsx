@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useCascadeResizeTimeBlock } from "@/hooks";
 import {
   endOfDay,
   format,
@@ -42,6 +43,9 @@ import {
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
 import {
   BlockActionBar,
+  BlockHandles,
+  DRAG_LABEL_OFFSET,
+  DragTimeLabel,
   KEEP_SELECTION_ATTR,
   SELECTED_BLOCK_CLASS,
   useBlockActions,
@@ -137,6 +141,7 @@ export function MobileMultiDayView({
   );
 
   const commitBlockMove = useMobileBlockMove();
+  const cascadeResize = useCascadeResizeTimeBlock();
   const blockActions = useBlockActions();
   const touchDrag = useMobileTouchDrag({
     onLongPress: (dragId) =>
@@ -144,10 +149,12 @@ export function MobileMultiDayView({
         type: "long-press",
         blockId: dragId.slice(BLOCK_DRAG_PREFIX.length),
       }),
-    onCommit: (dragId, startTime, endTime) => {
+    onCommit: (dragId, startTime, endTime, mode) => {
       const blockId = dragId.slice(BLOCK_DRAG_PREFIX.length);
       const block = blocks.find((b) => b.id === blockId);
-      if (block) commitBlockMove(block, startTime, endTime);
+      if (!block) return;
+      if (mode === "move") commitBlockMove(block, startTime, endTime);
+      else cascadeResize.mutate({ id: block.id, startTime, endTime });
     },
   });
   const drag = touchDrag.dragState;
@@ -364,6 +371,41 @@ export function MobileMultiDayView({
                   />
                 ))}
 
+                {/* The selected block's handles, following it while it drags. */}
+                {selectedBlock && withHandles && (() => {
+                  const dragId = `${BLOCK_DRAG_PREFIX}${selectedBlock.id}`;
+                  const ds = drag?.eventId === dragId ? drag : null;
+                  const shownDay = ds ? ds.dayDate : new Date(selectedBlock.startTime);
+                  if (!isSameDay(shownDay, day)) return null;
+                  const { top, height } = chipStyle(
+                    day,
+                    ds?.previewStart ?? new Date(selectedBlock.startTime),
+                    ds?.previewEnd ?? new Date(selectedBlock.endTime),
+                    hourHeight
+                  );
+                  return (
+                    <BlockHandles
+                      top={top}
+                      height={height}
+                      left="2px"
+                      width="calc(100% - 4px)"
+                      onHandleTouchStart={(edge, e) =>
+                        touchDrag.handleTouchStart(
+                          dragId,
+                          startOfDay(new Date(selectedBlock.startTime)),
+                          new Date(selectedBlock.startTime),
+                          new Date(selectedBlock.endTime),
+                          e,
+                          {
+                            immediate: true,
+                            mode: edge === "start" ? "resize-start" : "resize-end",
+                          }
+                        )
+                      }
+                    />
+                  );
+                })()}
+
                 {/* Where the dragged block lands, with its new time. */}
                 {drag && dragBlock && isSameDay(drag.dayDate, day) && (() => {
                   const { top, height } = chipStyle(
@@ -397,6 +439,32 @@ export function MobileMultiDayView({
               </div>
             );
           })}
+
+          {/* The dragged block's time, centered over its column. */}
+          {drag && dragBlock && (() => {
+            const index = days.findIndex((d) => isSameDay(d, drag.dayDate));
+            if (index < 0) return null;
+            const { top, height } = chipStyle(
+              drag.dayDate,
+              drag.previewStart,
+              drag.previewEnd,
+              hourHeight
+            );
+            // Kept off the screen edges: the label is wider than a column.
+            const center = `clamp(76px, calc(40px + (100% - 40px) * ${(index + 0.5) / days.length}), calc(100% - 76px))`;
+            return (
+              <DragTimeLabel
+                label={`${format(drag.previewStart, timePattern())} – ${format(drag.previewEnd, timePattern())}`}
+                className="-translate-x-1/2"
+                style={{ left: center }}
+                top={
+                  drag.mode === "resize-end"
+                    ? top + height + 6
+                    : top - DRAG_LABEL_OFFSET
+                }
+              />
+            );
+          })()}
 
           {/* The selected block's action bar, hidden while it drags. */}
           {selectedBlock && !isDragging && (() => {
