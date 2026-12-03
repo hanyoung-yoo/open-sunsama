@@ -332,6 +332,12 @@ export interface CreateCalendarEventInput {
     endTime: Date;
     isAllDay?: boolean;
     timezone?: string | null;
+    /**
+     * RRULE body without `RRULE:` (`FREQ=WEEKLY`). Google calendars only.
+     * The server then answers with no event: the series' instances come
+     * in with the calendar sync it starts.
+     */
+    recurrenceRule?: string | null;
   };
 }
 
@@ -349,7 +355,7 @@ export function useCreateCalendarEvent() {
     mutationFn: async ({
       calendarId,
       payload,
-    }: CreateCalendarEventInput): Promise<CalendarEvent> => {
+    }: CreateCalendarEventInput): Promise<CalendarEvent | null> => {
       const client = getApiClient();
       const body: Record<string, unknown> = {
         calendarId,
@@ -361,9 +367,10 @@ export function useCreateCalendarEvent() {
       if (payload.location !== undefined) body.location = payload.location;
       if (payload.isAllDay !== undefined) body.isAllDay = payload.isAllDay;
       if (payload.timezone !== undefined) body.timezone = payload.timezone;
+      if (payload.recurrenceRule) body.recurrenceRule = payload.recurrenceRule;
       const response = await client.post<{
         success: boolean;
-        data: CalendarEvent;
+        data: CalendarEvent | null;
       }>("calendar-events", body);
       return response.data;
     },
@@ -374,11 +381,19 @@ export function useCreateCalendarEvent() {
       // that the event ends up visible.
       const key = calendarKeys.events(input.rangeFrom, input.rangeTo);
       const previous = queryClient.getQueryData<CalendarEvent[]>(key);
-      if (previous) {
+      if (previous && created) {
         queryClient.setQueryData<CalendarEvent[]>(key, [...previous, created]);
       }
       // Also invalidate so any other open ranges pick it up.
       queryClient.invalidateQueries({ queryKey: calendarKeys.all });
+      if (!created) {
+        // A repeating event: its instances arrive with the sync the server
+        // just queued. Look again once that has had time to run.
+        setTimeout(
+          () => queryClient.invalidateQueries({ queryKey: calendarKeys.all }),
+          5_000
+        );
+      }
     },
     onError: (error) => {
       const { title, description } = describeWriteBackError(error, "create");

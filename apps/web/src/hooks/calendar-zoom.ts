@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useSyncExternalStore,
   type RefObject,
 } from "react";
@@ -134,10 +135,17 @@ export function useCalendarPinchZoom(
   ref: RefObject<HTMLElement | null>,
   kind: CalendarZoomKind = "desktop",
   /** Height of sticky header inside the scroller that covers its top edge. */
-  headerOffset = 0
+  headerOffset = 0,
+  /**
+   * True while two fingers mean something else: one holds a dragged block
+   * and the other swipes to another period. No zooming then.
+   */
+  isSuspended?: () => boolean
 ) {
   // Read during render so the effect re-binds once the element mounts.
   const target = ref.current;
+  const suspendedRef = useRef(isSuspended);
+  suspendedRef.current = isSuspended;
   useEffect(() => {
     const el = target;
     if (!el) return;
@@ -174,6 +182,7 @@ export function useCalendarPinchZoom(
     };
     const onGestureChange = (e: Event) => {
       e.preventDefault();
+      if (suspendedRef.current?.()) return;
       const g = e as Event & { scale: number; clientY?: number };
       const rect = el.getBoundingClientRect();
       apply(g.scale, g.clientY ?? rect.top + rect.height / 2, gestureBase);
@@ -186,13 +195,17 @@ export function useCalendarPinchZoom(
     const dist = (t: TouchList) =>
       Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 2) {
+      if (e.touches.length === 2 && !suspendedRef.current?.()) {
         pinchStartDist = dist(e.touches);
         pinchBase = getHourHeight(kind);
       }
     };
     const onTouchMove = (e: TouchEvent) => {
       if (e.touches.length !== 2 || !pinchStartDist) return;
+      if (suspendedRef.current?.()) {
+        pinchStartDist = 0;
+        return;
+      }
       e.preventDefault();
       const midY = (e.touches[0]!.clientY + e.touches[1]!.clientY) / 2;
       apply(dist(e.touches) / pinchStartDist, midY, pinchBase);

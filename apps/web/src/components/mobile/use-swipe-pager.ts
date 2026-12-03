@@ -6,7 +6,9 @@ import {
   exitOffset,
   lockAxis,
   pagerMotion,
+  pagerTouch,
   releaseDirection,
+  touchById,
   type SwipeAxis,
 } from "@/lib/swipe-pager";
 
@@ -48,6 +50,10 @@ function nextFrame(): Promise<void> {
 }
 
 interface Gesture {
+  /** The finger this swipe follows (Touch.identifier). */
+  id: number;
+  /** A second finger, paging while another one holds a dragged block. */
+  carrying: boolean;
   startX: number;
   startY: number;
   axis: SwipeAxis | null;
@@ -63,6 +69,13 @@ export interface SwipePagerOptions {
   onSwipe: (direction: SwipeDirection) => void;
   /** True while something else owns the touch (a block being dragged). */
   isBlocked: () => boolean;
+  /**
+   * The finger holding a dragged block that may be carried to another
+   * period, or null. While it is set, a second finger swipes the pager
+   * even though `isBlocked()` is true; the held block follows its own
+   * finger into the new period.
+   */
+  carryTouchId?: () => number | null;
 }
 
 /**
@@ -75,12 +88,12 @@ export interface SwipePagerOptions {
  * Styles are written straight to the page element, so a move doesn't
  * re-render the calendar.
  */
-export function useSwipePager({ onSwipe, isBlocked }: SwipePagerOptions) {
+export function useSwipePager({ onSwipe, isBlocked, carryTouchId }: SwipePagerOptions) {
   const surfaceRef = React.useRef<HTMLDivElement>(null);
   const pageRef = React.useRef<HTMLDivElement>(null);
   const animatingRef = React.useRef(false);
-  const optionsRef = React.useRef({ onSwipe, isBlocked });
-  optionsRef.current = { onSwipe, isBlocked };
+  const optionsRef = React.useRef({ onSwipe, isBlocked, carryTouchId });
+  optionsRef.current = { onSwipe, isBlocked, carryTouchId };
 
   /**
    * Slides the page out toward `direction`, runs `change` (the date
@@ -148,18 +161,22 @@ export function useSwipePager({ onSwipe, isBlocked }: SwipePagerOptions) {
     };
 
     const onStart = (e: TouchEvent) => {
-      const t = e.touches[0];
+      const carry = optionsRef.current.carryTouchId?.() ?? null;
+      // Already following a second finger: a third one changes nothing.
+      if (carry !== null && gesture?.carrying) return;
+      const t = pagerTouch(e.changedTouches, e.touches.length, carry);
       if (
-        e.touches.length !== 1 ||
         !t ||
         animatingRef.current ||
-        optionsRef.current.isBlocked()
+        (carry === null && optionsRef.current.isBlocked())
       ) {
         if (gesture?.axis === "x") springBack();
         gesture = null;
         return;
       }
       gesture = {
+        id: t.identifier,
+        carrying: carry !== null,
         startX: t.clientX,
         startY: t.clientY,
         axis: null,
@@ -172,9 +189,13 @@ export function useSwipePager({ onSwipe, isBlocked }: SwipePagerOptions) {
 
     const onMove = (e: TouchEvent) => {
       const g = gesture;
-      const t = e.touches[0];
-      if (!g || !t) return;
-      if (e.touches.length !== 1 || optionsRef.current.isBlocked()) {
+      if (!g) return;
+      const t = touchById(e.touches, g.id);
+      if (!t) return;
+      const blocked = g.carrying
+        ? optionsRef.current.carryTouchId?.() == null
+        : e.touches.length !== 1 || optionsRef.current.isBlocked();
+      if (blocked) {
         if (g.axis === "x") springBack();
         gesture = null;
         return;
@@ -200,13 +221,18 @@ export function useSwipePager({ onSwipe, isBlocked }: SwipePagerOptions) {
 
     const onEnd = (e: TouchEvent) => {
       const g = gesture;
+      // Another finger let go (the one holding a block): keep following ours.
+      if (g && !touchById(e.changedTouches, g.id)) return;
       gesture = null;
       if (!g || g.axis !== "x") return;
       // A finger resting before lifting is not a flick.
       const velocity = e.timeStamp - g.lastT > 80 ? 0 : g.velocity;
       const page = pageRef.current;
       const direction = releaseDirection(g.dx, page?.clientWidth ?? 0, velocity);
-      if (direction === 0 || optionsRef.current.isBlocked()) {
+      const stillAllowed = g.carrying
+        ? optionsRef.current.carryTouchId?.() != null
+        : !optionsRef.current.isBlocked();
+      if (direction === 0 || !stillAllowed) {
         springBack();
         return;
       }

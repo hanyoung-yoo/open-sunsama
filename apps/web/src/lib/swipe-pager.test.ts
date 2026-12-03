@@ -6,8 +6,36 @@ import {
   lockAxis,
   navDirection,
   pagerMotion,
+  pagerTouch,
   releaseDirection,
+  touchById,
 } from "./swipe-pager";
+
+const t = (identifier: number) => ({ identifier });
+
+describe("touchById", () => {
+  it("finds a touch by its identifier, not its position in the list", () => {
+    expect(touchById([t(4), t(7)], 7)).toEqual(t(7));
+    expect(touchById([t(4)], 7)).toBeUndefined();
+  });
+});
+
+describe("pagerTouch", () => {
+  it("one finger swipes as before", () => {
+    expect(pagerTouch([t(0)], 1, null)).toEqual(t(0));
+  });
+  it("a second finger alone doesn't swipe when nothing is carried", () => {
+    expect(pagerTouch([t(1)], 2, null)).toBeUndefined();
+    expect(pagerTouch([t(0), t(1)], 2, null)).toBeUndefined();
+  });
+  it("while finger 0 holds a block, a second finger swipes", () => {
+    expect(pagerTouch([t(1)], 2, 0)).toEqual(t(1));
+    expect(pagerTouch([t(0), t(3)], 2, 0)).toEqual(t(3));
+  });
+  it("the carrying finger itself never swipes", () => {
+    expect(pagerTouch([t(0)], 1, 0)).toBeUndefined();
+  });
+});
 
 describe("lockAxis", () => {
   it("waits until the finger has moved far enough", () => {

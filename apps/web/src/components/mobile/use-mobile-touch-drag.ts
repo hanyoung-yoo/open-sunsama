@@ -10,6 +10,7 @@ import {
 import { columnIndexAtX, edgeScrollDelta, parseDayKey } from "@/lib/mobile-drag";
 import { resizedRange } from "@/lib/block-edit";
 import { haptic } from "@/lib/haptics";
+import { touchById } from "@/lib/swipe-pager";
 
 /** ms to wait before a hold becomes a drag instead of a tap. */
 const LONG_PRESS_MS = 400;
@@ -63,6 +64,8 @@ export interface MobileEventDragState {
   /** Touch at drag-start, used to compute pixel deltas. */
   startX: number;
   startY: number;
+  /** The finger doing the drag (Touch.identifier); others are ignored. */
+  touchId: number;
   initialStart: Date;
   initialEnd: Date;
   /** Live preview times, updated on each touchmove. */
@@ -106,6 +109,7 @@ interface PendingPress {
   pressOnly: boolean;
   startX: number;
   startY: number;
+  touchId: number;
   timer: ReturnType<typeof setTimeout>;
 }
 
@@ -202,6 +206,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         timelineTopAtStart: p.timelineEl.getBoundingClientRect().top,
         startX: p.startX,
         startY: p.startY,
+        touchId: p.touchId,
         initialStart: p.initialStart,
         initialEnd: p.initialEnd,
         previewStart: p.initialStart,
@@ -249,6 +254,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         pressOnly: opts?.pressOnly ?? false,
         startX: touch.clientX,
         startY: touch.clientY,
+        touchId: touch.identifier,
       };
       if (opts?.immediate) {
         beginDrag(press, true);
@@ -281,7 +287,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       const pending = pendingRef.current;
       if (!pending) return;
       const touch = e.touches[0];
-      if (!touch || e.touches.length > 1) {
+      if (!touch || e.touches.length > 1 || touch.identifier !== pending.touchId) {
         cancelPending();
         return;
       }
@@ -310,6 +316,9 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       Date.now() < suppressClickUntilRef.current,
     []
   );
+
+  /** Re-places the preview under the finger (after the page changed under it). */
+  const repositionRef = React.useRef<() => void>(() => {});
 
   // Document listeners while dragging. touchmove needs passive:false to
   // preventDefault the timeline's scroll.
@@ -402,12 +411,17 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       }
     };
     frame = requestAnimationFrame(tick);
+    repositionRef.current = () => {
+      if (lastTouch) updatePreview(lastTouch.x, lastTouch.y);
+    };
 
     // A touch that starts the drag at once (a selected block) holds still
     // until the finger really travels, so a shaky tap moves nothing.
     let engaged = dragStateRef.current?.immediate !== true;
     const handleMove = (e: TouchEvent) => {
-      const touch = e.touches[0];
+      // Only our finger drags; a second one may be swiping the pager.
+      const id = dragStateRef.current?.touchId;
+      const touch = id === undefined ? undefined : touchById(e.touches, id);
       if (!touch) return;
       e.preventDefault();
       if (!engaged) {
@@ -448,22 +462,48 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       dragStateRef.current = null;
       setDragState(null);
     };
-    const handleEnd = () => finish(true);
-    const handleCancel = () => finish(false);
+    // Another finger lifting (one that swiped the pager) ends nothing.
+    const ours = (e: TouchEvent) => {
+      const id = dragStateRef.current?.touchId;
+      return id === undefined
+        ? true
+        : touchById(e.changedTouches, id) !== undefined || !touchById(e.touches, id);
+    };
+    const handleEnd = (e: TouchEvent) => {
+      if (ours(e)) finish(true);
+    };
+    const handleCancel = (e: TouchEvent) => {
+      if (ours(e)) finish(false);
+    };
 
     document.addEventListener("touchmove", handleMove, { passive: false });
     document.addEventListener("touchend", handleEnd);
     document.addEventListener("touchcancel", handleCancel);
     return () => {
       cancelAnimationFrame(frame);
+      repositionRef.current = () => {};
       document.removeEventListener("touchmove", handleMove);
       document.removeEventListener("touchend", handleEnd);
       document.removeEventListener("touchcancel", handleCancel);
     };
   }, [isDragging]);
 
+  /**
+   * The finger holding a block that a second finger may carry to another
+   * period: a moving (not resizing) time block, once the drag is on.
+   * `blockPrefix` tells blocks from calendar events.
+   */
+  const carryTouchId = React.useCallback((blockPrefix: string): number | null => {
+    const ds = dragStateRef.current;
+    if (!ds || ds.mode !== "move" || !ds.eventId.startsWith(blockPrefix)) return null;
+    return ds.touchId;
+  }, []);
+  const reposition = React.useCallback(() => repositionRef.current(), []);
+
   return {
     dragState,
+    carryTouchId,
+    reposition,
     handleTouchStart,
     handleTouchMove,
     handleTouchEnd,
