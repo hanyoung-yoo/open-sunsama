@@ -61,7 +61,7 @@ export function MobileBoardView({
               <ViewSearch
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search tasks…"
+                placeholder="할 일 검색…"
               />
               {!searchQuery && (
                 <MobileViewControls
@@ -110,7 +110,7 @@ export function MobileBoardView({
           type="button"
           onClick={() => setIsComposerOpen(true)}
           className="fab-above-nav fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg shadow-primary/30 transition-transform active:scale-95 lg:hidden"
-          aria-label={`Add task on ${format(selectedDate, "EEEE, MMMM d")}`}
+          aria-label={`Add task on ${format(selectedDate, "M월 d일 (EEE)")}`}
         >
           <Plus className="h-6 w-6" />
         </button>

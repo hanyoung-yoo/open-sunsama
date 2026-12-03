@@ -168,7 +168,7 @@ export function TaskCardContent({
 
   const timeChip = hasEstimateOnly ? (
     estimatePicker(
-      <WithShortcut label="Planned time" shortcut="editEstimate">
+      <WithShortcut label="예상 시간" shortcut="editEstimate">
         <button
           type="button"
           onClick={(e) => e.stopPropagation()}
@@ -180,8 +180,8 @@ export function TaskCardContent({
     )
   ) : hasTimeInfo ? (
     estimatePicker(
-      <WithShortcut label="Planned time" shortcut="editEstimate">
-        <button type="button" aria-label="Edit planned time" onClick={(e) => e.stopPropagation()}>
+      <WithShortcut label="예상 시간" shortcut="editEstimate">
+        <button type="button" aria-label="예상 시간 수정" onClick={(e) => e.stopPropagation()}>
           <TaskTimeBadge task={task} isCompleted={isCompleted}
             className="pointer-events-none shrink-0 bg-black/[0.06] dark:bg-black/30" />
         </button>
@@ -189,11 +189,11 @@ export function TaskCardContent({
     )
   ) : (
     estimatePicker(
-      <WithShortcut label="Planned time" shortcut="editEstimate">
+      <WithShortcut label="예상 시간" shortcut="editEstimate">
         <button
           type="button"
           onClick={(e) => e.stopPropagation()}
-          aria-label="Set planned time"
+          aria-label="예상 시간 설정"
           className="-mr-1 flex h-5 w-6 shrink-0 items-center justify-center rounded text-muted-foreground/70 opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100 data-[state=open]:opacity-100"
         >
           <Clock className="h-3.5 w-3.5" />
@@ -240,7 +240,7 @@ export function TaskCardContent({
       {/* Checkbox, title, and the time on the right: one line to scan. */}
       <div className="flex items-start gap-2.5">
         <WithShortcut
-          label={isCompleted ? "Mark incomplete" : "Complete task"}
+          label={isCompleted ? "완료 취소" : "할 일 완료"}
           shortcut="completeTask"
         >
           <button
@@ -254,7 +254,7 @@ export function TaskCardContent({
             onClick={onToggleComplete}
             role="checkbox"
             aria-checked={isCompleted}
-            aria-label={isCompleted ? "Mark incomplete" : "Complete task"}
+            aria-label={isCompleted ? "완료 취소" : "할 일 완료"}
           >
             <Check className="h-2.5 w-2.5" strokeWidth={3} />
           </button>
@@ -283,8 +283,8 @@ export function TaskCardContent({
               )}
               title={
                 timeIsProjected
-                  ? "Projected start, from the order of the day's list"
-                  : "Blocked on the calendar"
+                  ? "그날 목록 순서에 따른 예상 시작 시간"
+                  : "캘린더에 배치됨"
               }
             >
               {formattedTime}
@@ -298,7 +298,7 @@ export function TaskCardContent({
                 <button
                   type="button"
                   onClick={(e) => e.stopPropagation()}
-                  aria-label={`Channel: ${channel.name}`}
+                  aria-label={`채널: ${channel.name}`}
                   className="ml-auto max-w-[60%] truncate text-[11px] hover:underline"
                   style={{ color: channel.color }}
                 >

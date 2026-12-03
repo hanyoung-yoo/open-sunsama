@@ -30,15 +30,15 @@ export function SnoozeDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Snooze until…</DialogTitle>
-          <DialogDescription>“{task.title}” returns to that day’s column.</DialogDescription>
+          <DialogTitle>다시 볼 날짜…</DialogTitle>
+          <DialogDescription>“{task.title}”이(가) 그날의 칸으로 돌아와요.</DialogDescription>
         </DialogHeader>
         <input
           type="date"
           min={format(new Date(Date.now() + 86_400_000), "yyyy-MM-dd")}
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          aria-label="Snooze until"
+          aria-label="미루기 날짜"
           className="h-9 rounded-md border bg-background px-2 text-sm"
         />
         <DialogFooter>
@@ -49,7 +49,7 @@ export function SnoozeDialog({
               onOpenChange(false);
             }}
           >
-            Snooze
+미루기
           </Button>
         </DialogFooter>
       </DialogContent>

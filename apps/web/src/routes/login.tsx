@@ -63,7 +63,7 @@ export default function LoginPage() {
       const response = await startAuthentication({ optionsJSON: options });
       completePasskeyLogin(await getApi().auth.verifyPasskeyLogin({ challengeId, response }));
     } catch (error) {
-      toast({ variant: "destructive", title: "Passkey sign-in failed", description: passkeyError(error) });
+      toast({ variant: "destructive", title: "패스키 로그인에 실패했어요", description: passkeyError(error) });
     } finally {
       setIsPasskeyLoading(false);
     }
@@ -92,9 +92,9 @@ export default function LoginPage() {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Login failed",
+        title: "로그인에 실패했어요",
         description:
-          error instanceof Error ? error.message : "Invalid credentials",
+          error instanceof Error ? error.message : "이메일 또는 비밀번호가 올바르지 않아요",
       });
     } finally {
       setIsLoading(false);
@@ -104,13 +104,13 @@ export default function LoginPage() {
   return (
     <AuthLayout>
       <AuthHeader
-        title="Sign in"
-        description={passkeysSupported ? "Use your password or a passkey to continue" : "Enter your email and password"}
+        title="로그인"
+        description={passkeysSupported ? "비밀번호나 패스키로 계속하세요" : "이메일과 비밀번호를 입력하세요"}
       />
 
       <form id="login-form" autoComplete="on" onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">이메일</Label>
           <Input
             id="email"
             type="email"
@@ -120,10 +120,10 @@ export default function LoginPage() {
             autoCorrect="off"
             readOnly={isLoading || isPasskeyLoading}
             {...register("email", {
-              required: "Email is required",
+              required: "이메일을 입력해 주세요",
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: "Invalid email address",
+                message: "올바른 이메일 주소가 아니에요",
               },
             })}
           />
@@ -134,25 +134,25 @@ export default function LoginPage() {
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">비밀번호</Label>
             <Link
               to="/forgot-password"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Forgot password?
+              비밀번호를 잊으셨나요?
             </Link>
           </div>
           <Input
             id="password"
             type="password"
-            placeholder="Enter your password"
+            placeholder="비밀번호 입력"
             autoComplete="current-password"
             readOnly={isLoading || isPasskeyLoading}
             {...register("password", {
-              required: "Password is required",
+              required: "비밀번호를 입력해 주세요",
               minLength: {
                 value: 6,
-                message: "Password must be at least 6 characters",
+                message: "비밀번호는 6자 이상이어야 해요",
               },
             })}
           />
@@ -163,25 +163,25 @@ export default function LoginPage() {
 
         <Button type="submit" disabled={isLoading || isPasskeyLoading} className="w-full mt-2 h-9 text-[13px]">
           {isLoading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-          Sign in
+          로그인
         </Button>
       </form>
 
       {passkeysSupported && (
         <Button type="button" variant="outline" disabled={isLoading || isPasskeyLoading} onClick={signInWithPasskey} className="mt-3 w-full">
           {isPasskeyLoading ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <KeyRound className="mr-1.5 h-3.5 w-3.5" />}
-          Sign in with a passkey
+          패스키로 로그인
         </Button>
       )}
 
       <AuthFooter>
-        Don&apos;t have an account?{" "}
+        계정이 없나요?{" "}
         <Link
           to="/register"
           search={redirect ? { redirect } : undefined}
           className="text-foreground hover:underline underline-offset-4"
         >
-          Sign up
+          가입하기
         </Link>
       </AuthFooter>
     </AuthLayout>

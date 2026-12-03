@@ -45,7 +45,7 @@ export function UnscheduledTasksPanel({
         <div className="flex items-center gap-2">
           <ListTodo className="h-4 w-4 text-muted-foreground" />
           <div className="leading-tight">
-            <h3 className="text-sm font-semibold">Unscheduled</h3>
+            <h3 className="text-sm font-semibold">미배정</h3>
             {dateLabel && (
               <p className="text-[11px] text-muted-foreground">{dateLabel}</p>
             )}
@@ -76,10 +76,10 @@ export function UnscheduledTasksPanel({
                 <ListTodo className="h-5 w-5 text-muted-foreground" />
               </div>
               <p className="text-sm text-muted-foreground">
-                No unscheduled tasks
+                미배정 할 일이 없어요
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Drag tasks here from the backlog or create new ones
+                백로그에서 할 일을 끌어오거나 새로 만드세요
               </p>
             </div>
           ) : (

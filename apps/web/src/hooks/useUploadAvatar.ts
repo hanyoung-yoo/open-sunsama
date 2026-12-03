@@ -28,14 +28,14 @@ export function validateAvatarFile(file: File): { valid: boolean; error?: string
   if (!ALLOWED_TYPES.includes(file.type)) {
     return {
       valid: false,
-      error: "Please upload an image file (JPG, PNG, GIF, or WebP)",
+      error: "이미지 파일(JPG, PNG, GIF, WebP)을 올려 주세요",
     };
   }
 
   if (file.size > MAX_FILE_SIZE) {
     return {
       valid: false,
-      error: "File size must be less than 2MB",
+      error: "파일 크기는 2MB 미만이어야 해요",
     };
   }
 
@@ -60,7 +60,7 @@ export function useUploadAvatar() {
       // Get token from localStorage
       const token = localStorage.getItem("open_sunsama_token");
       if (!token) {
-        throw new Error("Not authenticated");
+        throw new Error("로그인이 필요해요");
       }
 
       // Create FormData
@@ -99,15 +99,15 @@ export function useUploadAvatar() {
       });
 
       toast({
-        title: "Avatar updated",
-        description: "Your profile picture has been updated successfully.",
+        title: "프로필 사진을 바꿨어요",
+        description: "프로필 사진을 바꿨어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Could not upload avatar",
+        title: "업로드에 실패했어요",
+        description: error instanceof Error ? error.message : "프로필 사진을 올릴 수 없어요",
       });
     },
   });

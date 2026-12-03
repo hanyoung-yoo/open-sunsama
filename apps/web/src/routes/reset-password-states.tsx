@@ -13,9 +13,9 @@ export function ResetPasswordSuccessState({ onNavigateToLogin }: SuccessStatePro
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/20">
           <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
         </div>
-        <h1 className="text-lg font-semibold tracking-tight">Password reset successful</h1>
+        <h1 className="text-lg font-semibold tracking-tight">비밀번호를 재설정했어요</h1>
         <p className="text-sm text-muted-foreground max-w-[280px]">
-          Your password has been reset. You can now log in.
+          이제 새 비밀번호로 로그인할 수 있어요.
         </p>
       </div>
 
@@ -23,7 +23,7 @@ export function ResetPasswordSuccessState({ onNavigateToLogin }: SuccessStatePro
         className="w-full h-9 text-[13px] mt-4"
         onClick={onNavigateToLogin}
       >
-        Continue to Login
+        로그인하기
       </Button>
     </AuthLayout>
   );
@@ -46,7 +46,7 @@ export function ResetPasswordErrorState({
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/20">
           <XCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
         </div>
-        <h1 className="text-lg font-semibold tracking-tight">Reset link invalid</h1>
+        <h1 className="text-lg font-semibold tracking-tight">재설정 링크가 올바르지 않아요</h1>
         <p className="text-sm text-muted-foreground max-w-[280px]">
           {errorMessage}
         </p>
@@ -57,7 +57,7 @@ export function ResetPasswordErrorState({
           className="w-full h-9 text-[13px]"
           onClick={onNavigateToForgotPassword}
         >
-          Request new reset link
+          재설정 링크 다시 요청
         </Button>
         <Button
           variant="ghost"
@@ -66,7 +66,7 @@ export function ResetPasswordErrorState({
           onClick={onNavigateToLogin}
         >
           <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-          Back to login
+          로그인으로 돌아가기
         </Button>
       </div>
     </AuthLayout>

@@ -51,11 +51,11 @@ export function useCommandContext({ onAddTask, onImportTask, closeSearch }: UseC
     // Task actions
     completeTask: (id) => {
       completeTaskMutation.mutate({ id, completed: true });
-      toast({ title: "Task completed" });
+      toast({ title: "할 일 완료" });
     },
     deleteTask: (id) => {
       deleteTaskMutation.mutate(id);
-      toast({ title: "Task deleted" });
+      toast({ title: "할 일을 삭제했어요" });
     },
     duplicateTask: (task) => {
       createTask.mutate({
@@ -65,11 +65,11 @@ export function useCommandContext({ onAddTask, onImportTask, closeSearch }: UseC
         estimatedMins: task.estimatedMins ?? undefined,
         notes: task.notes ?? undefined,
       });
-      toast({ title: "Task duplicated" });
+      toast({ title: "할 일을 복제했어요" });
     },
     deferTask: (id, date) => {
       moveTask.mutate({ id, targetDate: date });
-      toast({ title: date ? "Task deferred" : "Moved to backlog" });
+      toast({ title: date ? "할 일을 미뤘어요" : "백로그로 옮겼어요" });
     },
     scheduleTask: (id) => {
       const taskDate = hoveredTask?.scheduledDate || format(new Date(), "yyyy-MM-dd");
@@ -77,7 +77,7 @@ export function useCommandContext({ onAddTask, onImportTask, closeSearch }: UseC
         taskId: id, 
         startTime: `${taskDate}T09:00:00`,
       });
-      toast({ title: "Added to calendar" });
+      toast({ title: "캘린더에 추가했어요" });
     },
   }), [
     navigate, 

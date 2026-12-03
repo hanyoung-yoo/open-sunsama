@@ -21,10 +21,10 @@ interface PasswordForm {
 }
 
 const PASSWORD_REQUIREMENTS = [
-  { label: "At least 8 characters", test: (p: string) => p.length >= 8 },
-  { label: "One uppercase letter", test: (p: string) => /[A-Z]/.test(p) },
-  { label: "One lowercase letter", test: (p: string) => /[a-z]/.test(p) },
-  { label: "One number", test: (p: string) => /[0-9]/.test(p) },
+  { label: "8자 이상", test: (p: string) => p.length >= 8 },
+  { label: "대문자 1개 이상", test: (p: string) => /[A-Z]/.test(p) },
+  { label: "소문자 1개 이상", test: (p: string) => /[a-z]/.test(p) },
+  { label: "숫자 1개 이상", test: (p: string) => /[0-9]/.test(p) },
 ];
 
 interface PasswordInputProps {
@@ -111,8 +111,8 @@ export function PasswordSettings() {
     if (data.newPassword !== data.confirmPassword) {
       toast({
         variant: "destructive",
-        title: "Passwords don't match",
-        description: "New password and confirmation must match.",
+        title: "비밀번호가 일치하지 않아요",
+        description: "새 비밀번호와 확인 입력이 같아야 해요.",
       });
       return;
     }
@@ -126,17 +126,17 @@ export function PasswordSettings() {
       });
       
       toast({
-        title: "Password changed",
-        description: "Your password has been updated successfully.",
+        title: "비밀번호를 바꿨어요",
+        description: "비밀번호를 바꿨어요.",
       });
       
       reset();
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Failed to change password",
+        title: "비밀번호를 바꾸지 못했어요",
         description:
-          error instanceof Error ? error.message : "Could not change password. Please check your current password.",
+          error instanceof Error ? error.message : "비밀번호를 바꿀 수 없어요. 현재 비밀번호를 확인해 주세요.",
       });
     } finally {
       setIsLoading(false);
@@ -146,31 +146,31 @@ export function PasswordSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Change Password</CardTitle>
+        <CardTitle>비밀번호 변경</CardTitle>
         <CardDescription>
-          Update your password to keep your account secure
+          계정 보호를 위해 비밀번호를 바꿔요
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           <PasswordInput
             id="currentPassword"
-            label="Current Password"
-            placeholder="Enter your current password"
+            label="현재 비밀번호"
+            placeholder="현재 비밀번호 입력"
             autoComplete="current-password"
             showPassword={showCurrentPassword}
             onToggleShow={() => setShowCurrentPassword(!showCurrentPassword)}
             disabled={isLoading}
             error={errors.currentPassword?.message}
             register={register}
-            registerOptions={{ required: "Current password is required" }}
+            registerOptions={{ required: "현재 비밀번호를 입력해 주세요" }}
           />
 
           <div className="grid gap-2">
             <PasswordInput
               id="newPassword"
-              label="New Password"
-              placeholder="Enter your new password"
+              label="새 비밀번호"
+              placeholder="새 비밀번호 입력"
               autoComplete="new-password"
               showPassword={showNewPassword}
               onToggleShow={() => setShowNewPassword(!showNewPassword)}
@@ -178,21 +178,21 @@ export function PasswordSettings() {
               error={errors.newPassword?.message}
               register={register}
               registerOptions={{
-                required: "New password is required",
+                required: "새 비밀번호를 입력해 주세요",
                 minLength: {
                   value: 8,
-                  message: "Password must be at least 8 characters",
+                  message: "비밀번호는 8자 이상이어야 해요",
                 },
                 validate: {
                   hasUppercase: (value) =>
                     /[A-Z]/.test(value) ||
-                    "Password must contain at least one uppercase letter",
+                    "대문자를 하나 이상 포함해야 해요",
                   hasLowercase: (value) =>
                     /[a-z]/.test(value) ||
-                    "Password must contain at least one lowercase letter",
+                    "소문자를 하나 이상 포함해야 해요",
                   hasNumber: (value) =>
                     /[0-9]/.test(value) ||
-                    "Password must contain at least one number",
+                    "숫자를 하나 이상 포함해야 해요",
                 },
               }}
             />
@@ -222,8 +222,8 @@ export function PasswordSettings() {
 
           <PasswordInput
             id="confirmPassword"
-            label="Confirm New Password"
-            placeholder="Confirm your new password"
+            label="새 비밀번호 확인"
+            placeholder="새 비밀번호 다시 입력"
             autoComplete="new-password"
             showPassword={showConfirmPassword}
             onToggleShow={() => setShowConfirmPassword(!showConfirmPassword)}
@@ -231,15 +231,15 @@ export function PasswordSettings() {
             error={errors.confirmPassword?.message}
             register={register}
             registerOptions={{
-              required: "Please confirm your new password",
+              required: "새 비밀번호를 한 번 더 입력해 주세요",
               validate: (value) =>
-                value === newPassword || "Passwords do not match",
+                value === newPassword || "비밀번호가 일치하지 않아요",
             }}
           />
 
           <div className="flex justify-end">
             <Button type="submit" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Change Password
+              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}비밀번호 변경
             </Button>
           </div>
         </form>

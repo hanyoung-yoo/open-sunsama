@@ -45,7 +45,7 @@ function TimeField({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${label} time for ${subtaskTitle}: ${value ? formatDuration(value) : "none"}`}
+          aria-label={`${subtaskTitle} ${label === "Actual" ? "실제" : "예상"} 시간: ${value ? formatDuration(value) : "없음"}`}
           className={cn(
             "w-14 rounded px-1 text-right text-sm tabular-nums transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring",
             value ? "text-muted-foreground" : "text-muted-foreground/40"
@@ -96,10 +96,10 @@ function MobileSubtaskOptions({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`More options for ${subtask.title}`}
+          aria-label={`${subtask.title} 더보기`}
           aria-description={
             subtask.estimatedMins
-              ? `Planned time: ${formatDuration(subtask.estimatedMins)}`
+              ? `예상 시간: ${formatDuration(subtask.estimatedMins)}`
               : undefined
           }
           className="flex h-11 min-w-12 items-center justify-end gap-1 rounded-md pr-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
@@ -115,7 +115,7 @@ function MobileSubtaskOptions({
       <PopoverContent
         align="end"
         className="w-auto p-0 [&_button:focus-visible]:ring-1 [&_button:focus-visible]:ring-ring"
-        aria-label="Subtask options"
+        aria-label="하위 할 일 옵션"
       >
         {field ? (
           <DurationPicker
@@ -139,13 +139,13 @@ function MobileSubtaskOptions({
                   onClick={() => setField(label)}
                   className="flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 text-sm enabled:hover:bg-accent disabled:text-muted-foreground"
                 >
-                  {label} time
+                  {label === "Actual" ? "실제 시간" : "예상 시간"}
                   <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                     {ticking
                       ? formatClock(seconds)
                       : values[label]
                         ? formatDuration(values[label])
-                        : "Set"}
+                        : "설정"}
                   </span>
                   <ChevronRight
                     className={cn(
@@ -159,7 +159,7 @@ function MobileSubtaskOptions({
             <div className="my-1 border-t" />
             <button
               type="button"
-              aria-label={`Delete subtask: ${subtask.title}`}
+              aria-label={`하위 할 일 삭제: ${subtask.title}`}
               onClick={() => {
                 setOpen(false);
                 onDelete();
@@ -194,7 +194,7 @@ export function SubtaskTiming({
     estimatedMins?: number | null;
   }) => update.mutate({ taskId: subtask.taskId, subtaskId: subtask.id, data });
   const timerProps = {
-    "aria-label": `${running ? "Stop" : "Start"} subtask timer: ${subtask.title}`,
+    "aria-label": `하위 할 일 타이머 ${running ? "정지" : "시작"}: ${subtask.title}`,
     disabled: subtask.completed && !running,
     onClick: (event: React.MouseEvent) => {
       if (isSingleClick(event)) void toggle(subtask.taskId, subtask.id);
@@ -244,14 +244,14 @@ export function SubtaskTiming({
       ) : (
         <TimeField
           value={subtask.actualMins}
-          label="Actual"
+          label="실제"
           subtaskTitle={subtask.title}
           onChange={(mins) => save({ actualMins: mins })}
         />
       )}
       <TimeField
         value={subtask.estimatedMins}
-        label="Planned"
+        label="예상 시간"
         subtaskTitle={subtask.title}
         onChange={(mins) => save({ estimatedMins: mins })}
       />
@@ -268,7 +268,7 @@ export function SubtaskTiming({
         )}
       >
         <TimerIcon className="size-3.5" />
-        {running ? "Stop" : "Start"}
+        {running ? "정지" : "시작"}
       </button>
     </div>
   );

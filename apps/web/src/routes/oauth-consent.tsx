@@ -33,31 +33,31 @@ interface ConsentDetails {
 const PERMISSION_GROUPS = [
   {
     icon: CheckSquare,
-    label: "Tasks and subtasks",
+    label: "할 일과 하위 할 일",
     read: "tasks:read",
     write: "tasks:write",
   },
   {
     icon: CalendarClock,
-    label: "Calendar time blocks",
+    label: "캘린더 타임블록",
     read: "time-blocks:read",
     write: "time-blocks:write",
   },
   {
     icon: Lightbulb,
-    label: "Ideas boards, columns, cards, and checklists",
+    label: "아이디어 보드, 열, 카드, 체크리스트",
     read: "ideas:read",
     write: "ideas:write",
   },
   {
     icon: CalendarDays,
-    label: "Meetings from your connected calendars",
+    label: "연결된 캘린더의 일정",
     read: "calendar:read",
     write: null,
   },
   {
     icon: UserRound,
-    label: "Profile (name, email, timezone)",
+    label: "프로필 (이름, 이메일, 시간대)",
     read: "user:read",
     write: "user:write",
   },
@@ -66,9 +66,9 @@ const PERMISSION_GROUPS = [
 function describeAccess(scopes: string[], read: string, write: string | null): string | null {
   const canRead = scopes.includes(read);
   const canWrite = write !== null && scopes.includes(write);
-  if (canRead && canWrite) return "View and edit";
-  if (canWrite) return "Edit";
-  if (canRead) return "View";
+  if (canRead && canWrite) return "조회 및 수정";
+  if (canWrite) return "수정";
+  if (canRead) return "조회";
   return null;
 }
 
@@ -83,7 +83,7 @@ function ConsentError({ title, message }: { title: string; message: string }) {
           href="/docs/mcp/overview"
           className="text-sm text-foreground underline underline-offset-4"
         >
-          How to connect an AI assistant
+          AI 어시스턴트 연결 방법
         </a>
       </div>
     </AuthLayout>
@@ -92,8 +92,8 @@ function ConsentError({ title, message }: { title: string; message: string }) {
 
 export default function OAuthConsentPage() {
   useSEO({
-    title: "Authorize access",
-    description: "Allow an AI assistant to connect to your Open Sunsama account.",
+    title: "접근 승인",
+    description: "AI 어시스턴트가 HyCalendar 계정에 연결하도록 허용합니다.",
     noindex: true,
   });
   const navigate = useNavigate();
@@ -113,11 +113,11 @@ export default function OAuthConsentPage() {
     fetch(`${API_URL}/oauth/consent?request=${encodeURIComponent(request)}`)
       .then(async (res) => {
         const body = await res.json();
-        if (!res.ok) throw new Error(body.error_description ?? "This authorization link is invalid.");
+        if (!res.ok) throw new Error(body.error_description ?? "승인 링크가 올바르지 않아요.");
         setDetails(body as ConsentDetails);
       })
       .catch((error: unknown) => {
-        setLoadError(error instanceof Error ? error.message : "This authorization link is invalid.");
+        setLoadError(error instanceof Error ? error.message : "승인 링크가 올바르지 않아요.");
       });
   }, [request]);
 
@@ -137,7 +137,7 @@ export default function OAuthConsentPage() {
       }
       const body = await res.json();
       if (!res.ok || !body.redirectTo) {
-        throw new Error(body.error_description ?? "Something went wrong. Please try connecting again.");
+        throw new Error(body.error_description ?? "문제가 생겼어요. 다시 연결해 주세요.");
       }
       if (decision === "allow") {
         trackGoal("connect_ai", { client: details?.client.name ?? "unknown" });
@@ -147,23 +147,23 @@ export default function OAuthConsentPage() {
       window.location.assign(body.redirectTo as string);
     } catch (error) {
       setSubmitting(null);
-      setLoadError(error instanceof Error ? error.message : "Something went wrong.");
+      setLoadError(error instanceof Error ? error.message : "문제가 생겼어요.");
     }
   };
 
   if (upstreamError) {
-    return <ConsentError title="Can't connect this app" message={upstreamError} />;
+    return <ConsentError title="이 앱을 연결할 수 없어요" message={upstreamError} />;
   }
   if (!request) {
     return (
       <ConsentError
-        title="Nothing to authorize"
-        message="Start connecting from Claude, ChatGPT, or your AI assistant, and it will bring you here."
+        title="승인할 내용이 없어요"
+        message="Claude, ChatGPT 등 AI 어시스턴트에서 연결을 시작하면 이 화면으로 이동해요."
       />
     );
   }
   if (loadError) {
-    return <ConsentError title="Can't connect this app" message={loadError} />;
+    return <ConsentError title="이 앱을 연결할 수 없어요" message={loadError} />;
   }
   if (!details || isAuthLoading) {
     return (
@@ -189,26 +189,26 @@ export default function OAuthConsentPage() {
           />
           <ArrowLeftRight className="h-4 w-4 text-muted-foreground" />
           <img
-            src="/open-sunsama-logo.png"
+            src="/hycalendar-icon.svg"
             alt=""
             className="h-11 w-11 rounded-xl border object-cover"
           />
         </div>
 
         <h1 className="text-center text-lg font-semibold tracking-tight">
-          {client.name} wants to access your Open Sunsama account
+          {client.name}이(가) HyCalendar 계정에 접근하려고 해요
         </h1>
         {client.verifiedDomain && (
           <p className="mt-1.5 flex items-center justify-center gap-1 text-xs text-muted-foreground">
             <BadgeCheck className="h-3.5 w-3.5 text-primary" />
-            Verified app from {client.verifiedDomain}
+            {client.verifiedDomain}에서 확인된 앱
           </p>
         )}
       </div>
 
       <div className="border-t px-6 py-4">
         <p className="mb-3 text-xs font-medium text-muted-foreground">
-          {isAuthenticated ? "It will be able to:" : "It is asking to:"}
+          {isAuthenticated ? "다음 권한을 갖게 돼요:" : "다음 권한을 요청하고 있어요:"}
         </p>
         <ul className="space-y-2.5">
           {PERMISSION_GROUPS.map(({ icon: Icon, label, read, write }) => {
@@ -230,7 +230,7 @@ export default function OAuthConsentPage() {
           <>
             <div className="mb-4 flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="truncate">
-                Signed in as <span className="font-medium text-foreground">{user?.email}</span>
+                <span className="font-medium text-foreground">{user?.email}</span>(으)로 로그인됨
               </span>
               <button
                 type="button"
@@ -240,7 +240,7 @@ export default function OAuthConsentPage() {
                   void navigate({ href: withRedirect("/login", currentPath) });
                 }}
               >
-                Switch account
+                계정 전환
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -251,7 +251,7 @@ export default function OAuthConsentPage() {
                 onClick={() => decide("deny")}
               >
                 {submitting === "deny" && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                Cancel
+                취소
               </Button>
               <Button
                 className="h-9 text-[13px]"
@@ -259,7 +259,7 @@ export default function OAuthConsentPage() {
                 onClick={() => decide("allow")}
               >
                 {submitting === "allow" && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                Allow access
+                접근 허용
               </Button>
             </div>
           </>
@@ -269,20 +269,19 @@ export default function OAuthConsentPage() {
               className="h-9 text-[13px]"
               onClick={() => void navigate({ href: withRedirect("/login", currentPath) })}
             >
-              Sign in to continue
+              로그인하고 계속
             </Button>
             <Button
               variant="outline"
               className="h-9 text-[13px]"
               onClick={() => void navigate({ href: withRedirect("/register", currentPath) })}
             >
-              Create an account
+              계정 만들기
             </Button>
           </div>
         )}
         <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
-          You'll be sent back to <span className="font-medium">{details.redirectHost}</span>. You can
-          disconnect it anytime in Settings → MCP.
+          승인하면 <span className="font-medium">{details.redirectHost}</span>(으)로 돌아가요. 설정 → MCP에서 언제든 연결을 끊을 수 있어요.
         </p>
       </div>
     </AuthLayout>

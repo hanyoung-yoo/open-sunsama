@@ -103,8 +103,8 @@ export function EventForm({
     if (!calendarId) {
       toast({
         variant: "destructive",
-        title: "Pick a calendar",
-        description: "Choose which calendar to add this event to.",
+        title: "캘린더를 선택하세요",
+        description: "일정을 추가할 캘린더를 선택하세요.",
       });
       return;
     }
@@ -117,7 +117,7 @@ export function EventForm({
     ) {
       toast({
         variant: "destructive",
-        title: "End time must be after start time",
+        title: "종료 시간이 시작 시간보다 늦어야 해요",
       });
       return;
     }
@@ -125,7 +125,7 @@ export function EventForm({
       toast({
         variant: "destructive",
         title:
-          "Choose a connected calendar for an event spanning multiple days",
+          "여러 날에 걸친 일정은 연결된 캘린더를 선택하세요",
       });
       return;
     }
@@ -172,7 +172,7 @@ export function EventForm({
               : Intl.DateTimeFormat().resolvedOptions().timeZone,
           },
         });
-      if (calendarId !== "local") toast({ title: "Event created" });
+      if (calendarId !== "local") toast({ title: "일정을 만들었어요" });
       onClose();
     } catch {
       // Mutation hook handled the toast.
@@ -183,30 +183,30 @@ export function EventForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="ev-title" className="sr-only">
-          Event title
+          일정 제목
         </Label>
         <Input
           id="ev-title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder="Event title"
+          placeholder="일정 제목"
           autoFocus
         />
       </div>
 
       <p className="text-xs text-muted-foreground">
         {Number.isFinite(+new Date(start)) && Number.isFinite(+new Date(end))
-          ? `${format(new Date(start), `EEE, MMM d · ${timePattern()}`)} – ${format(new Date(end), isSameDay(new Date(start), new Date(end)) ? timePattern() : `MMM d · ${timePattern()}`)}`
-          : "Choose a start and end time"}
+          ? `${format(new Date(start), `M월 d일 (EEE) · ${timePattern()}`)} – ${format(new Date(end), isSameDay(new Date(start), new Date(end)) ? timePattern() : `M월 d일 · ${timePattern()}`)}`
+          : "시작과 종료 시간을 선택하세요"}
       </p>
       <div className="space-y-2">
-        <Label htmlFor="ev-cal">Calendar</Label>
+        <Label htmlFor="ev-cal">캘린더</Label>
         <Select value={calendarId} onValueChange={setCalendarId}>
           <SelectTrigger id="ev-cal">
-            <SelectValue placeholder="Select calendar" />
+            <SelectValue placeholder="캘린더 선택" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="local">Open Sunsama</SelectItem>
+            <SelectItem value="local">HyCalendar</SelectItem>
             {writableCalendars.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 <span className="inline-flex items-center gap-2">
@@ -226,7 +226,7 @@ export function EventForm({
       {expanded && (
         <div className="space-y-3 border-t pt-3">
           <div className="space-y-1">
-            <Label htmlFor="ev-start">Start</Label>
+            <Label htmlFor="ev-start">시작</Label>
             <Input
               id="ev-start"
               type="datetime-local"
@@ -236,7 +236,7 @@ export function EventForm({
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="ev-end">End</Label>
+            <Label htmlFor="ev-end">종료</Label>
             <Input
               id="ev-end"
               type="datetime-local"
@@ -259,12 +259,12 @@ export function EventForm({
                 />
               </div>
 
-              <Label htmlFor="ev-location">Location</Label>
+              <Label htmlFor="ev-location">위치</Label>
               <Input
                 id="ev-location"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="Add location"
+                placeholder="위치 추가"
               />
             </>
           )}
@@ -278,14 +278,14 @@ export function EventForm({
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? "Fewer options" : "More options"}
+          {expanded ? "옵션 줄이기" : "옵션 더 보기"}
         </Button>
         <Button
           type="submit"
           disabled={!title.trim() || !calendarId || pending}
         >
           {pending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {pending ? "Saving..." : "Save"}
+          {pending ? "저장 중..." : "저장"}
         </Button>
       </DialogFooter>
     </form>

@@ -97,7 +97,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
           next.set(file.name, {
             progress: 0,
             status: "error",
-            error: err instanceof Error ? err.message : "Upload failed",
+            error: err instanceof Error ? err.message : "업로드하지 못했어요",
           });
           return next;
         });
@@ -178,13 +178,13 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
       errorMessage.includes("Network") ||
       errorMessage.includes("500") ||
       errorMessage.includes("503") ||
-      errorMessage.includes("Not authenticated");
+      errorMessage.includes("로그인이 필요해요");
     
     if (isNetworkOrServerError) {
       return (
         <div className="flex items-center gap-2 text-destructive py-4">
           <AlertCircle className="h-4 w-4" />
-          <span className="text-sm">Failed to load attachments</span>
+          <span className="text-sm">첨부 파일을 불러오지 못했어요</span>
         </div>
       );
     }
@@ -223,7 +223,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
         ) : (
           <Upload className="h-3.5 w-3.5" />
         )}
-        <span>{isUploading ? "Uploading..." : "Attach file"}</span>
+        <span>{isUploading ? "업로드 중..." : "파일 첨부"}</span>
       </button>
 
       {/* Upload Progress / Errors */}
@@ -597,7 +597,7 @@ function DeleteConfirmation({
               className="h-7 px-2 text-xs"
               onClick={onConfirm}
             >
-              Delete
+              삭제
             </Button>
             <Button
               variant="ghost"
@@ -605,7 +605,7 @@ function DeleteConfirmation({
               className="h-7 px-2 text-xs"
               onClick={onCancel}
             >
-              Cancel
+              취소
             </Button>
           </>
         )}
@@ -619,7 +619,7 @@ function DeleteConfirmation({
         <Loader2 className="h-5 w-5 animate-spin text-white" />
       ) : (
         <>
-          <p className="text-xs text-white text-center">Delete?</p>
+          <p className="text-xs text-white text-center">삭제할까요?</p>
           <div className="flex gap-1">
             <Button
               variant="destructive"
@@ -630,7 +630,7 @@ function DeleteConfirmation({
                 onConfirm();
               }}
             >
-              Yes
+              예
             </Button>
             <Button
               variant="secondary"
@@ -641,7 +641,7 @@ function DeleteConfirmation({
                 onCancel();
               }}
             >
-              No
+              아니요
             </Button>
           </div>
         </>

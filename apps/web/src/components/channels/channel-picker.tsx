@@ -51,8 +51,8 @@ export function ChannelPicker({ value, onChange, onClose }: ChannelPickerProps) 
           if (matches[0]) pick(matches[0].id);
           else if (canCreate) void create();
         }}
-        placeholder="Search or create channel…"
-        aria-label="Search channels"
+        placeholder="채널 검색 또는 만들기…"
+        aria-label="채널 검색"
         className="mb-1 h-8 w-full rounded bg-muted/40 px-2 text-sm outline-hidden placeholder:text-muted-foreground/60"
       />
       <ul className="max-h-60 overflow-y-auto">
@@ -80,7 +80,7 @@ export function ChannelPicker({ value, onChange, onClose }: ChannelPickerProps) 
               onClick={() => pick(null)}
               className="w-full rounded px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent"
             >
-              No channel
+              채널 없음
             </button>
           </li>
         )}

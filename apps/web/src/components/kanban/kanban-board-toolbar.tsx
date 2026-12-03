@@ -47,11 +47,11 @@ export function parseSortOption(sort: SortOption): { field: TaskSortBy; directio
 }
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "position", label: "Manual" },
-  { value: "priority-desc", label: "Priority (P0 → P3)" },
-  { value: "priority-asc", label: "Priority (P3 → P0)" },
-  { value: "createdAt-desc", label: "Date (Newest first)" },
-  { value: "createdAt-asc", label: "Date (Oldest first)" },
+  { value: "position", label: "직접 정렬" },
+  { value: "priority-desc", label: "우선순위 (P0 → P3)" },
+  { value: "priority-asc", label: "우선순위 (P3 → P0)" },
+  { value: "createdAt-desc", label: "날짜 (최신순)" },
+  { value: "createdAt-asc", label: "날짜 (오래된순)" },
 ];
 
 // localStorage key for persisting sort preference
@@ -117,23 +117,23 @@ export function KanbanBoardToolbar({
     setGoToOpen(false);
   };
   const goToRows = [
-    { label: "Go to today", shortcut: SHORTCUTS.focusToday, action: onNavigateToday },
-    { label: "Go to next day", shortcut: SHORTCUTS.nextDay, action: onNavigateNext },
-    { label: "Go to previous day", shortcut: SHORTCUTS.previousDay, action: onNavigatePrevious },
+    { label: "오늘로 이동", shortcut: SHORTCUTS.focusToday, action: onNavigateToday },
+    { label: "다음 날로 이동", shortcut: SHORTCUTS.nextDay, action: onNavigateNext },
+    { label: "전날로 이동", shortcut: SHORTCUTS.previousDay, action: onNavigatePrevious },
   ];
-  const currentSortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? "Manual";
+  const currentSortLabel = SORT_OPTIONS.find((o) => o.value === sortBy)?.label ?? "직접 정렬";
 
   return (
     <div className="flex h-12 flex-shrink-0 items-center justify-between px-3 sm:px-4">
       <div className="flex items-center gap-2 sm:gap-3">
         {/* Navigation Arrows */}
         <div className="flex items-center gap-0.5 sm:gap-1">
-          <WithShortcut label="Previous day" shortcut="previousDay" side="bottom">
+          <WithShortcut label="전날" shortcut="previousDay" side="bottom">
             <Button
               variant="ghost"
               size="icon"
               onClick={onNavigatePrevious}
-              aria-label="Previous day"
+              aria-label="전날"
               className="h-7 w-7"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -142,13 +142,13 @@ export function KanbanBoardToolbar({
           {/* Sunsama's date menu: jump to today, step a day, or pick any date. */}
           <Popover open={goToOpen} onOpenChange={setGoToOpen}>
             <PopoverTrigger asChild>
-              <WithShortcut label="Go to date" side="bottom">
+              <WithShortcut label="날짜로 이동" side="bottom">
                 <Button variant="ghost" className="h-7 gap-1.5 px-2 text-[13px]">
                   <CalendarDays className="h-4 w-4 text-muted-foreground" />
                   {/* One day at a time shows which day it is. */}
                   {mode === "day" && firstVisibleDate && !isToday(firstVisibleDate)
-                    ? format(firstVisibleDate, "EEE, MMM d")
-                    : "Today"}
+                    ? format(firstVisibleDate, "M월 d일 (EEE)")
+                    : "오늘"}
                 </Button>
               </WithShortcut>
             </PopoverTrigger>
@@ -176,12 +176,12 @@ export function KanbanBoardToolbar({
               </div>
             </PopoverContent>
           </Popover>
-          <WithShortcut label="Next day" shortcut="nextDay" side="bottom">
+          <WithShortcut label="다음 날" shortcut="nextDay" side="bottom">
             <Button
               variant="ghost"
               size="icon"
               onClick={onNavigateNext}
-              aria-label="Next day"
+              aria-label="다음 날"
               className="h-7 w-7"
             >
               <ChevronRight className="h-4 w-4" />
@@ -196,13 +196,13 @@ export function KanbanBoardToolbar({
         {/* Today (one day) or Board (several days), as in Sunsama */}
         <div
           role="radiogroup"
-          aria-label="View"
+          aria-label="보기"
           className="flex h-7 items-center rounded-md bg-muted/50 p-0.5"
         >
           {(
             [
-              { value: "day", label: "Today", icon: Square, shortcut: "todayView" },
-              { value: "board", label: "Board", icon: Columns3, shortcut: "boardView" },
+              { value: "day", label: "오늘", icon: Square, shortcut: "todayView" },
+              { value: "board", label: "보드", icon: Columns3, shortcut: "boardView" },
             ] as const
           ).map(({ value, label, icon: Icon, shortcut }) => (
             <WithShortcut key={value} label={label} shortcut={shortcut} side="bottom">
@@ -230,7 +230,7 @@ export function KanbanBoardToolbar({
         <ViewSearch
           value={searchQuery}
           onChange={onSearchQueryChange}
-          placeholder="Search tasks…"
+          placeholder="할 일 검색…"
         />
 
         <ChannelFilterMenu />
@@ -242,8 +242,8 @@ export function KanbanBoardToolbar({
               variant="ghost"
               size="sm"
               className="relative h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
-              aria-label={`Sort: ${currentSortLabel}`}
-              title={`Sort: ${currentSortLabel}`}
+              aria-label={`정렬: ${currentSortLabel}`}
+              title={`정렬: ${currentSortLabel}`}
             >
               <ArrowUpDown className="h-4 w-4" />
               {/* Name the order only when it isn't the default */}

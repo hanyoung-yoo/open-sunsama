@@ -68,7 +68,7 @@ export function AddTaskInline({
             "opacity-0 transition-opacity group-hover/add:opacity-100"
         )}
       >
-        Add task
+        할 일 추가
       </span>
       <ShortcutHint shortcutKey="addTask" showOnHover />
     </button>

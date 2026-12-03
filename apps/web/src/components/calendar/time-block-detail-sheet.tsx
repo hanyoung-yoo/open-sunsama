@@ -175,13 +175,13 @@ export function TimeBlockDetailSheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className="flex w-full flex-col sm:max-w-sm p-4">
         <SheetHeader className="space-y-0 pb-3">
-          <SheetTitle className="sr-only">Time Block Details</SheetTitle>
+          <SheetTitle className="sr-only">타임블록 상세</SheetTitle>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <div
               className="h-3 w-3 rounded-full"
               style={{ backgroundColor: color || "#3B82F6" }}
             />
-            <span>{format(blockStartTime, "EEE, MMM d")}</span>
+            <span>{format(blockStartTime, "M월 d일 (EEE)")}</span>
             {linkedTask && <PriorityBadge priority={linkedTask.priority} />}
           </div>
         </SheetHeader>
@@ -210,7 +210,7 @@ export function TimeBlockDetailSheet({
           {/* Subtasks - only show if task has subtasks */}
           {subtasks.length > 0 && (
             <div className="space-y-1.5">
-              <span className="text-xs text-muted-foreground">Subtasks</span>
+              <span className="text-xs text-muted-foreground">하위 할 일</span>
               <div className="space-y-0.5">
                 {subtasks.map((subtask) => (
                   <SubtaskItem
@@ -235,12 +235,12 @@ export function TimeBlockDetailSheet({
 
           {/* Notes */}
           <div className="space-y-1.5">
-            <span className="text-xs text-muted-foreground">Notes</span>
+            <span className="text-xs text-muted-foreground">메모</span>
             <NotesField
               notes={notes}
               onChange={setNotes}
               onBlur={handleNotesBlur}
-              placeholder="Add notes..."
+              placeholder="메모 추가..."
               minHeight="60px"
             />
           </div>
@@ -250,7 +250,7 @@ export function TimeBlockDetailSheet({
         <div className="flex items-center justify-end pt-3 border-t">
           {showDeleteConfirm ? (
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Delete?</span>
+              <span className="text-xs text-muted-foreground">삭제할까요?</span>
               <Button
                 variant="destructive"
                 size="sm"
@@ -258,7 +258,7 @@ export function TimeBlockDetailSheet({
                 onClick={handleDelete}
                 disabled={deleteTimeBlock.isPending}
               >
-                Yes
+                예
               </Button>
               <Button
                 variant="outline"
@@ -266,7 +266,7 @@ export function TimeBlockDetailSheet({
                 className="h-7 text-xs"
                 onClick={() => setShowDeleteConfirm(false)}
               >
-                No
+                아니요
               </Button>
             </div>
           ) : (
@@ -275,7 +275,7 @@ export function TimeBlockDetailSheet({
               className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete
+              삭제
             </button>
           )}
         </div>

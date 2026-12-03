@@ -29,20 +29,20 @@ import type {
 
 /** Rollover destination options */
 const ROLLOVER_DESTINATION_OPTIONS = [
-  { value: "next_day", label: "Next day" },
-  { value: "backlog", label: "Backlog" },
+  { value: "next_day", label: "다음 날" },
+  { value: "backlog", label: "백로그" },
 ] as const;
 
 /** Rollover position options */
 const ROLLOVER_POSITION_OPTIONS = [
-  { value: "top", label: "Top" },
-  { value: "bottom", label: "Bottom" },
+  { value: "top", label: "맨 위" },
+  { value: "bottom", label: "맨 아래" },
 ] as const;
 
 const HOME_TAB_OPTIONS: { value: HomeTabPreference; label: string }[] = [
-  { value: "board", label: "Board" },
-  { value: "tasks", label: "Tasks" },
-  { value: "calendar", label: "Calendar" },
+  { value: "board", label: "보드" },
+  { value: "tasks", label: "할 일" },
+  { value: "calendar", label: "캘린더" },
 ];
 
 /**
@@ -58,7 +58,7 @@ export function TaskSettings() {
     try {
       await updatePreferences.mutateAsync({ rolloverDestination: value as RolloverDestination });
       const label = ROLLOVER_DESTINATION_OPTIONS.find((o) => o.value === value)?.label ?? value;
-      toast({ title: "Rollover destination updated", description: `Tasks will now rollover to: ${label}` });
+      toast({ title: "이월 위치를 저장했어요", description: `이제 할 일이 이월되는 곳: ${label}` });
     } catch {
       // Error toast is handled by the mutation's onError callback
     }
@@ -68,7 +68,7 @@ export function TaskSettings() {
     try {
       await updatePreferences.mutateAsync({ rolloverPosition: value as RolloverPosition });
       const label = ROLLOVER_POSITION_OPTIONS.find((o) => o.value === value)?.label ?? value;
-      toast({ title: "Rollover position updated", description: `Rolled-over tasks will appear at the ${label.toLowerCase()} of the list` });
+      toast({ title: "이월 순서를 저장했어요", description: `이월된 할 일이 목록의 ${label} 쪽에 놓여요` });
     } catch {
       // Error toast is handled by the mutation's onError callback
     }
@@ -89,8 +89,8 @@ export function TaskSettings() {
           (option) => option.value === nextHomeTab
         );
         toast({
-          title: "Home tab updated",
-          description: `Opening /app now goes to ${
+          title: "홈 탭을 저장했어요",
+          description: `/app을 열면 이제 다음으로 이동해요: ${
             selectedOption?.label ?? nextHomeTab
           }.`,
         });
@@ -104,14 +104,14 @@ export function TaskSettings() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Tasks</CardTitle>
-          <CardDescription>Configure task behavior</CardDescription>
+          <CardTitle>할 일</CardTitle>
+          <CardDescription>할 일 동작을 설정하세요</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="text-center py-4">
-            <p className="text-destructive text-[13px]">Failed to load task settings</p>
+            <p className="text-destructive text-[13px]">할 일 설정을 불러오지 못했어요</p>
             <p className="text-xs text-muted-foreground mt-1">
-              {error instanceof Error ? error.message : "Unknown error"}
+              {error instanceof Error ? error.message : "알 수 없는 오류"}
             </p>
           </div>
         </CardContent>
@@ -123,17 +123,17 @@ export function TaskSettings() {
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Home Tab</CardTitle>
+          <CardTitle>홈 탭</CardTitle>
           <CardDescription>
-            Choose which tab opens by default when you visit /app
+            /app에 들어갈 때 기본으로 열 탭을 고르세요
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-medium">Default home view</p>
+              <p className="text-[13px] font-medium">기본 홈 화면</p>
               <p className="text-xs text-muted-foreground">
-                This preference is synced across your devices.
+                이 설정은 모든 기기에서 동기화돼요.
               </p>
             </div>
             <Select
@@ -158,18 +158,18 @@ export function TaskSettings() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Task Rollover</CardTitle>
+          <CardTitle>할 일 이월</CardTitle>
           <CardDescription>
-            Configure how incomplete tasks are handled at the end of each day
+            매일 끝에 완료하지 못한 할 일을 어떻게 처리할지 설정하세요
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium">Rollover destination</p>
+                <p className="text-[13px] font-medium">이월 위치</p>
                 <p className="text-xs text-muted-foreground">
-                  Where should incomplete tasks go?
+                  완료하지 못한 할 일을 어디로 보낼까요?
                 </p>
               </div>
               {isLoading ? (
@@ -196,9 +196,9 @@ export function TaskSettings() {
             <Separator />
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium">Rollover position</p>
+                <p className="text-[13px] font-medium">이월 순서</p>
                 <p className="text-xs text-muted-foreground">
-                  Where in the list should rolled-over tasks appear?
+                  이월된 할 일을 목록 어디에 놓을까요?
                 </p>
               </div>
               {isLoading ? (

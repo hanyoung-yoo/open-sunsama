@@ -27,8 +27,8 @@ export function useHousekeeping() {
         if (r.woken > 0 || r.archived > 0) {
           qc.invalidateQueries({ queryKey: taskKeys.all });
           const parts = [];
-          if (r.woken > 0) parts.push(`${r.woken} snoozed back on today`);
-          if (r.archived > 0) parts.push(`${r.archived} archived as stale`);
+          if (r.woken > 0) parts.push(`미뤘던 ${r.woken}개가 오늘로 돌아왔어요`);
+          if (r.archived > 0) parts.push(`오래된 ${r.archived}개를 보관했어요`);
           toast({ title: parts.join(" · ") });
         }
       })

@@ -25,10 +25,10 @@ export function eventSurface(
 }
 
 const RESPONSE_LABELS: Record<NonNullable<CalendarEvent["responseStatus"]>, string> = {
-  accepted: "Going",
-  tentative: "Maybe",
-  needsAction: "Not replied",
-  declined: "Declined",
+  accepted: "참석",
+  tentative: "미정",
+  needsAction: "미응답",
+  declined: "거절",
 };
 
 /** Your answer, for tooltips. Null for events with no invitation. */

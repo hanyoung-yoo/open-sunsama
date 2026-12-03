@@ -49,7 +49,7 @@ export function validateFile(file: File): { valid: boolean; error?: string } {
   if (!isFileSupported(file)) {
     return {
       valid: false,
-      error: `File type "${file.type || "unknown"}" is not supported`,
+      error: `지원하지 않는 파일 형식이에요: "${file.type || "알 수 없음"}"`,
     };
   }
 
@@ -61,7 +61,7 @@ export function validateFile(file: File): { valid: boolean; error?: string } {
     const maxSizeMB = maxSize / (1024 * 1024);
     return {
       valid: false,
-      error: `File size exceeds ${maxSizeMB}MB limit`,
+      error: `파일 크기가 ${maxSizeMB}MB 제한을 넘어요`,
     };
   }
 
@@ -103,7 +103,7 @@ export function useUploadAttachment() {
       // Get auth token
       const token = localStorage.getItem("open_sunsama_token");
       if (!token) {
-        throw new Error("Authentication required");
+        throw new Error("로그인이 필요해요");
       }
 
       // Get API base URL
@@ -130,7 +130,7 @@ export function useUploadAttachment() {
       const result = await response.json();
 
       if (!result.success || !result.data) {
-        throw new Error("Invalid response from server");
+        throw new Error("서버 응답이 올바르지 않아요");
       }
 
       return result.data as UploadResult;
@@ -138,8 +138,8 @@ export function useUploadAttachment() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "업로드에 실패했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -162,7 +162,7 @@ export function useUploadMultipleAttachments() {
           results.push(result);
         } catch (error) {
           errors.push(
-            `${file.name}: ${error instanceof Error ? error.message : "Upload failed"}`
+            `${file.name}: ${error instanceof Error ? error.message : "업로드에 실패했어요"}`
           );
         }
       }
@@ -170,7 +170,7 @@ export function useUploadMultipleAttachments() {
       if (errors.length > 0) {
         toast({
           variant: "destructive",
-          title: `${errors.length} file(s) failed to upload`,
+          title: `파일 ${errors.length}개를 올리지 못했어요`,
           description: errors.slice(0, 3).join("\n"),
         });
       }

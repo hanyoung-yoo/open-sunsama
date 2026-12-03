@@ -1,3 +1,4 @@
+import { resyncTaskBlocks } from "@/lib/calendar-mirror";
 import {
   useQuery,
   useMutation,
@@ -327,8 +328,8 @@ export function useCreateTask() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to create task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 만들지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (newTask, input, context) => {
@@ -363,7 +364,7 @@ export function useCreateTask() {
       try {
         const holder = { id: newTask.id };
         record({
-          label: "Create task",
+          label: "할 일 만들기",
           undo: async () => {
             await getApi().tasks.delete(holder.id);
             invalidateTaskCaches(queryClient);
@@ -380,7 +381,7 @@ export function useCreateTask() {
 
       toast({
         title: "Task created",
-        description: `"${newTask.title}" has been created.`,
+        description: `"${newTask.title}"을(를) 만들었어요.`,
       });
     },
     onSettled: async () => {
@@ -410,7 +411,10 @@ export function useUpdateTask() {
       data: UpdateTaskInput;
     }): Promise<Task> => {
       const api = getApi();
-      return await api.tasks.update(id, data);
+      const updated = await api.tasks.update(id, data);
+      // A new channel can mean a different calendar for the task's timeboxes.
+      if (data.channelId !== undefined) void resyncTaskBlocks(id);
+      return updated;
     },
     onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: taskKeys.lists() });
@@ -483,8 +487,8 @@ export function useUpdateTask() {
       });
       toast({
         variant: "destructive",
-        title: "Failed to update task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (updatedTask, variables, context) => {
@@ -529,10 +533,10 @@ export function useUpdateTask() {
           const id = variables.id;
           const label =
             changedKeys.length === 1 && changedKeys[0] === "scheduledDate"
-              ? "Move task"
+              ? "할 일 이동"
               : changedKeys.length === 1 && changedKeys[0] === "priority"
-                ? "Change priority"
-                : "Edit task";
+                ? "우선순위 변경"
+                : "할 일 수정";
           record({
             label,
             undo: async () => {
@@ -621,8 +625,8 @@ export function useDeleteTask() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to delete task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (_deletedId, id, context) => {
@@ -643,7 +647,7 @@ export function useDeleteTask() {
         if (task) {
           const holder = { id: task.id };
           record({
-            label: "Delete task",
+            label: "할 일 삭제",
             undo: async () => {
               const recreated = await getApi().tasks.create({
                 title: task.title,
@@ -667,7 +671,7 @@ export function useDeleteTask() {
 
       toast({
         title: "Task deleted",
-        description: "The task has been deleted.",
+        description: "할 일을 삭제했어요.",
       });
     },
   });
@@ -757,16 +761,16 @@ export function useBatchDeleteTasks() {
       });
       toast({
         variant: "destructive",
-        title: "Failed to delete tasks",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (ids) => {
       // Calendar time blocks may reference deleted tasks.
       queryClient.invalidateQueries({ queryKey: timeBlockKeys.lists() });
       toast({
-        title: `Deleted ${ids.length} task${ids.length === 1 ? "" : "s"}`,
-        description: "They've been permanently removed.",
+        title: `할 일 ${ids.length}개를 삭제했어요`,
+        description: "영구적으로 삭제됐어요.",
       });
     },
   });
@@ -910,8 +914,8 @@ export function useCompleteTask() {
       });
       toast({
         variant: "destructive",
-        title: "Failed to update task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (updatedTask, variables, context) => {
@@ -924,7 +928,7 @@ export function useCompleteTask() {
         const { id, completed } = variables;
         const movedFromDate = context?.movedFromDate ?? null;
         record({
-          label: completed ? "Complete task" : "Uncomplete task",
+          label: completed ? "할 일 완료" : "할 일 완료 취소",
           undo: async () => {
             const api = getApi();
             let task: Task;
@@ -1040,8 +1044,8 @@ export function useMoveTask() {
       });
       toast({
         variant: "destructive",
-        title: "Failed to move task",
-        description: _error instanceof Error ? _error.message : "Unknown error",
+        title: "할 일을 옮기지 못했어요",
+        description: _error instanceof Error ? _error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (movedTask, variables, context) => {
@@ -1065,7 +1069,7 @@ export function useMoveTask() {
         const prevDate = context?.previousScheduledDate ?? null;
         if (prevDate !== targetDate) {
           record({
-            label: "Move task",
+            label: "할 일 이동",
             undo: async () => {
               await getApi().tasks.update(id, { scheduledDate: prevDate });
               invalidateTaskCaches(queryClient);
@@ -1286,8 +1290,8 @@ export function useReorderTasks() {
       });
       toast({
         variant: "destructive",
-        title: "Failed to reorder tasks",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일 순서를 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (serverTasks, variables, context) => {
@@ -1331,7 +1335,7 @@ export function useReorderTasks() {
         );
         if (buckets.length > 0) {
           record({
-            label: buckets.length > 1 ? "Move task" : "Reorder tasks",
+            label: buckets.length > 1 ? "할 일 이동" : "할 일 순서 변경",
             undo: async () => {
               for (const [bucket, order] of buckets) {
                 await getApi().tasks.reorder({ date: bucket, taskIds: order });

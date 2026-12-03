@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Outlet, useNavigate } from "@tanstack/react-router";
+import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import type { Task } from "@open-sunsama/types";
 import { useAuth } from "@/hooks/useAuth";
@@ -102,10 +102,38 @@ export default function AppLayout() {
   );
 }
 
+/** Tab title per app screen; unknown screens fall back to the bare app name. */
+const SCREEN_TITLES: Array<[string, string]> = [
+  ["/app/calendar", "캘린더"],
+  ["/app/board", "보드"],
+  ["/app/tasks", "할 일"],
+  ["/app/ideas", "아이디어"],
+  ["/app/plan", "하루 계획"],
+  ["/app/shutdown", "하루 마무리"],
+  ["/app/week", "주간"],
+  ["/app/routines", "루틴"],
+  ["/app/focus", "집중"],
+  ["/app/settings", "설정"],
+  ["/app/more", "더보기"],
+];
+
+/** Keeps document.title on "<screen> · HyCalendar" so tabs never show the host name. */
+function useAppDocumentTitle() {
+  const pathname = useLocation({ select: (l) => l.pathname });
+  React.useEffect(() => {
+    const screen =
+      pathname === "/app" || pathname === "/app/"
+        ? "오늘"
+        : SCREEN_TITLES.find(([prefix]) => pathname === prefix || pathname.startsWith(`${prefix}/`))?.[1];
+    document.title = screen ? `${screen} · HyCalendar` : "HyCalendar";
+  }, [pathname]);
+}
+
 /**
  * Inner component that can use the shortcuts hooks
  */
 function AppLayoutInner() {
+  useAppDocumentTitle();
   // Initialize WebSocket for realtime updates
   useWebSocket();
 

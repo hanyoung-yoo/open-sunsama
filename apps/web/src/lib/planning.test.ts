@@ -82,7 +82,7 @@ describe("buildPlanText", () => {
       channels
     );
     expect(text).toBe(
-      "Plan for Dec 3\n\n#Home\n- Laundry (30m)\n\n#Work\n- Report (1h 30m)\n\nNo channel\n- Misc\n\nTotal: 2h"
+      "Dec 3 계획\n\n#Home\n- Laundry (30분)\n\n#Work\n- Report (1시간 30분)\n\n채널 없음\n- Misc\n\n합계: 2시간"
     );
   });
 });

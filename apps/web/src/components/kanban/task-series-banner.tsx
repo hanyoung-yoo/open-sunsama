@@ -74,7 +74,7 @@ export function TaskSeriesBanner({
     return (
       <div className="flex items-center gap-2 px-3 py-2 bg-muted/50 rounded-md text-sm text-muted-foreground">
         <Repeat className="h-4 w-4 animate-pulse" />
-        <span>Loading...</span>
+        <span>불러오는 중...</span>
       </div>
     );
   }
@@ -145,7 +145,7 @@ export function TaskSeriesBanner({
 
         <div className="flex-1 min-w-0">
           <span className="text-muted-foreground">
-            Repeats {scheduleDesc.toLowerCase()}
+            반복: {scheduleDesc}
           </span>
           {instanceNumber > 0 && (
             <span className="text-muted-foreground/70 ml-1">
@@ -163,7 +163,7 @@ export function TaskSeriesBanner({
               className="h-6 w-6"
               disabled={!prevInstance}
               onClick={handlePrevInstance}
-              title="Previous instance"
+              title="이전 반복"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
@@ -173,7 +173,7 @@ export function TaskSeriesBanner({
               className="h-6 w-6"
               disabled={!nextInstance}
               onClick={handleNextInstance}
-              title="Next instance"
+              title="다음 반복"
             >
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -190,14 +190,14 @@ export function TaskSeriesBanner({
           <DropdownMenuContent align="end" className="w-52">
             <DropdownMenuItem onClick={handleSyncInstances}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              Update all incomplete
+              끝내지 않은 반복 모두 갱신
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
             <DropdownMenuItem onClick={handleStopRepeating}>
               <Square className="mr-2 h-4 w-4" />
-              Stop repeating
+              반복 중지
             </DropdownMenuItem>
 
             <DropdownMenuItem
@@ -205,7 +205,7 @@ export function TaskSeriesBanner({
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="mr-2 h-4 w-4" />
-              Stop and delete incomplete
+              중지하고 끝내지 않은 반복 삭제
             </DropdownMenuItem>
 
             <DropdownMenuSeparator />
@@ -213,7 +213,7 @@ export function TaskSeriesBanner({
             <DropdownMenuItem asChild>
               <Link to="/app/settings" search={{ tab: "routines" }}>
                 <Settings className="mr-2 h-4 w-4" />
-                Manage routines
+                루틴 관리
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -226,13 +226,13 @@ export function TaskSeriesBanner({
           <DialogHeader>
             <DialogTitle>
               {confirmAction === "stop"
-                ? "Stop repeating?"
-                : "Stop and delete?"}
+                ? "반복을 중지할까요?"
+                : "중지하고 삭제할까요?"}
             </DialogTitle>
             <DialogDescription>
               {confirmAction === "stop"
-                ? "This task will stop repeating. Existing instances will be kept."
-                : "This will stop the task from repeating and delete all incomplete instances. Completed instances will be kept."}
+                ? "이 할 일은 더 이상 반복되지 않아요. 이미 만들어진 할 일은 그대로 남아요."
+                : "반복을 중지하고 끝내지 않은 반복 할 일을 모두 삭제해요. 완료한 할 일은 남아요."}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -240,13 +240,13 @@ export function TaskSeriesBanner({
               variant="outline"
               onClick={() => setConfirmDialogOpen(false)}
             >
-              Cancel
+              취소
             </Button>
             <Button
               onClick={handleConfirmAction}
               variant={confirmAction === "delete" ? "destructive" : "default"}
             >
-              {confirmAction === "stop" ? "Stop repeating" : "Stop and delete"}
+              {confirmAction === "stop" ? "반복 중지" : "중지하고 삭제"}
             </Button>
           </DialogFooter>
         </DialogContent>

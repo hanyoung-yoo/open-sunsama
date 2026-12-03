@@ -19,6 +19,7 @@ describe("parseDuration", () => {
     ["1:00", 60],
     ["2h", 120],
     ["2 hr", 120],
+    ["1시간 30분", 90],
     ["2 hours", 120],
     ["1.5h", 90],
     ["1h30", 90],
@@ -69,10 +70,10 @@ describe("isZeroDuration", () => {
 
 describe("describeDuration", () => {
   it.each([
-    [5, "5 min"],
-    [60, "1 hr"],
-    [90, "1 hr 30 min"],
-    [1440, "24 hr"],
+    [5, "5분"],
+    [60, "1시간"],
+    [90, "1시간 30분"],
+    [1440, "24시간"],
   ])("describes %i as %s", (mins, text) => {
     expect(describeDuration(mins)).toBe(text);
   });

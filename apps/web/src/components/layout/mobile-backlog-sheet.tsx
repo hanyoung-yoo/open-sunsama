@@ -88,7 +88,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
       style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <InboxIcon className="h-4 w-4" />
-      <span>Backlog</span>
+      <span>백로그</span>
       {/* Badge - subtle inline style */}
       {backlogTasks.length > 0 && (
         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground">
@@ -107,9 +107,9 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
         <SheetHeader className="border-b p-4 shrink-0">
           <div className="flex items-center justify-between">
             <div>
-              <SheetTitle className="text-lg">Backlog</SheetTitle>
+              <SheetTitle className="text-lg">백로그</SheetTitle>
               <p className="text-sm text-muted-foreground">
-                {backlogTasks.length} task{backlogTasks.length !== 1 ? "s" : ""}
+                할 일 {backlogTasks.length}개
               </p>
             </div>
             <div className="flex items-center gap-1">
@@ -124,7 +124,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
                   }}
                 >
                   <Eraser className="h-5 w-5" />
-                  <span className="sr-only">Clean up backlog</span>
+                  <span className="sr-only">백로그 정리</span>
                 </Button>
               )}
               <Button
@@ -134,7 +134,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
                 onClick={() => setIsAddingTask(true)}
               >
                 <Plus className="h-5 w-5" />
-                <span className="sr-only">Add task</span>
+                <span className="sr-only">할 일 추가</span>
               </Button>
             </div>
           </div>
@@ -148,7 +148,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="What needs to be done?"
+              placeholder="무엇을 해야 하나요?"
               className="mb-3 h-12 text-base" // Larger touch target
             />
             <div className="flex gap-2">
@@ -157,7 +157,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
                 className="h-11 flex-1" // Touch-friendly
                 disabled={!newTaskTitle.trim() || createTask.isPending}
               >
-                {createTask.isPending ? "Adding..." : "Add Task"}
+                {createTask.isPending ? "추가 중..." : "할 일 추가"}
               </Button>
               <Button
                 type="button"
@@ -168,7 +168,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
                   setIsAddingTask(false);
                 }}
               >
-                Cancel
+취소
               </Button>
             </div>
           </form>
@@ -188,9 +188,9 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
                 <div className="mb-4 rounded-full bg-muted p-4">
                   <Check className="h-8 w-8 text-muted-foreground" />
                 </div>
-                <p className="text-base font-medium">All caught up!</p>
+                <p className="text-base font-medium">모두 끝냈어요!</p>
                 <p className="text-sm text-muted-foreground mt-1">
-                  No tasks in your backlog
+                  백로그에 할 일이 없어요
                 </p>
               </div>
             ) : (
@@ -214,7 +214,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
         {!isLoading && backlogTasks.length > 0 && (
           <div className="border-t p-3 shrink-0">
             <p className="text-xs text-center text-muted-foreground">
-              Tap and hold to drag tasks to schedule them
+              길게 눌러 끌어서 일정에 배치하세요
             </p>
           </div>
         )}

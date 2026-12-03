@@ -30,7 +30,7 @@ export const INTEGRATION_PROVIDER_CONFIG: Record<string, IntegrationProviderConf
     name: "Todoist",
     icon: TodoistIcon,
     chipColor: "#E44332",
-    blurb: "Import one task at a time into your backlog. Nothing is written back to Todoist.",
+    blurb: "할 일을 한 번에 하나씩 백로그로 가져와요. Todoist에는 아무것도 쓰지 않아요.",
   },
 };
 

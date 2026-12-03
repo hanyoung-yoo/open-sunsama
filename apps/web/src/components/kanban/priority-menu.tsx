@@ -21,7 +21,7 @@ export function PriorityMenu({
   return (
     <div
       role="listbox"
-      aria-label="Priority"
+      aria-label="우선순위"
       className="w-52 p-1"
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
@@ -32,7 +32,7 @@ export function PriorityMenu({
         }
       }}
     >
-      <p className="px-2 pb-1 pt-1.5 text-xs text-muted-foreground">Priority</p>
+      <p className="px-2 pb-1 pt-1.5 text-xs text-muted-foreground">우선순위</p>
       {PRIORITIES.map((p) => (
         <button
           key={p}

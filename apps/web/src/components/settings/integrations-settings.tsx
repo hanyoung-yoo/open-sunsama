@@ -33,7 +33,7 @@ export function IntegrationsSettings() {
     // proportionate — nothing here is destructive.
     if (
       !window.confirm(
-        `Disconnect ${label}? Imported tasks are kept, they just can't be refreshed any more.`
+        `${label} 연결을 해제할까요? 가져온 할 일은 남지만 더 이상 새로 고칠 수 없어요.`
       )
     ) {
       return;
@@ -47,14 +47,13 @@ export function IntegrationsSettings() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Plug className="h-5 w-5" />
-            Task sources
+            할 일 소스
           </CardTitle>
           <CardDescription>
-            Connect a tool, then pull individual tasks in by pasting their
-            link: press <span className="font-medium">⌘K</span> and choose{" "}
-            <span className="font-medium">Import Task from Link</span>, or use
-            the button below. Nothing syncs automatically and nothing is
-            written back.
+            도구를 연결한 뒤 링크를 붙여넣어 할 일을 하나씩 가져오세요: <span className="font-medium">⌘K</span>를 누르고{" "}
+            <span className="font-medium">링크로 할 일 가져오기</span>를 고르거나
+            아래 버튼을 쓰세요. 자동으로 동기화되지 않고, 원본에는 아무것도
+            쓰지 않아요.
           </CardDescription>
         </CardHeader>
 
@@ -77,7 +76,7 @@ export function IntegrationsSettings() {
             </div>
           ) : (
             <p className="py-2 text-sm text-muted-foreground">
-              {providers.length ? "No task sources connected yet." : "No task sources available yet."}
+              {providers.length ? "연결된 할 일 소스가 아직 없어요." : "사용 가능한 할 일 소스가 아직 없어요."}
             </p>
           )}
 
@@ -85,7 +84,7 @@ export function IntegrationsSettings() {
             {accounts.length > 0 && (
               <Button onClick={() => setIsImportOpen(true)}>
                 <Download className="mr-2 h-4 w-4" />
-                Import a task
+                할 일 가져오기
               </Button>
             )}
             {providers.map((provider) => {

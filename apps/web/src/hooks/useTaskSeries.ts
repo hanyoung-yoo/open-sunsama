@@ -132,15 +132,15 @@ export function useCreateTaskSeries() {
       queryClient.invalidateQueries({ queryKey: taskKeys.rangeAll() });
 
       toast({
-        title: "Recurring task created",
-        description: `"${result.series.title}" will repeat ${result.series.recurrenceType}`,
+        title: "반복 할 일을 만들었어요",
+        description: `"${result.series.title}"이(가) ${({ daily: "매일", weekdays: "평일마다", weekly: "매주", monthly: "매월", yearly: "매년" } as Record<string, string>)[result.series.recurrenceType] ?? result.series.recurrenceType} 반복돼요`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to create recurring task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "반복 할 일을 만들지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -172,15 +172,15 @@ export function useUpdateTaskSeries() {
       queryClient.invalidateQueries({ queryKey: taskSeriesKeys.lists() });
 
       toast({
-        title: "Recurring task updated",
-        description: "The recurrence settings have been updated.",
+        title: "반복 할 일을 수정했어요",
+        description: "반복 설정을 수정했어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to update recurring task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "반복 할 일을 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -205,15 +205,15 @@ export function useStopTaskSeries() {
       queryClient.invalidateQueries({ queryKey: taskKeys.rangeAll() });
 
       toast({
-        title: "Stopped repeating",
-        description: "This task will no longer repeat.",
+        title: "반복을 중지했어요",
+        description: "이 할 일은 더 이상 반복되지 않아요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to stop recurring task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "반복을 중지하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -241,15 +241,15 @@ export function useDeleteTaskSeriesInstances() {
       queryClient.invalidateQueries({ queryKey: taskKeys.rangeAll() });
 
       toast({
-        title: "Stopped and deleted",
-        description: `Deleted ${data.deletedCount} incomplete instances.`,
+        title: "중지하고 삭제했어요",
+        description: `끝내지 않은 반복 할 일 ${data.deletedCount}개를 삭제했어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to delete instances",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "반복 할 일을 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -276,15 +276,15 @@ export function useSyncTaskSeriesInstances() {
       queryClient.invalidateQueries({ queryKey: taskKeys.rangeAll() });
 
       toast({
-        title: "Instances updated",
-        description: `Updated ${data.updatedCount} incomplete instances.`,
+        title: "반복 할 일을 갱신했어요",
+        description: `끝내지 않은 반복 할 일 ${data.updatedCount}개를 갱신했어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to sync instances",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "반복 할 일을 동기화하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });

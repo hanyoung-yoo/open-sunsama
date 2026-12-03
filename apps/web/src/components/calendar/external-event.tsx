@@ -179,7 +179,7 @@ export function ExternalEvent({
     onResizeStart?.(e, "bottom");
   };
 
-  const calendarName = event.calendar?.name || "External Calendar";
+  const calendarName = event.calendar?.name || "외부 캘린더";
 
   return (
     <Tooltip delayDuration={300}>
@@ -229,7 +229,7 @@ export function ExternalEvent({
             onTouchEnd={onTouchEnd}
             role="button"
             tabIndex={0}
-            aria-label={`Calendar event: ${event.title} from ${format(startTime, timePattern())} to ${format(endTime, timePattern())}`}
+            aria-label={`캘린더 일정: ${event.title}, ${format(startTime, timePattern())}부터 ${format(endTime, timePattern())}까지`}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.stopPropagation();
@@ -242,7 +242,7 @@ export function ExternalEvent({
             {onResizeStart && !continuesFromPriorDay && (
               <div
                 data-resize="top"
-                title="Drag to change start time"
+                title="끌어서 시작 시간 변경"
                 onMouseDown={handleTopResize}
                 className="absolute top-0 left-0 right-0 z-20 h-2 cursor-ns-resize hover:bg-foreground/10 rounded-t-md"
               />
@@ -251,7 +251,7 @@ export function ExternalEvent({
             {onResizeStart && !continuesToNextDay && (
               <div
                 data-resize="bottom"
-                title="Drag to change end time"
+                title="끌어서 종료 시간 변경"
                 onMouseDown={handleBottomResize}
                 className="absolute bottom-0 left-0 right-0 z-20 h-2 cursor-ns-resize hover:bg-foreground/10 rounded-b-md"
               />
@@ -300,18 +300,18 @@ export function ExternalEvent({
           <div className="space-y-1">
             <p className="font-medium">{event.title}</p>
             <p className="text-xs text-muted-foreground">
-              {format(startTime, `MMM d, ${timePattern()}`)} -{" "}
+              {format(startTime, `M월 d일 ${timePattern()}`)} -{" "}
               {isSameDay(startTime, endTime)
                 ? format(endTime, timePattern())
-                : format(endTime, `MMM d, ${timePattern()}`)}
+                : format(endTime, `M월 d일 ${timePattern()}`)}
             </p>
             {(continuesFromPriorDay || continuesToNextDay) && (
               <p className="text-xs text-muted-foreground/80 italic">
                 {continuesFromPriorDay && continuesToNextDay
-                  ? "Continues across days"
+                  ? "여러 날에 걸쳐 이어져요"
                   : continuesFromPriorDay
-                    ? "Continues from earlier"
-                    : "Continues tomorrow"}
+                    ? "이전부터 이어져요"
+                    : "내일까지 이어져요"}
               </p>
             )}
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -328,7 +328,7 @@ export function ExternalEvent({
               <p className="text-xs text-muted-foreground">📍 {event.location}</p>
             )}
             {event.htmlLink && (
-              <p className="text-xs text-primary">Click to open in calendar</p>
+              <p className="text-xs text-primary">클릭해서 캘린더에서 열기</p>
             )}
           </div>
         </TooltipContent>
@@ -351,7 +351,7 @@ export function AllDayEvent({
   className,
 }: AllDayEventProps) {
   const color = getEventColor(event);
-  const calendarName = event.calendar?.name || "External Calendar";
+  const calendarName = event.calendar?.name || "외부 캘린더";
 
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -390,7 +390,7 @@ export function AllDayEvent({
         <TooltipContent side="bottom">
           <div className="space-y-1">
             <p className="font-medium">{event.title}</p>
-            <p className="text-xs text-muted-foreground">All day event</p>
+            <p className="text-xs text-muted-foreground">종일 일정</p>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <div 
                 className="h-2 w-2 rounded-full" 

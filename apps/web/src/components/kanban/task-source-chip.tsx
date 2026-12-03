@@ -58,7 +58,7 @@ function TaskSourceChip({
 
   const label =
     link.remoteMeta?.containerName ||
-    (link.kind === "pull_request" ? "Pull request" : config.name);
+    (link.kind === "pull_request" ? "풀 리퀘스트" : config.name);
 
   const isOrphaned = link.status === "orphaned";
   // Only the source link owns the task's fields, and only a link with a
@@ -105,8 +105,8 @@ function TaskSourceChip({
       style={chipStyle}
       title={
         isOrphaned
-          ? `Removed in ${config.name} — open anyway`
-          : `Open in ${config.name}`
+          ? `${config.name}에서 삭제됨 — 그래도 열기`
+          : `${config.name}에서 열기`
       }
     >
       {inner}
@@ -130,7 +130,7 @@ function TaskSourceChip({
         }}
         onPointerDown={(e) => e.stopPropagation()}
         disabled={refreshMutation.isPending}
-        title={`Pull the latest values from ${config.name}`}
+        title={`${config.name}에서 최신 값 가져오기`}
         className="rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
       >
         {refreshMutation.isPending ? (

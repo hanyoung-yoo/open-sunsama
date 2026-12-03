@@ -52,7 +52,7 @@ export function UndoRedoProvider({ children }: { children: React.ReactNode }) {
       const entry = from.current.pop();
       if (!entry) {
         toast({
-          title: kind === "undo" ? "Nothing to undo" : "Nothing to redo",
+          title: kind === "undo" ? "되돌릴 작업이 없어요" : "다시 실행할 작업이 없어요",
         });
         return;
       }
@@ -61,7 +61,7 @@ export function UndoRedoProvider({ children }: { children: React.ReactNode }) {
         await (kind === "undo" ? entry.undo() : entry.redo());
         to.current.push(entry);
         toast({
-          title: kind === "undo" ? "Undone" : "Redone",
+          title: kind === "undo" ? "되돌렸어요" : "다시 실행했어요",
           description: entry.label,
         });
       } catch (err) {
@@ -69,8 +69,8 @@ export function UndoRedoProvider({ children }: { children: React.ReactNode }) {
         from.current.push(entry);
         toast({
           variant: "destructive",
-          title: kind === "undo" ? "Couldn't undo" : "Couldn't redo",
-          description: err instanceof Error ? err.message : "Unknown error",
+          title: kind === "undo" ? "되돌릴 수 없어요" : "다시 실행할 수 없어요",
+          description: err instanceof Error ? err.message : "알 수 없는 오류",
         });
       } finally {
         busy.current = false;

@@ -40,12 +40,12 @@ export function ICloudConnectDialog({
     setError(null);
 
     if (!email.trim()) {
-      setError("Apple ID email is required");
+      setError("Apple ID 이메일을 입력해 주세요");
       return;
     }
 
     if (!appPassword.trim()) {
-      setError("App-specific password is required");
+      setError("앱 전용 암호를 입력해 주세요");
       return;
     }
 
@@ -90,9 +90,9 @@ export function ICloudConnectDialog({
               <Cloud className="h-5 w-5 text-zinc-600 dark:text-zinc-400" />
             </div>
             <div>
-              <DialogTitle>Connect iCloud Calendar</DialogTitle>
+              <DialogTitle>iCloud 캘린더 연결</DialogTitle>
               <DialogDescription>
-                Enter your Apple ID and app-specific password
+                Apple ID와 앱 전용 암호를 입력하세요
               </DialogDescription>
             </div>
           </div>
@@ -100,7 +100,7 @@ export function ICloudConnectDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="icloud-email">Apple ID Email</Label>
+            <Label htmlFor="icloud-email">Apple ID 이메일</Label>
             <Input
               id="icloud-email"
               type="email"
@@ -113,7 +113,7 @@ export function ICloudConnectDialog({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="icloud-password">App-Specific Password</Label>
+            <Label htmlFor="icloud-password">앱 전용 암호</Label>
             <Input
               id="icloud-password"
               type="password"
@@ -124,14 +124,14 @@ export function ICloudConnectDialog({
               autoComplete="current-password"
             />
             <p className="text-xs text-muted-foreground">
-              You need an app-specific password from Apple.{" "}
+              Apple에서 앱 전용 암호를 발급받아야 해요.{" "}
               <a
                 href="https://support.apple.com/en-us/102654"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-primary hover:underline"
               >
-                Learn how to create one
+                발급 방법 보기
                 <ExternalLink className="h-3 w-3" />
               </a>
             </p>
@@ -140,7 +140,7 @@ export function ICloudConnectDialog({
           <div className="space-y-2">
             <Label htmlFor="icloud-caldav-url">
               CalDAV URL{" "}
-              <span className="font-normal text-muted-foreground">(optional)</span>
+              <span className="font-normal text-muted-foreground">(선택)</span>
             </Label>
             <Input
               id="icloud-caldav-url"
@@ -151,7 +151,7 @@ export function ICloudConnectDialog({
               disabled={connectMutation.isPending}
             />
             <p className="text-xs text-muted-foreground">
-              Leave empty to use the default iCloud CalDAV server
+              비워두면 기본 iCloud CalDAV 서버를 사용해요
             </p>
           </div>
 
@@ -168,13 +168,13 @@ export function ICloudConnectDialog({
               onClick={() => handleOpenChange(false)}
               disabled={connectMutation.isPending}
             >
-              Cancel
+              취소
             </Button>
             <Button type="submit" disabled={connectMutation.isPending}>
               {connectMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Connect
+              연결
             </Button>
           </DialogFooter>
         </form>

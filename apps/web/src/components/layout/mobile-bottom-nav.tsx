@@ -14,23 +14,23 @@ const navItems: NavItem[] = [
   {
     href: "/app",
     icon: <ListTodo className="h-[21px] w-[21px]" strokeWidth={1.65} />,
-    label: "Tasks",
+    label: "할 일",
     matchExact: true,
   },
   {
     href: "/app/calendar",
     icon: <Calendar className="h-[21px] w-[21px]" strokeWidth={1.65} />,
-    label: "Calendar",
+    label: "캘린더",
   },
   {
     href: "/app/ideas",
     icon: <Lightbulb className="h-[21px] w-[21px]" strokeWidth={1.65} />,
-    label: "Ideas",
+    label: "아이디어",
   },
   {
     href: "/app/more",
     icon: <MoreHorizontal className="h-[21px] w-[21px]" strokeWidth={1.65} />,
-    label: "More",
+    label: "더보기",
   },
 ];
 
@@ -47,7 +47,7 @@ export function MobileBottomNav() {
     <nav
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50",
-        "bg-canvas/95 backdrop-blur-xl",
+        "bg-canvas",
         "lg:hidden" // Hide on desktop
       )}
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}

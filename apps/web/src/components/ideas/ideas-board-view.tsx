@@ -246,7 +246,7 @@ export function IdeasBoardView({
     >
       {isFiltering && matchCount === 0 && (
         <p className="px-4 pt-4 text-sm text-muted-foreground">
-          No ideas match “{searchQuery.trim()}”.
+          “{searchQuery.trim()}”에 맞는 아이디어가 없어요.
         </p>
       )}
 
@@ -271,7 +271,7 @@ export function IdeasBoardView({
           ))}
         </SortableContext>
 
-        {/* Add column */}
+        {/* 열 추가 */}
         {addingColumn ? (
           <div className="w-[272px] shrink-0 snap-start rounded-xl bg-tray p-2.5">
             <Input
@@ -286,7 +286,7 @@ export function IdeasBoardView({
                   setAddingColumn(false);
                 }
               }}
-              placeholder="Column name…"
+              placeholder="열 이름…"
               className="h-8 text-[13px]"
               maxLength={120}
             />
@@ -300,7 +300,7 @@ export function IdeasBoardView({
             )}
           >
             <Plus className="h-4 w-4" />
-            Add column
+            열 추가
           </button>
         )}
       </div>

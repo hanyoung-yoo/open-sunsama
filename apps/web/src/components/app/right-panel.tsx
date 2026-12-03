@@ -114,11 +114,11 @@ export function RightPanel({
 
         {/* Rail */}
         <nav
-          aria-label="Right panel"
+          aria-label="오른쪽 패널"
           className="flex h-full w-12 flex-col items-center gap-1 border-l border-border/40 py-2"
         >
           <RailButton
-            label={state.open ? "Collapse right panel" : "Expand right panel"}
+            label={state.open ? "오른쪽 패널 접기" : "오른쪽 패널 펼치기"}
             shortcut=">"
             onClick={toggle}
           >
@@ -130,7 +130,7 @@ export function RightPanel({
           </RailButton>
           {calendar !== undefined && (
             <RailButton
-              label="Calendar"
+              label="캘린더"
               active={state.open && state.tab === "calendar"}
               onClick={() => selectTab("calendar")}
             >
@@ -138,7 +138,7 @@ export function RightPanel({
             </RailButton>
           )}
           <RailButton
-            label="Backlog"
+            label="백로그"
             active={state.open && state.tab === "backlog"}
             onClick={() => selectTab("backlog")}
             badge={backlogCount}
@@ -146,7 +146,7 @@ export function RightPanel({
             <Inbox className="h-4 w-4" />
           </RailButton>
           <RailButton
-            label="Ideas"
+            label="아이디어"
             active={state.open && state.tab === "ideas"}
             onClick={() => selectTab("ideas")}
           >
@@ -158,13 +158,13 @@ export function RightPanel({
               <Link
                 to="/app/settings"
                 search={{ tab: "calendars" } as never}
-                aria-label="Connect a calendar"
+                aria-label="캘린더 연결"
                 className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <Plus className="h-4 w-4" />
               </Link>
             </TooltipTrigger>
-            <TooltipContent side="left">Connect a calendar</TooltipContent>
+            <TooltipContent side="left">캘린더 연결</TooltipContent>
           </Tooltip>
         </nav>
       </div>

@@ -332,7 +332,7 @@ export function useRequireAuth(): User {
   }
 
   if (!isAuthenticated || !user) {
-    throw new Error("Not authenticated");
+    throw new Error("로그인이 필요해요");
   }
 
   return user;

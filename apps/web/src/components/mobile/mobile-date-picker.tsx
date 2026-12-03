@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /** Month calendar in a popover, with Today / Tomorrow / Next Mon shortcuts. */
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export function MobileDatePicker({
   value,
@@ -73,7 +73,7 @@ export function MobileDatePicker({
                 : "bg-muted hover:bg-muted/80 text-foreground"
             )}
           >
-            Today
+            오늘
           </button>
           <button
             onClick={() => {
@@ -82,7 +82,7 @@ export function MobileDatePicker({
             }}
             className="px-3 py-1.5 text-xs font-medium rounded-full bg-muted hover:bg-muted/80 text-foreground transition-colors"
           >
-            Tomorrow
+            내일
           </button>
           <button
             onClick={() => {
@@ -94,7 +94,7 @@ export function MobileDatePicker({
             }}
             className="px-3 py-1.5 text-xs font-medium rounded-full bg-muted hover:bg-muted/80 text-foreground transition-colors"
           >
-            Next Mon
+            다음 월요일
           </button>
         </div>
 
@@ -109,7 +109,7 @@ export function MobileDatePicker({
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="text-sm font-medium">
-              {format(viewMonth, "MMMM yyyy")}
+              {format(viewMonth, "yyyy년 M월")}
             </span>
             <button
               onClick={() => setViewMonth(addMonths(viewMonth, 1))}

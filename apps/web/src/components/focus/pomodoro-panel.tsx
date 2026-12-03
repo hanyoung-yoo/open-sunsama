@@ -33,7 +33,7 @@ export function PomodoroPanel({
               tab === t ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {t === "focus" ? "Focus" : "Pomodoro"}
+            {t === "focus" ? "집중" : "뽀모도로"}
           </button>
         ))}
       </div>
@@ -46,7 +46,7 @@ export function PomodoroPanel({
             <div className="flex flex-col items-center gap-1">
               <span className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
                 {onBreak && <Coffee className="h-3 w-3" />}
-                {pomo.state ? (onBreak ? "Break" : "Focus") : "Ready"}
+                {pomo.state ? (onBreak ? "휴식" : "집중") : "준비"}
               </span>
               <span
                 data-testid="pomodoro-clock"
@@ -63,37 +63,37 @@ export function PomodoroPanel({
                 <button
                   type="button"
                   onClick={() => void pomo.skip()}
-                  aria-label="Skip to next phase"
+                  aria-label="다음 단계로 건너뛰기"
                   className="mb-0.5 flex h-10 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:bg-accent"
                 >
                   <SkipForward className="h-4 w-4" />
-                  Skip
+                  건너뛰기
                 </button>
                 <button
                   type="button"
                   onClick={() => void pomo.stop()}
-                  aria-label="Stop pomodoro"
+                  aria-label="뽀모도로 정지"
                   className="mb-0.5 flex h-10 items-center gap-1.5 rounded-md border border-emerald-500 px-3 text-xs font-semibold uppercase tracking-wider text-emerald-500 hover:bg-emerald-500/10"
                 >
                   <Square className="h-4 w-4" />
-                  Stop
+                  정지
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => void pomo.start()}
-                aria-label="Start pomodoro"
+                aria-label="뽀모도로 시작"
                 className="mb-0.5 flex h-10 items-center gap-2 rounded-md border border-emerald-500 bg-emerald-500 px-4 text-xs font-semibold uppercase tracking-wider text-white hover:bg-emerald-600"
               >
                 <Play className="h-4 w-4" />
-                Start
+                시작
               </button>
             )}
           </div>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <label className="flex items-center gap-1">
-              Focus
+              집중
               <input
                 type="number"
                 min={1}
@@ -105,13 +105,13 @@ export function PomodoroPanel({
                   const v = Math.min(120, Math.max(1, Number(e.target.value) || pomo.settings.focusMins));
                   if (v !== pomo.settings.focusMins) pomo.saveSettings({ focusMins: v });
                 }}
-                aria-label="Focus minutes"
+                aria-label="집중 시간(분)"
                 className="h-7 w-12 rounded border bg-background px-1 text-center"
               />
               min
             </label>
             <label className="flex items-center gap-1">
-              Break
+              휴식
               <input
                 type="number"
                 min={1}
@@ -123,7 +123,7 @@ export function PomodoroPanel({
                   const v = Math.min(60, Math.max(1, Number(e.target.value) || pomo.settings.breakMins));
                   if (v !== pomo.settings.breakMins) pomo.saveSettings({ breakMins: v });
                 }}
-                aria-label="Break minutes"
+                aria-label="휴식 시간(분)"
                 className="h-7 w-12 rounded border bg-background px-1 text-center"
               />
               min

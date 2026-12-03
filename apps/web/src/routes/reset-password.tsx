@@ -43,22 +43,22 @@ export default function ResetPasswordPage() {
   React.useEffect(() => {
     if (!token) {
       setResetStatus("error");
-      setErrorMessage("Invalid or missing reset token. Please request a new password reset link.");
+      setErrorMessage("재설정 토큰이 없거나 올바르지 않아요. 비밀번호 재설정 링크를 다시 요청해 주세요.");
     }
   }, [token]);
 
   const onSubmit = async (data: ResetPasswordForm) => {
     if (!token) {
       setResetStatus("error");
-      setErrorMessage("Invalid or missing reset token.");
+      setErrorMessage("재설정 토큰이 없거나 올바르지 않아요.");
       return;
     }
 
     if (data.newPassword !== data.confirmPassword) {
       toast({
         variant: "destructive",
-        title: "Passwords don't match",
-        description: "New password and confirmation must match.",
+        title: "비밀번호가 일치하지 않아요",
+        description: "새 비밀번호와 확인 입력이 같아야 해요.",
       });
       return;
     }
@@ -73,7 +73,7 @@ export default function ResetPasswordPage() {
       setErrorMessage(
         error instanceof Error
           ? error.message
-          : "Failed to reset password. The link may be invalid or expired."
+          : "비밀번호를 재설정하지 못했어요. 링크가 올바르지 않거나 만료됐을 수 있어요."
       );
     } finally {
       setIsLoading(false);
@@ -104,37 +104,37 @@ export default function ResetPasswordPage() {
   return (
     <AuthLayout>
       <AuthHeader
-        title="Reset your password"
-        description="Enter your new password below"
+        title="비밀번호 재설정"
+        description="새 비밀번호를 입력하세요"
       />
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
         {/* New Password */}
         <div className="grid gap-2">
-          <Label htmlFor="newPassword">New Password</Label>
+          <Label htmlFor="newPassword">새 비밀번호</Label>
           <div className="relative">
             <Input
               id="newPassword"
               type={showNewPassword ? "text" : "password"}
-              placeholder="Enter your new password"
+              placeholder="새 비밀번호 입력"
               autoComplete="new-password"
               disabled={isLoading}
               {...register("newPassword", {
-                required: "New password is required",
+                required: "새 비밀번호를 입력해 주세요",
                 minLength: {
                   value: 8,
-                  message: "Password must be at least 8 characters",
+                  message: "비밀번호는 8자 이상이어야 해요",
                 },
                 validate: {
                   hasUppercase: (value) =>
                     /[A-Z]/.test(value) ||
-                    "Password must contain at least one uppercase letter",
+                    "대문자를 하나 이상 포함해야 해요",
                   hasLowercase: (value) =>
                     /[a-z]/.test(value) ||
-                    "Password must contain at least one lowercase letter",
+                    "소문자를 하나 이상 포함해야 해요",
                   hasNumber: (value) =>
                     /[0-9]/.test(value) ||
-                    "Password must contain at least one number",
+                    "숫자를 하나 이상 포함해야 해요",
                 },
               })}
             />
@@ -164,18 +164,18 @@ export default function ResetPasswordPage() {
 
         {/* Confirm Password */}
         <div className="grid gap-2">
-          <Label htmlFor="confirmPassword">Confirm Password</Label>
+          <Label htmlFor="confirmPassword">비밀번호 확인</Label>
           <div className="relative">
             <Input
               id="confirmPassword"
               type={showConfirmPassword ? "text" : "password"}
-              placeholder="Confirm your new password"
+              placeholder="새 비밀번호 다시 입력"
               autoComplete="new-password"
               disabled={isLoading}
               {...register("confirmPassword", {
-                required: "Please confirm your new password",
+                required: "새 비밀번호를 한 번 더 입력해 주세요",
                 validate: (value) =>
-                  value === newPassword || "Passwords do not match",
+                  value === newPassword || "비밀번호가 일치하지 않아요",
               })}
             />
             <Button
@@ -201,7 +201,7 @@ export default function ResetPasswordPage() {
 
         <Button type="submit" disabled={isLoading} className="w-full h-9 text-[13px]">
           {isLoading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-          Reset Password
+          비밀번호 재설정
         </Button>
       </form>
 
@@ -212,7 +212,7 @@ export default function ResetPasswordPage() {
           onClick={() => navigate({ to: "/login" })}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to login
+          로그인으로 돌아가기
         </Button>
       </AuthFooter>
     </AuthLayout>

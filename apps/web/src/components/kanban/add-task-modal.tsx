@@ -37,7 +37,7 @@ export function AddTaskModal({
         className="top-[18vh] max-w-xl translate-y-0 gap-0 overflow-visible rounded-xl border-border/40 bg-popover p-0 shadow-2xl [&>button]:hidden"
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">Add task</DialogTitle>
+        <DialogTitle className="sr-only">할 일 추가</DialogTitle>
         {open && (
           <AddTaskComposer
             scheduledDate={

@@ -236,7 +236,7 @@ export function MobileTaskListView({
             <SheetTrigger asChild>
               <button
                 className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors active:bg-muted/50"
-                aria-label="Open backlog"
+                aria-label="백로그 열기"
               >
                 <Menu className="h-5 w-5 text-muted-foreground" />
               </button>
@@ -251,7 +251,7 @@ export function MobileTaskListView({
             <ViewSearch
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Search tasks…"
+              placeholder="할 일 검색…"
             />
             {!searchQuery && viewMode && onViewModeChange && onSortChange && (
               <MobileViewControls
@@ -305,11 +305,11 @@ export function MobileTaskListView({
             </div>
             <h2 className="text-lg font-medium text-muted-foreground mb-1">
               {isToday(currentDate)
-                ? "No tasks for today"
-                : `No tasks for ${format(currentDate, "EEEE, MMM d")}`}
+                ? "오늘 할 일이 없어요"
+                : `${format(currentDate, "M월 d일 (EEE)")} 할 일이 없어요`}
             </h2>
             <p className="text-sm text-muted-foreground/70">
-              Tap the + button to add your first task
+              + 버튼을 눌러 첫 할 일을 추가하세요
             </p>
           </div>
         ) : (
@@ -366,7 +366,7 @@ export function MobileTaskListView({
           "active:scale-95 transition-transform",
           "lg:hidden" // Hide on desktop
         )}
-        aria-label="Add task"
+        aria-label="할 일 추가"
       >
         <Plus className="h-6 w-6" />
       </button>
@@ -413,7 +413,7 @@ function MobileBacklogSidebar() {
         <div className="flex items-center justify-between border-b border-border/40 px-4 py-3">
           <div className="flex items-center gap-2">
             <Inbox className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium">Backlog</span>
+            <span className="text-sm font-medium">백로그</span>
             {pendingBacklogTasks.length > 0 && (
               <span className="text-xs text-muted-foreground">
                 {pendingBacklogTasks.length}
@@ -432,9 +432,9 @@ function MobileBacklogSidebar() {
             </div>
           ) : pendingBacklogTasks.length === 0 && completedBacklogTasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <p className="text-sm text-muted-foreground">No unscheduled tasks</p>
+              <p className="text-sm text-muted-foreground">미배정 할 일이 없어요</p>
               <p className="text-xs text-muted-foreground/70 mt-1">
-                Tasks without a date appear here
+                날짜가 없는 할 일이 여기에 표시돼요
               </p>
             </div>
           ) : (

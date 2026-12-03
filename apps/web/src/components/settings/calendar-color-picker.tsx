@@ -15,20 +15,20 @@ import { cn } from "@/lib/utils";
  * set so users coming from Google Calendar see familiar choices.
  */
 const PALETTE: Array<{ label: string; hex: string }> = [
-  { label: "Tomato", hex: "#D50000" },
-  { label: "Tangerine", hex: "#F4511E" },
-  { label: "Banana", hex: "#F6BF26" },
-  { label: "Sage", hex: "#33B679" },
-  { label: "Basil", hex: "#0B8043" },
-  { label: "Peacock", hex: "#039BE5" },
-  { label: "Blueberry", hex: "#3F51B5" },
-  { label: "Lavender", hex: "#7986CB" },
-  { label: "Grape", hex: "#8E24AA" },
-  { label: "Flamingo", hex: "#E67C73" },
-  { label: "Graphite", hex: "#616161" },
-  { label: "Birch", hex: "#A79B8E" },
-  { label: "Cobalt", hex: "#1A73E8" },
-  { label: "Eucalyptus", hex: "#00897B" },
+  { label: "토마토", hex: "#D50000" },
+  { label: "귤", hex: "#F4511E" },
+  { label: "바나나", hex: "#F6BF26" },
+  { label: "세이지", hex: "#33B679" },
+  { label: "바질", hex: "#0B8043" },
+  { label: "공작", hex: "#039BE5" },
+  { label: "블루베리", hex: "#3F51B5" },
+  { label: "라벤더", hex: "#7986CB" },
+  { label: "포도", hex: "#8E24AA" },
+  { label: "플라밍고", hex: "#E67C73" },
+  { label: "흑연", hex: "#616161" },
+  { label: "자작나무", hex: "#A79B8E" },
+  { label: "코발트", hex: "#1A73E8" },
+  { label: "유칼립투스", hex: "#00897B" },
 ];
 
 interface CalendarColorPickerProps {
@@ -70,7 +70,7 @@ export function CalendarColorPicker({
         <button
           type="button"
           disabled={disabled}
-          aria-label="Change calendar color"
+          aria-label="캘린더 색상 변경"
           className={cn(
             "h-3 w-3 shrink-0 rounded-full border border-border/40 transition-shadow hover:ring-2 hover:ring-offset-1 hover:ring-offset-background hover:ring-border",
             disabled && "cursor-not-allowed opacity-50"
@@ -122,7 +122,7 @@ export function CalendarColorPicker({
             }}
             className="mt-2 w-full rounded px-2 py-1 text-left text-xs text-muted-foreground hover:bg-muted/50"
           >
-            Clear color
+            색상 지우기
           </button>
         )}
       </PopoverContent>

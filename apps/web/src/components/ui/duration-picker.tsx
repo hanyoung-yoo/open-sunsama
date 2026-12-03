@@ -10,7 +10,7 @@ import {
 const PRESETS = [5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 180, 240];
 
 function presetLabel(mins: number): string {
-  return mins < 60 ? `${mins} min` : `${mins / 60} hr`;
+  return mins < 60 ? `${mins}분` : `${mins / 60}시간`;
 }
 
 interface DurationPickerProps {
@@ -33,7 +33,7 @@ interface DurationPickerProps {
 export function DurationPicker({
   value,
   onChange,
-  label = "Planned",
+  label = "예상 시간",
   shortcut,
   onClose,
 }: DurationPickerProps) {
@@ -108,10 +108,10 @@ export function DurationPicker({
           aria-live="polite"
         >
           {invalid
-            ? "Try 45, 1:30 or 1.5h"
+            ? "45, 1:30, 1.5h처럼 입력하세요"
             : edited
-              ? `${clears || !draft.trim() ? "Clear" : describeDuration(parsed!)} · ↵ to save`
-              : "Type 45, 1:30 or 1.5h"}
+              ? `${clears || !draft.trim() ? "지우기" : describeDuration(parsed!)} · ↵로 저장`
+              : "45, 1:30, 1.5h처럼 입력하세요"}
         </p>
       </div>
       <div className="max-h-56 overflow-y-auto overscroll-contain border-t border-border/60 py-1">

@@ -20,7 +20,7 @@ export function TimeBlockItem({ timeBlock }: TimeBlockItemProps) {
     <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
       <div>
         <p className="text-sm font-medium">
-          {format(startTime, "EEE, MMM d")}
+          {format(startTime, "M월 d일 (EEE)")}
         </p>
         <p className="text-xs text-muted-foreground">
           {format(startTime, timePattern())} - {format(endTime, timePattern())}
@@ -40,7 +40,7 @@ export function TimeBlocksList({ timeBlocks }: TimeBlocksListProps) {
     <div className="space-y-2">
       <Label className="flex items-center gap-2 text-muted-foreground">
         <Clock className="h-4 w-4" />
-        Time Blocks
+        타임블록
       </Label>
       {timeBlocks && timeBlocks.length > 0 ? (
         <div className="space-y-2">
@@ -50,7 +50,7 @@ export function TimeBlocksList({ timeBlocks }: TimeBlocksListProps) {
         </div>
       ) : (
         <p className="text-sm text-muted-foreground">
-          No time blocks scheduled for this task.
+          이 할 일에 배치된 타임블록이 없어요.
         </p>
       )}
     </div>

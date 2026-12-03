@@ -33,10 +33,10 @@ describe("eventSurface", () => {
 
 describe("responseLabel", () => {
   it("names each answer, and nothing for events with no invitation", () => {
-    expect(responseLabel(status("accepted"))).toBe("Going");
-    expect(responseLabel(status("tentative"))).toBe("Maybe");
-    expect(responseLabel(status("needsAction"))).toBe("Not replied");
-    expect(responseLabel(status("declined"))).toBe("Declined");
+    expect(responseLabel(status("accepted"))).toBe("참석");
+    expect(responseLabel(status("tentative"))).toBe("미정");
+    expect(responseLabel(status("needsAction"))).toBe("미응답");
+    expect(responseLabel(status("declined"))).toBe("거절");
     expect(responseLabel(status(null))).toBeNull();
   });
 });

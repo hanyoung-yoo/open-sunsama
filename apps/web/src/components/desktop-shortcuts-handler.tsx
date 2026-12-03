@@ -69,15 +69,15 @@ export function DesktopShortcutsHandler({ onAddTask }: DesktopShortcutsHandlerPr
       } else {
         void navigate({ to: "/app" });
         toast({
-          title: "Nothing planned for today",
-          description: `Press ${keys(SHORTCUTS.desktopQuickAdd)} to add a task, then ${keys(SHORTCUTS.desktopStartFocus)} to focus on it.`,
+          title: "오늘 계획된 할 일이 없어요",
+          description: `${keys(SHORTCUTS.desktopQuickAdd)}로 할 일을 추가한 뒤 ${keys(SHORTCUTS.desktopStartFocus)}로 집중을 시작하세요.`,
         });
       }
     } catch {
       toast({
         variant: "destructive",
-        title: "Couldn't start focus mode",
-        description: "Check your connection and try again.",
+        title: "집중 모드를 시작할 수 없어요",
+        description: "연결을 확인하고 다시 시도하세요.",
       });
     }
   }, [navigate, queryClient]);

@@ -30,13 +30,13 @@ interface FormData {
 }
 
 const AVAILABLE_SCOPES = [
-  { id: "tasks:read", label: "Tasks Read", description: "View tasks" },
-  { id: "tasks:write", label: "Tasks Write", description: "Create, update, delete tasks" },
-  { id: "time-blocks:read", label: "Time Blocks Read", description: "View time blocks" },
-  { id: "time-blocks:write", label: "Time Blocks Write", description: "Create, update, delete time blocks" },
-  { id: "calendar:read", label: "Calendar Read", description: "View events from connected calendars" },
-  { id: "ideas:read", label: "Ideas Read", description: "View idea boards, columns, cards and checklists" },
-  { id: "ideas:write", label: "Ideas Write", description: "Create, update and delete ideas" },
+  { id: "tasks:read", label: "할 일 조회", description: "할 일 보기" },
+  { id: "tasks:write", label: "할 일 수정", description: "할 일 만들기·수정·삭제" },
+  { id: "time-blocks:read", label: "타임블록 조회", description: "타임블록 보기" },
+  { id: "time-blocks:write", label: "타임블록 수정", description: "타임블록 만들기·수정·삭제" },
+  { id: "calendar:read", label: "캘린더 조회", description: "연결된 캘린더의 일정 보기" },
+  { id: "ideas:read", label: "아이디어 조회", description: "아이디어 보드, 열, 카드, 체크리스트 보기" },
+  { id: "ideas:write", label: "아이디어 수정", description: "아이디어 만들기·수정·삭제" },
 ] as const;
 
 interface ApiKeyFormProps {
@@ -104,9 +104,9 @@ export function ApiKeyForm({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Create API Key</DialogTitle>
+          <DialogTitle>API 키 만들기</DialogTitle>
           <DialogDescription>
-            Create a new API key to access Open Sunsama from external applications
+            외부 앱에서 HyCalendar에 접근할 새 API 키를 만들어요
           </DialogDescription>
         </DialogHeader>
 
@@ -114,24 +114,24 @@ export function ApiKeyForm({
           <div className="space-y-4 py-4">
             {/* Name Input */}
             <div className="space-y-2">
-              <Label htmlFor="name">Key Name *</Label>
+              <Label htmlFor="name">키 이름 *</Label>
               <Input
                 id="name"
-                placeholder="e.g., My Integration"
-                {...register("name", { required: "Name is required" })}
+                placeholder="예: 내 연동"
+                {...register("name", { required: "이름을 입력해 주세요" })}
                 disabled={isLoading}
               />
               {errors.name && (
                 <p className="text-sm text-destructive">{errors.name.message}</p>
               )}
               <p className="text-xs text-muted-foreground">
-                A descriptive name to help you identify this key
+                이 키를 알아볼 수 있는 이름을 지어 주세요
               </p>
             </div>
 
             {/* Expiration Date */}
             <div className="space-y-2">
-              <Label htmlFor="expiresAt">Expiration Date (optional)</Label>
+              <Label htmlFor="expiresAt">만료일 (선택)</Label>
               <Input
                 id="expiresAt"
                 type="date"
@@ -140,13 +140,13 @@ export function ApiKeyForm({
                 min={new Date().toISOString().split("T")[0]}
               />
               <p className="text-xs text-muted-foreground">
-                Leave empty for no expiration
+                비워 두면 만료되지 않아요
               </p>
             </div>
 
             {/* Scopes */}
             <div className="space-y-2">
-              <Label>Permissions</Label>
+              <Label>권한</Label>
               <div className="grid gap-2">
                 {AVAILABLE_SCOPES.map((scope) => (
                   <label
@@ -184,11 +184,11 @@ export function ApiKeyForm({
               onClick={handleClose}
               disabled={isLoading}
             >
-              Cancel
+              취소
             </Button>
             <Button type="submit" disabled={isLoading}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Create Key
+              키 만들기
             </Button>
           </DialogFooter>
         </form>

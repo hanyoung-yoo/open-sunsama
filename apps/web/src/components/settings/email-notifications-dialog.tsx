@@ -59,9 +59,9 @@ export function EmailNotificationsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Email Notifications</DialogTitle>
+          <DialogTitle>이메일 알림</DialogTitle>
           <DialogDescription>
-            Configure which email notifications you want to receive.
+            받고 싶은 이메일 알림을 설정하세요.
           </DialogDescription>
         </DialogHeader>
 
@@ -69,10 +69,10 @@ export function EmailNotificationsDialog({
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
               <Label htmlFor="email-notifications-enabled">
-                Enable Email Notifications
+                이메일 알림 사용
               </Label>
               <p className="text-sm text-muted-foreground">
-                Receive important updates via email
+                중요한 소식을 이메일로 받아요
               </p>
             </div>
             <Switch
@@ -86,9 +86,9 @@ export function EmailNotificationsDialog({
           {emailEnabled && (
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label htmlFor="daily-summary-enabled">Daily Summary</Label>
+                <Label htmlFor="daily-summary-enabled">일일 요약</Label>
                 <p className="text-sm text-muted-foreground">
-                  Receive a daily summary of your tasks and schedule
+                  할 일과 일정을 매일 요약해서 받아요
                 </p>
               </div>
               <Switch
@@ -102,7 +102,7 @@ export function EmailNotificationsDialog({
 
           {!emailEnabled && (
             <p className="text-sm text-muted-foreground italic">
-              Enable email notifications to configure additional options.
+              이메일 알림을 켜면 추가 옵션을 설정할 수 있어요.
             </p>
           )}
         </div>
@@ -113,11 +113,11 @@ export function EmailNotificationsDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSaving}
           >
-            Cancel
+            취소
           </Button>
           <Button onClick={handleSave} disabled={isSaving || !hasChanges}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save Changes
+            변경 사항 저장
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -26,11 +26,11 @@ describe("detectUses24HourClock", () => {
 describe("12-hour clock", () => {
   it("keeps the existing output", () => {
     setUses24HourClock(false);
-    expect(formatClockTime(AFTERNOON)).toBe("3:05 PM");
-    expect(formatHourLabel(15)).toBe("3pm");
-    expect(formatHourLabel(0)).toBe("12am");
-    expect(formatHourLabel(15, "spaced")).toBe("3 PM");
-    expect(formatHourLabel(0, "full")).toBe("12:00 AM");
+    expect(formatClockTime(AFTERNOON)).toBe("오후 3:05");
+    expect(formatHourLabel(15)).toBe("오후 3시");
+    expect(formatHourLabel(0)).toBe("오전 12시");
+    expect(formatHourLabel(15, "spaced")).toBe("오후 3시");
+    expect(formatHourLabel(0, "full")).toBe("오전 12:00");
   });
 });
 

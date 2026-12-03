@@ -21,14 +21,14 @@ import {
   totalMins,
 } from "@/lib/shutdown";
 
-const STEPS = ["Today in review", "Unfinished tasks", "Reflect"] as const;
+const STEPS = ["오늘 돌아보기", "끝내지 못한 일", "회고"] as const;
 type Disposition = "tomorrow" | "next_week" | "backlog" | "archive";
 
 export default function ShutdownPage() {
   const { date } = useParams({ from: "/app/shutdown/$date" });
   const navigate = useNavigate();
   const day = React.useMemo(() => parse(date, "yyyy-MM-dd", new Date()), [date]);
-  const dayLabel = isToday(day) ? "today" : format(day, "EEEE, MMM d");
+  const dayLabel = isToday(day) ? "오늘" : format(day, "M월 d일 (EEE)");
   const tomorrow = format(addDays(day, 1), "yyyy-MM-dd");
   const nextWeek = format(addDays(day, 7), "yyyy-MM-dd");
 
@@ -49,7 +49,7 @@ export default function ShutdownPage() {
   const workedRows = [...new Set([...worked.keys(), ...tasks.filter((t) => t.completedAt).map((t) => t.id)])].map(
     (id) => ({
       id,
-      title: taskById.get(id)?.title ?? titleById.get(id) ?? "Task",
+      title: taskById.get(id)?.title ?? titleById.get(id) ?? "할 일",
       task: taskById.get(id),
       actual: worked.get(id) ?? taskById.get(id)?.actualMins ?? 0,
     })
@@ -94,7 +94,7 @@ export default function ShutdownPage() {
         actualMins: total,
       });
       await applyDispositions();
-      toast({ title: "Day shut down", description: "See you tomorrow." });
+      toast({ title: "하루를 마무리했어요", description: "내일 만나요." });
       void navigate({ to: "/app/shutdown" });
     } finally {
       setFinishing(false);
@@ -103,7 +103,7 @@ export default function ShutdownPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <ol className="mb-6 flex flex-wrap gap-1.5 text-xs" aria-label="Shutdown steps">
+      <ol className="mb-6 flex flex-wrap gap-1.5 text-xs" aria-label="하루 마무리 단계">
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
@@ -123,12 +123,12 @@ export default function ShutdownPage() {
 
       {step === 0 && (
         <section>
-          <h2 className="text-xl font-semibold">Daily shutdown</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">Reflect on how {dayLabel} went.</p>
-          <h3 className="mb-2 text-sm font-medium">Today in review</h3>
+          <h2 className="text-xl font-semibold">하루 마무리</h2>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground">{dayLabel}은(는) 어땠나요?</p>
+          <h3 className="mb-2 text-sm font-medium">오늘 돌아보기</h3>
           <div className="mb-6" data-testid="worked-bar">
             <div className="mb-1 flex items-baseline justify-between text-[13px]">
-              <span><span className="font-semibold tabular-nums">{formatMins(total)}</span> <span className="text-muted-foreground">worked</span></span>
+              <span><span className="font-semibold tabular-nums">{formatMins(total)}</span> <span className="text-muted-foreground">작업</span></span>
             </div>
             <div className="relative h-3 rounded-full bg-muted">
               <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (total / scale) * 100)}%` }} />
@@ -139,9 +139,9 @@ export default function ShutdownPage() {
               ))}
             </div>
           </div>
-          <h3 className="mb-2 mt-8 text-sm font-medium">Worked on</h3>
+          <h3 className="mb-2 mt-8 text-sm font-medium">작업한 내용</h3>
           {workedRows.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-sm text-muted-foreground">No tracked time yet.</p>
+            <p className="rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-sm text-muted-foreground">기록된 시간이 아직 없어요.</p>
           ) : (
             <ul className="divide-y divide-border/60 rounded-lg border border-border/60">
               {workedRows.map((r) => (
@@ -154,17 +154,17 @@ export default function ShutdownPage() {
 
       {step === 1 && (
         <section>
-          <h2 className="text-xl font-semibold">Unfinished tasks</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">Decide where each one goes. They move when you finish the shutdown.</p>
+          <h2 className="text-xl font-semibold">끝내지 못한 할 일</h2>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground">각각 어디로 보낼지 정하세요. 하루 마무리를 끝내면 옮겨져요.</p>
           {unfinished.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-sm text-muted-foreground">Everything is done. Nice.</p>
+            <p className="rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-sm text-muted-foreground">모두 끝냈어요. 잘했어요.</p>
           ) : (
             <ul className="divide-y divide-border/60 rounded-lg border border-border/60">
               {unfinished.map((t) => (
                 <li key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
                   <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
-                  <div role="radiogroup" aria-label={`Where ${t.title} goes`} className="flex gap-1">
-                    {([["tomorrow", "Tomorrow"], ["next_week", "Next week"], ["backlog", "Backlog"], ["archive", "Archive"]] as const).map(([v, label]) => (
+                  <div role="radiogroup" aria-label={`${t.title}의 이동 위치`} className="flex gap-1">
+                    {([["tomorrow", "내일"], ["next_week", "다음 주"], ["backlog", "백로그"], ["archive", "보관"]] as const).map(([v, label]) => (
                       <button
                         key={v}
                         role="radio"
@@ -189,10 +189,10 @@ export default function ShutdownPage() {
       {step === 2 && (
         <section className="space-y-5">
           <div>
-            <h2 className="text-xl font-semibold">Reflect</h2>
-            <p className="mt-1 text-sm text-muted-foreground">How did {dayLabel} go?</p>
+            <h2 className="text-xl font-semibold">회고</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{dayLabel}은(는) 어땠나요?</p>
           </div>
-          <div role="radiogroup" aria-label="How the day felt" className="flex gap-2">
+          <div role="radiogroup" aria-label="오늘 하루는 어땠나요" className="flex gap-2">
             {DAY_EMOJIS.map((e) => (
               <button
                 key={e}
@@ -209,14 +209,14 @@ export default function ShutdownPage() {
             value={notesValue}
             onChange={(e) => setNotes(e.target.value)}
             rows={8}
-            aria-label="Reflection notes"
-            placeholder="What went well? What would you change? (Markdown works)"
+            aria-label="회고 메모"
+            placeholder="잘된 점은? 바꾸고 싶은 점은? (마크다운 사용 가능)"
             className="w-full rounded-lg border border-border/60 bg-transparent p-3 text-sm outline-hidden focus:border-primary"
           />
           <div>
-            <h3 className="mb-2 text-sm font-medium">Highlights</h3>
+            <h3 className="mb-2 text-sm font-medium">하이라이트</h3>
             {completed.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Complete tasks to highlight them.</p>
+              <p className="text-sm text-muted-foreground">할 일을 완료하면 하이라이트로 표시돼요.</p>
             ) : (
               <ul className="space-y-1">
                 {completed.map((t) => (
@@ -244,13 +244,13 @@ export default function ShutdownPage() {
 
       <div className="mt-8 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</Button>
-          <Link to="/app/shutdown" className="text-xs text-muted-foreground hover:text-foreground">Past shutdowns</Link>
+          <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>이전</Button>
+          <Link to="/app/shutdown" className="text-xs text-muted-foreground hover:text-foreground">지난 하루 마무리</Link>
         </div>
         {step < STEPS.length - 1 ? (
-          <Button onClick={() => setStep(step + 1)}>Next</Button>
+          <Button onClick={() => setStep(step + 1)}>다음</Button>
         ) : (
-          <Button onClick={() => void finish()} disabled={finishing}>Finish shutdown</Button>
+          <Button onClick={() => void finish()} disabled={finishing}>하루 마무리 완료</Button>
         )}
       </div>
     </div>
@@ -273,7 +273,7 @@ function WorkedRow({
       {estimate && (
         <span
           className={cn("text-xs tabular-nums", cmp === "over" ? "text-destructive" : cmp === "under" ? "text-emerald-500" : "text-muted-foreground")}
-          title="Actual compared with planned"
+          title="계획 대비 실제"
         >
           planned {formatMins(estimate)}
         </span>
@@ -282,7 +282,7 @@ function WorkedRow({
         <PopoverTrigger asChild>
           <button
             type="button"
-            aria-label={`Edit actual time for ${row.title}`}
+            aria-label={`${row.title} 실제 시간 수정`}
             className="rounded bg-muted/60 px-2 py-0.5 text-sm font-medium tabular-nums hover:bg-muted"
           >
             {formatMins(row.actual)}
@@ -290,7 +290,7 @@ function WorkedRow({
         </PopoverTrigger>
         <PopoverContent className="w-auto p-0" align="end">
           <DurationPicker
-            label="Actual"
+            label="실제"
             value={row.actual || null}
             onChange={(m) => {
               onSetActual(m);

@@ -28,8 +28,8 @@ describe("backlog helpers", () => {
     expect(dueState("2026-12-03", "2026-12-03")).toBe("today");
     expect(dueState("2026-12-05", "2026-12-03")).toBe("soon");
     expect(dueState("2026-12-20", "2026-12-03")).toBe("later");
-    expect(dueLabel("2026-12-01", "2026-12-03")).toBe("2d overdue");
-    expect(dueLabel("2026-12-04", "2026-12-03")).toBe("Due tomorrow");
+    expect(dueLabel("2026-12-01", "2026-12-03")).toBe("2일 지남");
+    expect(dueLabel("2026-12-04", "2026-12-03")).toBe("내일 마감");
   });
   it("groups by horizon in order and drops empty groups", () => {
     const g = groupByHorizon([

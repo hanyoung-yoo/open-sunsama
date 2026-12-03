@@ -88,7 +88,7 @@ export function TaskRow({
         {/* Subtasks Toggle */}
         {hasSubtasks ? (
           <button
-            aria-label={showSubtasks ? "Collapse subtasks" : "Expand subtasks"}
+            aria-label={showSubtasks ? "하위 할 일 접기" : "하위 할 일 펼치기"}
             aria-expanded={showSubtasks}
             onClick={handleToggleSubtasks}
             className="shrink-0 p-0.5 -ml-0.5 rounded hover:bg-accent transition-colors"
@@ -103,11 +103,11 @@ export function TaskRow({
           <div className="w-4 shrink-0" />
         )}
 
-        <WithShortcut label={isCompleted ? "Reopen task" : "Complete task"} shortcut="completeTask">
+        <WithShortcut label={isCompleted ? "완료 취소" : "할 일 완료"} shortcut="completeTask">
         <button
           role="checkbox"
           aria-checked={isCompleted}
-          aria-label={isCompleted ? "Reopen task" : "Complete task"}
+          aria-label={isCompleted ? "완료 취소" : "할 일 완료"}
           onClick={(e) => {
             e.stopPropagation();
             onComplete();
@@ -147,14 +147,14 @@ export function TaskRow({
 
         <Popover open={durationOpen} onOpenChange={setDurationOpen}>
           <PopoverTrigger asChild>
-            <button type="button" aria-label="Edit planned time" onClick={(e) => e.stopPropagation()}
+            <button type="button" aria-label="예상 시간 수정" onClick={(e) => e.stopPropagation()}
               className="flex items-center gap-1 rounded px-1 py-1 text-xs text-muted-foreground tabular-nums hover:bg-accent">
               <Clock className="h-3 w-3" />
               {task.estimatedMins ? formatDuration(task.estimatedMins) : "—"}
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" align="end" onClick={(e) => e.stopPropagation()}>
-            <DurationPicker value={task.estimatedMins} label="Planned" shortcut={TIME_EDIT_KEYS.planned.toUpperCase()}
+            <DurationPicker value={task.estimatedMins} label="예상 시간" shortcut={TIME_EDIT_KEYS.planned.toUpperCase()}
               onChange={(estimatedMins) => { updateTask.mutate({ id: task.id, data: { estimatedMins } }); setDurationOpen(false); }}
               onClose={() => setDurationOpen(false)} />
           </PopoverContent>
@@ -171,7 +171,7 @@ export function TaskRow({
               onClick={(e) => e.stopPropagation()}
             >
               <button
-                aria-label={`${subtask.completed ? "Reopen" : "Complete"} ${subtask.title}`}
+                aria-label={`${subtask.completed ? "완료 취소" : "완료"}: ${subtask.title}`}
                 onClick={(e) => handleSubtaskToggle(e, subtask.id, subtask.completed)}
                 className={cn(
                   "flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full border transition-colors cursor-pointer",

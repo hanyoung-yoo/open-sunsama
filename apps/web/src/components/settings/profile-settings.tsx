@@ -72,7 +72,7 @@ export function ProfileSettings() {
     if (!validation.valid) {
       toast({
         variant: "destructive",
-        title: "Invalid file",
+        title: "사용할 수 없는 파일이에요",
         description: validation.error,
       });
       // Reset the input
@@ -104,15 +104,15 @@ export function ProfileSettings() {
         timezoneManuallySet: dirtyFields.timezone === true,
       });
       toast({
-        title: "Profile updated",
-        description: "Your profile has been updated successfully.",
+        title: "프로필을 저장했어요",
+        description: "프로필을 저장했어요.",
       });
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Update failed",
+        title: "저장에 실패했어요",
         description:
-          error instanceof Error ? error.message : "Could not update profile",
+          error instanceof Error ? error.message : "프로필을 저장할 수 없어요",
       });
     } finally {
       setIsLoading(false);
@@ -122,9 +122,9 @@ export function ProfileSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Profile</CardTitle>
+        <CardTitle>프로필</CardTitle>
         <CardDescription>
-          Update your personal information and preferences
+          개인 정보와 설정을 수정해요
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -138,7 +138,7 @@ export function ProfileSettings() {
               accept="image/*"
               onChange={handleFileChange}
               className="hidden"
-              aria-label="Upload avatar"
+              aria-label="프로필 사진 올리기"
             />
             
             {/* Clickable avatar with hover overlay */}
@@ -147,7 +147,7 @@ export function ProfileSettings() {
               onClick={handleAvatarClick}
               disabled={isUploadingAvatar}
               className="group relative rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              aria-label="Change avatar"
+              aria-label="프로필 사진 바꾸기"
             >
               <Avatar className="h-20 w-20">
                 <AvatarImage src={getAvatarUrl(user?.avatarUrl)} />
@@ -186,11 +186,11 @@ export function ProfileSettings() {
                     Uploading...
                   </>
                 ) : (
-                  "Change Avatar"
+                  "프로필 사진 바꾸기"
                 )}
               </Button>
               <p className="mt-1 text-xs text-muted-foreground">
-                JPG, PNG or GIF. Max 2MB.
+                JPG, PNG, GIF · 최대 2MB
               </p>
             </div>
           </div>
@@ -200,10 +200,10 @@ export function ProfileSettings() {
           {/* Form Fields */}
           <div className="grid gap-4">
             <div className="grid gap-2">
-              <Label htmlFor="name">Display Name</Label>
+              <Label htmlFor="name">표시 이름</Label>
               <Input
                 id="name"
-                {...register("name", { required: "Name is required" })}
+                {...register("name", { required: "이름을 입력해 주세요" })}
                 disabled={isLoading}
               />
               {errors.name && (
@@ -212,7 +212,7 @@ export function ProfileSettings() {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">이메일</Label>
               <Input
                 id="email"
                 type="email"
@@ -221,12 +221,12 @@ export function ProfileSettings() {
                 className="bg-muted"
               />
               <p className="text-xs text-muted-foreground">
-                Email cannot be changed
+                이메일은 바꿀 수 없어요
               </p>
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="timezone">Timezone</Label>
+              <Label htmlFor="timezone">시간대</Label>
               <Controller
                 name="timezone"
                 control={control}
@@ -245,7 +245,7 @@ export function ProfileSettings() {
           <div className="flex justify-end">
             <Button type="submit" disabled={isLoading || !isDirty}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Changes
+              변경 저장
             </Button>
           </div>
         </form>

@@ -40,7 +40,7 @@ export function useTaskAttachments(taskId: string) {
     queryFn: async (): Promise<Attachment[]> => {
       const token = localStorage.getItem("open_sunsama_token");
       if (!token) {
-        throw new Error("Not authenticated");
+        throw new Error("로그인이 필요해요");
       }
 
       const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
@@ -87,7 +87,7 @@ export function useTaskAttachments(taskId: string) {
 
       const token = localStorage.getItem("open_sunsama_token");
       if (!token) {
-        throw new Error("Not authenticated");
+        throw new Error("로그인이 필요해요");
       }
 
       const formData = new FormData();
@@ -121,15 +121,15 @@ export function useTaskAttachments(taskId: string) {
       );
 
       toast({
-        title: "File uploaded",
-        description: `"${newAttachment.filename}" has been uploaded.`,
+        title: "파일을 올렸어요",
+        description: `"${newAttachment.filename}"을(를) 올렸어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Upload failed",
-        description: error instanceof Error ? error.message : "Could not upload file",
+        title: "업로드에 실패했어요",
+        description: error instanceof Error ? error.message : "파일을 올릴 수 없어요",
       });
     },
   });
@@ -139,7 +139,7 @@ export function useTaskAttachments(taskId: string) {
     mutationFn: async (attachmentId: string): Promise<string> => {
       const token = localStorage.getItem("open_sunsama_token");
       if (!token) {
-        throw new Error("Not authenticated");
+        throw new Error("로그인이 필요해요");
       }
 
       const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
@@ -170,15 +170,15 @@ export function useTaskAttachments(taskId: string) {
       );
 
       toast({
-        title: "File deleted",
-        description: "The attachment has been deleted.",
+        title: "파일을 삭제했어요",
+        description: "첨부 파일을 삭제했어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Delete failed",
-        description: error instanceof Error ? error.message : "Could not delete file",
+        title: "삭제에 실패했어요",
+        description: error instanceof Error ? error.message : "파일을 삭제할 수 없어요",
       });
     },
   });

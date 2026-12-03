@@ -128,7 +128,7 @@ export function useUpdateIdeaSubtask() {
       const nextCompleted = input.completed;
       try {
         record({
-          label: nextCompleted ? "Complete subtask" : "Uncomplete subtask",
+          label: nextCompleted ? "하위 할 일 완료" : "하위 할 일 완료 취소",
           undo: async () => {
             await getApi().ideas.subtasks.update(ideaId, subtaskId, {
               completed: prevCompleted,

@@ -6,8 +6,7 @@ import type {
   QuickScheduleInput,
   AutoScheduleInput,
 } from "@open-sunsama/types";
-import { type MirrorBlock, mirrorCreate, mirrorUpdate, mirrorDelete } from "@/lib/calendar-mirror";
-import { getTaskCalendarId } from "@/lib/task-calendar";
+import { type MirrorBlock, mirrorSync, mirrorDelete } from "@/lib/calendar-mirror";
 import { getApi } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { timeBlockKeys } from "@/lib/query-keys";
@@ -23,9 +22,8 @@ export function useCreateTimeBlock() {
     mutationFn: async (data: CreateTimeBlockInput): Promise<TimeBlock> => {
       const api = getApi();
       const created = await api.timeBlocks.create(data);
-      // With a task calendar set in settings, the timebox is also written there as an event.
-      const calendarId = getTaskCalendarId();
-      if (calendarId && !created.externalEventId) void mirrorCreate(created as unknown as MirrorBlock, calendarId);
+      // The timebox is also written as an event to its channel's calendar, or the default from settings.
+      if (!created.externalEventId) void mirrorSync(created as unknown as MirrorBlock);
       return created;
     },
     onSuccess: (newTimeBlock) => {
@@ -40,15 +38,15 @@ export function useCreateTimeBlock() {
       );
 
       toast({
-        title: "Time block created",
-        description: `"${newTimeBlock.title}" has been scheduled.`,
+        title: "타임블록을 만들었어요",
+        description: `"${newTimeBlock.title}"을(를) 일정에 배치했어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to create time block",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "타임블록을 만들지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -70,7 +68,7 @@ export function useUpdateTimeBlock() {
     }): Promise<TimeBlock> => {
       const api = getApi();
       const updated = await api.timeBlocks.update(id, data);
-      void mirrorUpdate(updated as unknown as MirrorBlock);
+      void mirrorSync(updated as unknown as MirrorBlock);
       return updated;
     },
     onSuccess: (updatedTimeBlock) => {
@@ -86,8 +84,8 @@ export function useUpdateTimeBlock() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to update time block",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "타임블록을 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -115,15 +113,15 @@ export function useDeleteTimeBlock() {
       queryClient.invalidateQueries({ queryKey: timeBlockKeys.lists() });
 
       toast({
-        title: "Time block deleted",
-        description: "The time block has been deleted.",
+        title: "타임블록을 삭제했어요",
+        description: "타임블록을 삭제했어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to delete time block",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "타임블록을 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -149,15 +147,15 @@ export function useQuickSchedule() {
       );
 
       toast({
-        title: "Task scheduled",
-        description: `"${newTimeBlock.title}" has been added to your calendar.`,
+        title: "할 일을 일정에 배치했어요",
+        description: `"${newTimeBlock.title}"을(를) 캘린더에 추가했어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to schedule task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 일정에 배치하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -184,15 +182,15 @@ export function useAutoSchedule() {
       );
 
       toast({
-        title: "Task scheduled",
-        description: `"${newTimeBlock.title}" has been added to your calendar.`,
+        title: "할 일을 일정에 배치했어요",
+        description: `"${newTimeBlock.title}"을(를) 캘린더에 추가했어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to schedule task",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "할 일을 일정에 배치하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });

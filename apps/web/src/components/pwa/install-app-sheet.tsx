@@ -20,7 +20,7 @@ interface InstallAppSheetProps {
 }
 
 /**
- * Shows how to add Open Sunsama to the Home Screen on this phone's browser:
+ * Shows how to add HyCalendar to the Home Screen on this phone's browser:
  * an animated phone acting out the taps, with the matching step highlighted.
  * Where the browser supports it (Chrome on Android), one button installs.
  */
@@ -57,10 +57,10 @@ export function InstallAppSheet({ open, onOpenChange }: InstallAppSheetProps) {
       <BottomSheetContent onDismiss={() => onOpenChange(false)}>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">
           <DialogTitle className="text-center text-[19px] font-semibold leading-snug tracking-tight">
-            Put Open Sunsama on your Home Screen
+            HyCalendar를 홈 화면에 추가하세요
           </DialogTitle>
           <DialogDescription className="mx-auto mt-1.5 max-w-[300px] text-center text-sm text-muted-foreground">
-            It opens full screen like any app, one tap from your day.
+            다른 앱처럼 전체 화면으로 열려서 하루 계획이 한 번에 열려요.
           </DialogDescription>
 
           <div className="relative mx-auto mt-4 flex justify-center overflow-hidden rounded-[28px] bg-linear-to-b from-orange-50 to-orange-100/40 py-5 dark:from-orange-500/10 dark:to-transparent">
@@ -115,7 +115,7 @@ export function InstallAppSheet({ open, onOpenChange }: InstallAppSheetProps) {
                 onClick={() => onOpenChange(false)}
                 className="h-11 flex-1 rounded-full text-[15px] font-medium text-muted-foreground active:bg-muted"
               >
-                Not now
+나중에
               </button>
               <button
                 type="button"
@@ -123,7 +123,7 @@ export function InstallAppSheet({ open, onOpenChange }: InstallAppSheetProps) {
                 className="flex h-11 flex-2 items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground shadow-xs shadow-primary/30 active:scale-[0.98]"
               >
                 <Download className="h-4 w-4" />
-                Install app
+앱 설치
               </button>
             </>
           ) : (
@@ -133,14 +133,14 @@ export function InstallAppSheet({ open, onOpenChange }: InstallAppSheetProps) {
                 onClick={() => onOpenChange(false)}
                 className="h-11 flex-1 rounded-full text-[15px] font-medium text-muted-foreground active:bg-muted"
               >
-                Not now
+나중에
               </button>
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
                 className="h-11 flex-2 rounded-full bg-foreground text-[15px] font-semibold text-background active:scale-[0.98]"
               >
-                Got it
+확인
               </button>
             </>
           )}

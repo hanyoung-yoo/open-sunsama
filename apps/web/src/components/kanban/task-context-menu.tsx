@@ -81,7 +81,7 @@ export function TaskContextMenu({
   const snoozeFor = (kind: "day" | "week") => {
     const until = snoozeDate(kind, format(new Date(), "yyyy-MM-dd"));
     updateTask.mutate({ id: task.id, data: { scheduledDate: null, snoozeUntil: until } });
-    toast({ title: `Snoozed until ${until}` });
+    toast({ title: `${until}까지 미뤘어요` });
   };
 
   // Fetch tasks for the same date/backlog to support reordering
@@ -129,8 +129,8 @@ export function TaskContextMenu({
     await reorderTasks.mutateAsync({ date: dateKey, taskIds: newOrder });
 
     toast({
-      title: "Task moved to top",
-      description: `"${task.title}" moved to top of the list.`,
+      title: "맨 위로 옮겼어요",
+      description: `"${task.title}"을(를) 목록 맨 위로 옮겼어요.`,
     });
   };
 
@@ -152,8 +152,8 @@ export function TaskContextMenu({
     await reorderTasks.mutateAsync({ date: dateKey, taskIds: newOrder });
 
     toast({
-      title: "Task moved to bottom",
-      description: `"${task.title}" moved to bottom of the list.`,
+      title: "맨 아래로 옮겼어요",
+      description: `"${task.title}"을(를) 목록 맨 아래로 옮겼어요.`,
     });
   };
 
@@ -171,8 +171,8 @@ export function TaskContextMenu({
     });
 
     toast({
-      title: "Task deferred",
-      description: `"${task.title}" moved to ${format(nextMonday, "EEEE, MMM d")}.`,
+      title: "할 일을 미뤘어요",
+      description: `"${task.title}" moved to ${format(nextMonday, "M월 d일 (EEE)")}.`,
     });
   };
 
@@ -185,8 +185,8 @@ export function TaskContextMenu({
     });
 
     toast({
-      title: "Task deferred",
-      description: `"${task.title}" moved to backlog.`,
+      title: "할 일을 미뤘어요",
+      description: `"${task.title}"을(를) 백로그로 옮겼어요.`,
     });
   };
 
@@ -197,8 +197,8 @@ export function TaskContextMenu({
     });
 
     toast({
-      title: "Priority updated",
-      description: `"${task.title}" priority set to ${PRIORITY_LABELS[priority]}.`,
+      title: "우선순위를 바꿨어요",
+      description: `"${task.title}"의 우선순위를 ${PRIORITY_LABELS[priority]}(으)로 바꿨어요.`,
     });
   };
 
@@ -209,7 +209,7 @@ export function TaskContextMenu({
       data: { subtasksHidden: newHiddenState },
     });
     toast({
-      title: newHiddenState ? "Subtasks hidden" : "Subtasks shown",
+      title: newHiddenState ? "하위 할 일 숨김" : "하위 할 일 표시",
     });
   };
 
@@ -223,8 +223,8 @@ export function TaskContextMenu({
     });
 
     toast({
-      title: "Task duplicated",
-      description: `A copy of "${task.title}" has been created.`,
+      title: "할 일을 복제했어요",
+      description: `"${task.title}"의 사본을 만들었어요.`,
     });
   };
 
@@ -245,19 +245,19 @@ export function TaskContextMenu({
     await deleteTask.mutateAsync(task.id);
 
     toast({
-      title: "Task removed",
-      description: `"${deletedTask.title}" has been removed.`,
+      title: "할 일을 삭제했어요",
+      description: `"${deletedTask.title}"을(를) 삭제했어요.`,
       action: (
         <button
           className="text-primary hover:underline text-sm font-medium"
           onClick={async () => {
             toast({
-              title: "Cannot undo",
-              description: "Task deletion cannot be undone.",
+              title: "되돌릴 수 없어요",
+              description: "삭제한 할 일은 되돌릴 수 없어요.",
             });
           }}
         >
-          Undo
+          되돌리기
         </button>
       ),
     });
@@ -271,7 +271,7 @@ export function TaskContextMenu({
           {/* Focus */}
           <ContextMenuItem onClick={handleFocus}>
             <Focus className="mr-2 h-4 w-4" />
-            Focus
+            집중
             <ContextMenuShortcut>
               {SHORTCUTS.focus && formatShortcut(SHORTCUTS.focus)}
             </ContextMenuShortcut>
@@ -280,7 +280,7 @@ export function TaskContextMenu({
           {/* Add to calendar */}
           <ContextMenuItem onClick={handleAddToCalendar}>
             <Calendar className="mr-2 h-4 w-4" />
-            Add to calendar
+            캘린더에 추가
             <ContextMenuShortcut>
               {SHORTCUTS.addToCalendar &&
                 formatShortcut(SHORTCUTS.addToCalendar)}
@@ -292,7 +292,7 @@ export function TaskContextMenu({
           {/* Move to top */}
           <ContextMenuItem onClick={handleMoveToTop}>
             <ArrowUp className="mr-2 h-4 w-4" />
-            Move to top
+            맨 위로 이동
             <ContextMenuShortcut>
               {SHORTCUTS.moveToTop && formatShortcut(SHORTCUTS.moveToTop)}
             </ContextMenuShortcut>
@@ -301,7 +301,7 @@ export function TaskContextMenu({
           {/* Move to bottom */}
           <ContextMenuItem onClick={handleMoveToBottom}>
             <ArrowDown className="mr-2 h-4 w-4" />
-            Move to bottom
+            맨 아래로 이동
             <ContextMenuShortcut>
               {SHORTCUTS.moveToBottom && formatShortcut(SHORTCUTS.moveToBottom)}
             </ContextMenuShortcut>
@@ -312,7 +312,7 @@ export function TaskContextMenu({
           {/* Defer to next week */}
           <ContextMenuItem onClick={handleDeferToNextWeek}>
             <CalendarArrowUp className="mr-2 h-4 w-4" />
-            Defer to next week
+            다음 주로 미루기
             <ContextMenuShortcut>
               {SHORTCUTS.deferToNextWeek &&
                 formatShortcut(SHORTCUTS.deferToNextWeek)}
@@ -321,7 +321,7 @@ export function TaskContextMenu({
 
           <ContextMenuItem onClick={handleDeferToBacklog}>
             <Archive className="mr-2 h-4 w-4" />
-            Defer to backlog
+            백로그로 미루기
             <ContextMenuShortcut>
               {SHORTCUTS.moveToBacklog &&
                 formatShortcut(SHORTCUTS.moveToBacklog)}
@@ -331,17 +331,17 @@ export function TaskContextMenu({
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <AlarmClock className="mr-2 h-4 w-4" />
-              Snooze
+              미루기
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
-              <ContextMenuItem onClick={() => snoozeFor("day")}>Snooze one day</ContextMenuItem>
-              <ContextMenuItem onClick={() => snoozeFor("week")}>Snooze one week</ContextMenuItem>
-              <ContextMenuItem onSelect={() => setSnoozeOpen(true)}>Pick a date…</ContextMenuItem>
+              <ContextMenuItem onClick={() => snoozeFor("day")}>하루 미루기</ContextMenuItem>
+              <ContextMenuItem onClick={() => snoozeFor("week")}>일주일 미루기</ContextMenuItem>
+              <ContextMenuItem onSelect={() => setSnoozeOpen(true)}>날짜 선택…</ContextMenuItem>
               {task.snoozeUntil && (
                 <ContextMenuItem
                   onClick={() => updateTask.mutate({ id: task.id, data: { snoozeUntil: null } })}
                 >
-                  Cancel snooze
+                  미루기 취소
                 </ContextMenuItem>
               )}
             </ContextMenuSubContent>
@@ -352,7 +352,7 @@ export function TaskContextMenu({
               <ContextMenuSub>
                 <ContextMenuSubTrigger>
                   <Hourglass className="mr-2 h-4 w-4" />
-                  Time horizon
+                  시기
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent>
                   {HORIZON_ORDER.map((h) => (
@@ -369,14 +369,14 @@ export function TaskContextMenu({
               <ContextMenuSub>
                 <ContextMenuSubTrigger>
                   <FolderOpen className="mr-2 h-4 w-4" />
-                  Move to folder
+                  폴더로 이동
                 </ContextMenuSubTrigger>
                 <ContextMenuSubContent>
                   <ContextMenuItem
                     className={cn(!task.backlogFolderId && "bg-accent")}
                     onClick={() => updateTask.mutate({ id: task.id, data: { backlogFolderId: null } })}
                   >
-                    No folder
+                    폴더 없음
                   </ContextMenuItem>
                   {folders.map((f) => (
                     <ContextMenuItem
@@ -398,7 +398,7 @@ export function TaskContextMenu({
             }
           >
             <Archive className="mr-2 h-4 w-4" />
-            Archive
+            보관
           </ContextMenuItem>
 
           <ContextMenuSeparator />
@@ -407,7 +407,7 @@ export function TaskContextMenu({
           <ContextMenuSub>
             <ContextMenuSubTrigger>
               <Flag className="mr-2 h-4 w-4" />
-              Priority
+              우선순위
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
               {PRIORITIES.map((priority) => (
@@ -436,7 +436,7 @@ export function TaskContextMenu({
               ) : (
                 <EyeOff className="mr-2 h-4 w-4" />
               )}
-              {task.subtasksHidden ? "Show subtasks" : "Hide subtasks"}
+              {task.subtasksHidden ? "하위 할 일 보기" : "하위 할 일 숨기기"}
               <ContextMenuShortcut>
                 {SHORTCUTS.hideSubtasks &&
                   formatShortcut(SHORTCUTS.hideSubtasks)}
@@ -447,7 +447,7 @@ export function TaskContextMenu({
           {/* Duplicate */}
           <ContextMenuItem onClick={handleDuplicate}>
             <Copy className="mr-2 h-4 w-4" />
-            Duplicate
+            복제
             <ContextMenuShortcut>
               {SHORTCUTS.duplicate && formatShortcut(SHORTCUTS.duplicate)}
             </ContextMenuShortcut>
@@ -469,7 +469,7 @@ export function TaskContextMenu({
             className="text-destructive focus:text-destructive focus:bg-destructive/10"
           >
             <Trash2 className="mr-2 h-4 w-4" />
-            Remove from tasks
+            할 일에서 삭제
             <ContextMenuShortcut>
               {SHORTCUTS.deleteTask && formatShortcut(SHORTCUTS.deleteTask)}
             </ContextMenuShortcut>

@@ -151,18 +151,18 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
   const today = format(new Date(), "yyyy-MM-dd");
   const menuSections: MenuSection[] = React.useMemo(() => [
     {
-      title: "Work",
+      title: "작업",
       items: [
         {
           id: "search",
           icon: Search,
-          label: "Search tasks, ideas, events",
+          label: "할 일, 아이디어, 일정 검색",
           onClick: openSearch,
         },
         {
           id: "backlog",
           icon: Inbox,
-          label: "Backlog",
+          label: "백로그",
           href: "/app/tasks?backlog=1",
         },
         ...(showInstall
@@ -170,7 +170,7 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
               {
                 id: "install",
                 icon: Smartphone,
-                label: "Add to Home Screen",
+                label: "홈 화면에 추가",
                 onClick: () => setInstallOpen(true),
               },
             ]
@@ -178,58 +178,58 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
       ],
     },
     {
-      title: "Rituals",
+      title: "루틴",
       items: [
-        { id: "plan", icon: Sun, label: "Daily plan", href: `/app/plan/${today}` },
-        { id: "shutdown", icon: Moon, label: "Daily shutdown", href: `/app/shutdown/${today}` },
-        { id: "week", icon: Target, label: "This week", href: "/app/week" },
-        { id: "week-plan", icon: Target, label: "Weekly plan", href: "/app/week/plan" },
-        { id: "week-review", icon: Target, label: "Weekly review", href: "/app/week/review" },
+        { id: "plan", icon: Sun, label: "하루 계획", href: `/app/plan/${today}` },
+        { id: "shutdown", icon: Moon, label: "하루 마무리", href: `/app/shutdown/${today}` },
+        { id: "week", icon: Target, label: "이번 주", href: "/app/week" },
+        { id: "week-plan", icon: Target, label: "주간 계획", href: "/app/week/plan" },
+        { id: "week-review", icon: Target, label: "주간 회고", href: "/app/week/review" },
       ],
     },
     {
-      title: "Settings",
+      title: "설정",
       items: [
         {
           id: "profile",
           icon: User,
-          label: "Profile",
+          label: "프로필",
           href: "/app/settings?tab=profile",
         },
         {
           id: "security",
           icon: Lock,
-          label: "Security",
+          label: "보안",
           href: "/app/settings?tab=security",
         },
         {
           id: "appearance",
           icon: Palette,
-          label: "Appearance",
+          label: "화면",
           href: "/app/settings?tab=appearance",
         },
         {
           id: "tasks",
           icon: ListTodo,
-          label: "Task defaults",
+          label: "할 일 기본값",
           href: "/app/settings?tab=tasks",
         },
         {
           id: "routines",
           icon: Repeat,
-          label: "Routines",
+          label: "루틴",
           href: "/app/settings?tab=routines",
         },
         {
           id: "calendars",
           icon: CalendarDays,
-          label: "Calendars",
+          label: "캘린더",
           href: "/app/settings?tab=calendars",
         },
         {
           id: "notifications",
           icon: Bell,
-          label: "Notifications",
+          label: "알림",
           href: "/app/settings?tab=notifications",
         },
         {
@@ -237,7 +237,7 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
           // falls back to the Profile tab.
           id: "api",
           icon: Key,
-          label: "API Keys",
+          label: "API 키",
           href: "/app/settings?tab=api",
         },
         {
@@ -249,12 +249,12 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
       ],
     },
     {
-      title: "Account",
+      title: "계정",
       items: [
         {
           id: "logout",
           icon: LogOut,
-          label: "Log out",
+          label: "로그아웃",
           onClick: handleLogout,
           destructive: true,
         },
@@ -269,7 +269,7 @@ export function MobileMoreMenu({ onLogout }: MobileMoreMenuProps) {
     <div className="flex h-full flex-col overflow-hidden bg-background">
       {/* Header */}
       <div className="shrink-0 px-4 py-4 border-b border-border/40">
-        <h1 className="text-xl font-semibold">More</h1>
+        <h1 className="text-xl font-semibold">더보기</h1>
       </div>
 
       {/* Scrollable content */}

@@ -58,7 +58,7 @@ export function ConnectIntegrationDialog({
       (field) => !values[field.key]?.trim()
     );
     if (missing) {
-      setError(`${missing.label} is required`);
+      setError(`${missing.label}을(를) 입력해 주세요`);
       return;
     }
 
@@ -128,7 +128,7 @@ export function ConnectIntegrationDialog({
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
             >
-              Where do I find this?
+              어디서 찾나요?
               <ExternalLink className="h-3 w-3" />
             </a>
 
@@ -146,13 +146,13 @@ export function ConnectIntegrationDialog({
               onClick={() => handleOpenChange(false)}
               disabled={connectMutation.isPending}
             >
-              Cancel
+              취소
             </Button>
             <Button type="submit" disabled={connectMutation.isPending}>
               {connectMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Connect
+              연결
             </Button>
           </DialogFooter>
         </form>

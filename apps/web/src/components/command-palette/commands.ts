@@ -44,10 +44,10 @@ export const COMMANDS: Command[] = [
   // Actions (most useful first)
   {
     id: "add-task",
-    title: "Add New Task",
+    title: "새 할 일 추가",
     shortcut: "A",
     category: "actions",
-    keywords: ["add", "create", "new", "task"],
+    keywords: ["add", "create", "new", "task", "추가", "새", "할 일"],
     icon: "Plus",
     priority: 1,
     action: (ctx) => {
@@ -57,10 +57,10 @@ export const COMMANDS: Command[] = [
   },
   {
     id: "shortcuts",
-    title: "Keyboard Shortcuts",
+    title: "단축키",
     shortcut: "?",
     category: "actions",
-    keywords: ["shortcuts", "keyboard", "help", "keys", "hotkeys"],
+    keywords: ["shortcuts", "keyboard", "help", "keys", "hotkeys", "단축키", "도움말"],
     icon: "Keyboard",
     priority: 2,
     action: (ctx) => {
@@ -71,9 +71,9 @@ export const COMMANDS: Command[] = [
 
   {
     id: "import-task",
-    title: "Import Task from Link",
+    title: "링크에서 할 일 가져오기",
     category: "actions",
-    keywords: ["import", "link", "paste", "todoist", "integration", "source"],
+    keywords: ["import", "link", "paste", "todoist", "integration", "source", "가져오기", "링크"],
     icon: "Download",
     priority: 3,
     action: (ctx) => {
@@ -85,9 +85,9 @@ export const COMMANDS: Command[] = [
   // Navigation
   {
     id: "tasks",
-    title: "Tasks",
+    title: "할 일",
     category: "navigation",
-    keywords: ["tasks", "board", "kanban", "home", "today"],
+    keywords: ["tasks", "board", "kanban", "home", "today", "할 일", "보드", "오늘", "홈"],
     icon: "CheckSquare",
     priority: 10,
     action: (ctx) => {
@@ -97,9 +97,9 @@ export const COMMANDS: Command[] = [
   },
   {
     id: "calendar",
-    title: "Calendar",
+    title: "캘린더",
     category: "navigation",
-    keywords: ["calendar", "timeline", "schedule", "time", "blocks"],
+    keywords: ["calendar", "timeline", "schedule", "time", "blocks", "캘린더", "일정", "타임블록"],
     icon: "Calendar",
     priority: 11,
     action: (ctx) => {
@@ -109,9 +109,9 @@ export const COMMANDS: Command[] = [
   },
   {
     id: "tasks-list",
-    title: "All Tasks",
+    title: "모든 할 일",
     category: "navigation",
-    keywords: ["all", "tasks", "list", "view", "manage"],
+    keywords: ["all", "tasks", "list", "view", "manage", "전체", "목록", "모든"],
     icon: "List",
     priority: 12,
     action: (ctx) => {
@@ -121,9 +121,9 @@ export const COMMANDS: Command[] = [
   },
   {
     id: "settings",
-    title: "Settings",
+    title: "설정",
     category: "navigation",
-    keywords: ["settings", "preferences", "config", "account"],
+    keywords: ["settings", "preferences", "config", "account", "설정", "계정"],
     icon: "Settings",
     priority: 20,
     action: (ctx) => {
@@ -135,9 +135,9 @@ export const COMMANDS: Command[] = [
   // Theme (lower priority, revealed by search)
   {
     id: "theme-light",
-    title: "Light Mode",
+    title: "라이트 모드",
     category: "settings",
-    keywords: ["theme", "light", "mode", "appearance", "bright"],
+    keywords: ["theme", "light", "mode", "appearance", "bright", "테마", "라이트", "밝게"],
     icon: "Sun",
     priority: 30,
     action: (ctx) => {
@@ -147,9 +147,9 @@ export const COMMANDS: Command[] = [
   },
   {
     id: "theme-dark",
-    title: "Dark Mode",
+    title: "다크 모드",
     category: "settings",
-    keywords: ["theme", "dark", "mode", "appearance", "night"],
+    keywords: ["theme", "dark", "mode", "appearance", "night", "테마", "다크", "어둡게"],
     icon: "Moon",
     priority: 31,
     action: (ctx) => {
@@ -159,9 +159,9 @@ export const COMMANDS: Command[] = [
   },
   {
     id: "theme-system",
-    title: "System Theme",
+    title: "시스템 테마",
     category: "settings",
-    keywords: ["theme", "system", "auto", "mode"],
+    keywords: ["theme", "system", "auto", "mode", "테마", "시스템", "자동"],
     icon: "Monitor",
     priority: 32,
     action: (ctx) => {

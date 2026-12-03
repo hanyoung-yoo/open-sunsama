@@ -65,18 +65,18 @@ export function TaskReminderDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Task Reminders</DialogTitle>
+          <DialogTitle>할 일 알림</DialogTitle>
           <DialogDescription>
-            Configure when you want to be reminded about upcoming scheduled tasks.
+            예정된 할 일을 언제 알려드릴지 설정하세요.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6 py-4">
           <div className="flex items-center justify-between">
             <div className="space-y-0.5">
-              <Label htmlFor="task-reminders-enabled">Enable Task Reminders</Label>
+              <Label htmlFor="task-reminders-enabled">할 일 알림 사용</Label>
               <p className="text-sm text-muted-foreground">
-                Receive notifications before scheduled tasks
+                예정된 할 일 전에 알림을 받아요
               </p>
             </div>
             <Switch
@@ -89,14 +89,14 @@ export function TaskReminderDialog({
 
           {enabled && (
             <div className="space-y-2">
-              <Label htmlFor="reminder-timing">Reminder Timing</Label>
+              <Label htmlFor="reminder-timing">알림 시점</Label>
               <Select
                 value={timing.toString()}
                 onValueChange={(value) => setTiming(parseInt(value, 10))}
                 disabled={isLoading || isSaving}
               >
                 <SelectTrigger id="reminder-timing">
-                  <SelectValue placeholder="Select timing" />
+                  <SelectValue placeholder="시점 선택" />
                 </SelectTrigger>
                 <SelectContent>
                   {REMINDER_TIMING_OPTIONS.map((option) => (
@@ -107,7 +107,7 @@ export function TaskReminderDialog({
                 </SelectContent>
               </Select>
               <p className="text-sm text-muted-foreground">
-                How long before a scheduled task to send the reminder
+                예정된 할 일 얼마 전에 알릴지 정해요
               </p>
             </div>
           )}
@@ -119,11 +119,11 @@ export function TaskReminderDialog({
             onClick={() => onOpenChange(false)}
             disabled={isSaving}
           >
-            Cancel
+            취소
           </Button>
           <Button onClick={handleSave} disabled={isSaving || !hasChanges}>
             {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save Changes
+            변경 사항 저장
           </Button>
         </DialogFooter>
       </DialogContent>

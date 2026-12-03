@@ -94,7 +94,7 @@ function useCopy() {
   return { copied, copy };
 }
 
-function CopyButton({ text, field, copied, onCopy, label = "Copy" }: {
+function CopyButton({ text, field, copied, onCopy, label = "복사" }: {
   text: string;
   field: string;
   copied: string | null;
@@ -111,7 +111,7 @@ function CopyButton({ text, field, copied, onCopy, label = "Copy" }: {
       {copied === field ? (
         <>
           <Check className="h-3.5 w-3.5 text-green-500" />
-          Copied
+          복사됨
         </>
       ) : (
         <>
@@ -190,24 +190,24 @@ function ConnectorInstructions({ client, copied, onCopy }: {
         <div className="space-y-3">
           <Steps>
             <li>
-              In Claude, open <span className="font-medium">Settings → Customize → Connectors</span> and click{" "}
-              <span className="font-medium">Add</span>.
+              Claude에서 <span className="font-medium">Settings → Customize → Connectors</span>를 열고{" "}
+              <span className="font-medium">Add</span>를 누르세요.
             </li>
             <li>
-              Name it <span className="font-medium">Open Sunsama</span>, paste the connector URL as the{" "}
-              <span className="font-medium">MCP server URL</span>, and click <span className="font-medium">Continue</span>.
+              이름을 <span className="font-medium">HyCalendar</span>로 하고, 커넥터 URL을{" "}
+              <span className="font-medium">MCP server URL</span>에 붙여넣은 뒤 <span className="font-medium">Continue</span>를 누르세요.
             </li>
             <li>
-              Keep the detected sign-in settings and click <span className="font-medium">Add</span>. Then click{" "}
-              <span className="font-medium">Connect</span>, sign in to Open Sunsama, and choose{" "}
-              <span className="font-medium">Allow access</span>.
+              감지된 로그인 설정은 그대로 두고 <span className="font-medium">Add</span>를 누르세요. 이어서{" "}
+              <span className="font-medium">Connect</span>를 누르고 HyCalendar에 로그인한 다음{" "}
+              <span className="font-medium">Allow access</span>를 선택하세요.
             </li>
           </Steps>
           <p className="text-xs text-muted-foreground">
-            Works in claude.ai, Claude Desktop, and the Claude mobile apps. On Team and Enterprise plans,
-            an owner adds it under Organization settings → Connectors first.
+            claude.ai, Claude Desktop, Claude 모바일 앱에서 쓸 수 있어요. Team·Enterprise 요금제는
+            소유자가 먼저 Organization settings → Connectors에서 추가해야 해요.
           </p>
-          <ExternalButton href="https://claude.ai/new#customize/connectors">Open Claude connectors</ExternalButton>
+          <ExternalButton href="https://claude.ai/new#customize/connectors">Claude 커넥터 열기</ExternalButton>
         </div>
       );
     case "chatgpt":
@@ -215,31 +215,31 @@ function ConnectorInstructions({ client, copied, onCopy }: {
         <div className="space-y-3">
           <Steps>
             <li>
-              In ChatGPT, open <span className="font-medium">Settings → Security and login</span> and turn on{" "}
-              <span className="font-medium">Developer mode</span>.
+              ChatGPT에서 <span className="font-medium">Settings → Security and login</span>를 열고{" "}
+              <span className="font-medium">Developer mode</span>를 켜세요.
             </li>
             <li>
-              Go to <span className="font-medium">Plugins</span>, click <span className="font-medium">+</span>, name
-              it <span className="font-medium">Open Sunsama</span>, and paste the connector URL under{" "}
-              <span className="font-medium">Connection</span>.
+              <span className="font-medium">Plugins</span>로 가서 <span className="font-medium">+</span>를 누르고, 이름을{" "}
+              <span className="font-medium">HyCalendar</span>로 한 뒤 <span className="font-medium">Connection</span>에
+              커넥터 URL을 붙여넣으세요.
             </li>
             <li>
-              Leave authentication on <span className="font-medium">OAuth</span>, check{" "}
-              <span className="font-medium">I understand and want to continue</span>, click{" "}
-              <span className="font-medium">Create</span>, sign in to Open Sunsama, and choose{" "}
-              <span className="font-medium">Allow access</span>.
+              인증은 <span className="font-medium">OAuth</span>로 두고,{" "}
+              <span className="font-medium">I understand and want to continue</span>를 체크한 뒤{" "}
+              <span className="font-medium">Create</span>를 누르세요. HyCalendar에 로그인하고{" "}
+              <span className="font-medium">Allow access</span>를 선택하면 돼요.
             </li>
           </Steps>
           <p className="text-xs text-muted-foreground">
-            Developer mode is available on paid ChatGPT plans. Workspace admins may need to allow it.
+            Developer mode는 유료 ChatGPT 요금제에서 쓸 수 있어요. 워크스페이스 관리자의 허용이 필요할 수 있어요.
           </p>
-          <ExternalButton href="https://chatgpt.com/plugins">Open ChatGPT plugins</ExternalButton>
+          <ExternalButton href="https://chatgpt.com/plugins">ChatGPT 플러그인 열기</ExternalButton>
         </div>
       );
     case "claude-code":
       return (
         <div className="space-y-3">
-          <p className="text-sm">Run this in your terminal:</p>
+          <p className="text-sm">터미널에서 다음을 실행하세요:</p>
           <CodeBlock
             code={`claude mcp add --transport http open-sunsama ${MCP_URL}`}
             field="claude-code"
@@ -247,8 +247,8 @@ function ConnectorInstructions({ client, copied, onCopy }: {
             onCopy={onCopy}
           />
           <p className="text-sm text-muted-foreground">
-            Then run <code className="rounded bg-muted px-1 py-0.5 text-xs">/mcp</code> inside Claude Code,
-            pick <span className="font-medium text-foreground">open-sunsama</span>, and choose Authenticate.
+            그다음 Claude Code에서 <code className="rounded bg-muted px-1 py-0.5 text-xs">/mcp</code>를 실행하고,
+            <span className="font-medium text-foreground">open-sunsama</span>를 골라 Authenticate를 선택하세요.
           </p>
         </div>
       );
@@ -258,13 +258,12 @@ function ConnectorInstructions({ client, copied, onCopy }: {
           <Button asChild size="sm" className="h-8 gap-1.5 text-xs">
             <a href={CURSOR_INSTALL_URL}>
               <PlugZap className="h-3.5 w-3.5" />
-              Add to Cursor
+              Cursor에 추가
             </a>
           </Button>
           <p className="text-sm text-muted-foreground">
-            Or add this to <code className="rounded bg-muted px-1 py-0.5 text-xs">~/.cursor/mcp.json</code>,
-            then click <span className="font-medium text-foreground">Connect</span> next to open-sunsama in
-            Cursor Settings → MCP:
+            또는 <code className="rounded bg-muted px-1 py-0.5 text-xs">~/.cursor/mcp.json</code>에 아래를 추가한 뒤,
+            Cursor Settings → MCP에서 open-sunsama 옆의 <span className="font-medium text-foreground">Connect</span>를 누르세요:
           </p>
           <CodeBlock
             code={JSON.stringify({ mcpServers: { "open-sunsama": { url: MCP_URL } } }, null, 2)}
@@ -281,12 +280,12 @@ function ConnectorInstructions({ client, copied, onCopy }: {
           <Button asChild size="sm" className="h-8 gap-1.5 text-xs">
             <a href={VSCODE_INSTALL_URL}>
               <PlugZap className="h-3.5 w-3.5" />
-              Add to VS Code
+              VS Code에 추가
             </a>
           </Button>
           <p className="text-sm text-muted-foreground">
-            Or add this to <code className="rounded bg-muted px-1 py-0.5 text-xs">.vscode/mcp.json</code>.
-            VS Code opens the sign-in page when the server first starts:
+            또는 <code className="rounded bg-muted px-1 py-0.5 text-xs">.vscode/mcp.json</code>에 아래를 추가하세요.
+            서버가 처음 시작될 때 VS Code가 로그인 페이지를 열어요:
           </p>
           <CodeBlock
             code={JSON.stringify({ servers: { "open-sunsama": { type: "http", url: MCP_URL } } }, null, 2)}
@@ -301,19 +300,20 @@ function ConnectorInstructions({ client, copied, onCopy }: {
       return (
         <div className="space-y-3 text-sm">
           <p>
-            Any MCP client that supports remote servers with OAuth can connect: add the connector URL as a
-            Streamable HTTP server and it will send you here to sign in.
+            OAuth로 원격 서버를 지원하는 MCP 클라이언트라면 모두 연결할 수 있어요. 커넥터 URL을
+            Streamable HTTP 서버로 추가하면 여기로 안내돼 로그인할 수 있어요.
           </p>
           <p className="text-muted-foreground">
-            Windsurf: add{" "}
+            Windsurf:{" "}
+            <code className="rounded bg-muted px-1 py-0.5 text-xs">~/.codeium/windsurf/mcp_config.json</code>의{" "}
+            <code className="rounded bg-muted px-1 py-0.5 text-xs">mcpServers</code>에{" "}
             <code className="rounded bg-muted px-1 py-0.5 text-xs">
               {`"open-sunsama": { "serverUrl": "${MCP_URL}" }`}
             </code>{" "}
-            under <code className="rounded bg-muted px-1 py-0.5 text-xs">mcpServers</code> in{" "}
-            <code className="rounded bg-muted px-1 py-0.5 text-xs">~/.codeium/windsurf/mcp_config.json</code>.
+            를 추가하세요.
           </p>
           <p className="text-muted-foreground">
-            Client can't do OAuth? Use an API key below instead.
+            클라이언트가 OAuth를 지원하지 않나요? 아래 API 키를 쓰세요.
           </p>
         </div>
       );
@@ -327,10 +327,10 @@ function ConnectorCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Connect AI assistants</CardTitle>
+        <CardTitle>AI 어시스턴트 연결</CardTitle>
         <CardDescription>
-          Add Open Sunsama to Claude, ChatGPT, Cursor, and other MCP clients. You sign in once and
-          approve access. There's no API key to paste.
+          Claude, ChatGPT, Cursor 등 MCP 클라이언트에 HyCalendar를 추가하세요. 한 번 로그인해 접근을
+          승인하면 되고, API 키를 붙여넣을 필요가 없어요.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -338,7 +338,7 @@ function ConnectorCard() {
           <div className="flex items-start gap-3">
             <Link2 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1 space-y-1.5">
-              <p className="text-sm font-medium">Connector URL</p>
+              <p className="text-sm font-medium">커넥터 URL</p>
               <div className="flex min-w-0 items-center gap-1.5">
                 <code className="min-w-0 truncate rounded bg-background px-2 py-1 font-mono text-xs select-all">
                   {MCP_URL}
@@ -374,18 +374,18 @@ function ConnectorCard() {
 }
 
 // ---------------------------------------------------------------------------
-// Connected apps
+// 연결된 앱
 // ---------------------------------------------------------------------------
 
 function formatRelative(iso: string | null): string {
-  if (!iso) return "never";
+  if (!iso) return "없음";
   const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
+  if (minutes < 1) return "방금";
+  if (minutes < 60) return `${minutes}분 전`;
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return `${hours}시간 전`;
   const days = Math.round(hours / 24);
-  return days < 30 ? `${days}d ago` : new Date(iso).toLocaleDateString();
+  return days < 30 ? `${days}일 전` : new Date(iso).toLocaleDateString("ko-KR");
 }
 
 function ConnectedAppsCard() {
@@ -395,8 +395,8 @@ function ConnectedAppsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Connected apps</CardTitle>
-        <CardDescription>AI assistants you've allowed to access your account.</CardDescription>
+        <CardTitle>연결된 앱</CardTitle>
+        <CardDescription>내 계정에 접근을 허용한 AI 어시스턴트예요.</CardDescription>
       </CardHeader>
       <CardContent>
         {isLoading ? (
@@ -405,7 +405,7 @@ function ConnectedAppsCard() {
           </div>
         ) : !connections?.length ? (
           <p className="py-2 text-sm text-muted-foreground">
-            Nothing connected yet. Add the connector URL above to Claude or ChatGPT to get started.
+            아직 연결된 앱이 없어요. 위의 커넥터 URL을 Claude나 ChatGPT에 추가해 시작하세요.
           </p>
         ) : (
           <ul className="divide-y">
@@ -421,7 +421,7 @@ function ConnectedAppsCard() {
                   <p className="truncate text-sm font-medium">{connection.clientName}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {connection.verifiedDomain ? `${connection.verifiedDomain} · ` : ""}
-                    Connected {formatRelative(connection.connectedAt)} · Last used{" "}
+                    연결 {formatRelative(connection.connectedAt)} · 마지막 사용{" "}
                     {formatRelative(connection.lastUsedAt)}
                   </p>
                 </div>
@@ -432,7 +432,7 @@ function ConnectedAppsCard() {
                   disabled={disconnect.isPending && disconnect.variables === connection.clientId}
                   onClick={() => disconnect.mutate(connection.clientId)}
                 >
-                  Disconnect
+                  연결 해제
                 </Button>
               </li>
             ))}
@@ -454,7 +454,7 @@ const KEY_CLIENT_TABS: { id: KeyClientTab; label: string; path: string }[] = [
   { id: "claude", label: "Claude Desktop", path: "~/Library/Application Support/Claude/claude_desktop_config.json" },
   { id: "vscode", label: "VS Code", path: ".vscode/mcp.json" },
   { id: "windsurf", label: "Windsurf", path: "~/.codeium/windsurf/mcp_config.json" },
-  { id: "remote", label: "Remote + header", path: "Any client that lets you set request headers" },
+  { id: "remote", label: "원격 + 헤더", path: "요청 헤더를 설정할 수 있는 모든 클라이언트" },
 ];
 
 function maskKey(key: string): string {
@@ -516,10 +516,10 @@ function ApiKeyCard() {
         aria-expanded={open}
       >
         <div className="space-y-1.5">
-          <h3 className="font-semibold leading-none tracking-tight">Use an API key instead</h3>
+          <h3 className="font-semibold leading-none tracking-tight">API 키 사용하기</h3>
           <p className="text-sm text-muted-foreground">
-            For the local command-line server (<code className="text-xs">npx @open-sunsama/mcp</code>) or
-            clients that can't sign in with OAuth.
+            로컬 명령줄 서버(<code className="text-xs">npx @open-sunsama/mcp</code>)나
+            OAuth로 로그인할 수 없는 클라이언트용이에요.
           </p>
         </div>
         <ChevronDown
@@ -534,7 +534,7 @@ function ApiKeyCard() {
               <div className="flex min-w-0 items-start gap-3">
                 <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-medium">MCP API key</p>
+                  <p className="text-sm font-medium">MCP API 키</p>
                   {mcpKey ? (
                     <div className="flex min-w-0 items-center gap-1.5">
                       <code className="min-w-0 truncate rounded bg-background px-2 py-1 font-mono text-xs select-all">
@@ -545,7 +545,7 @@ function ApiKeyCard() {
                         size="sm"
                         className="h-6 w-6 shrink-0 p-0"
                         onClick={() => setShowKey(!showKey)}
-                        aria-label={showKey ? "Hide key" : "Show key"}
+                        aria-label={showKey ? "키 숨기기" : "키 보기"}
                       >
                         {showKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                       </Button>
@@ -554,7 +554,7 @@ function ApiKeyCard() {
                         size="sm"
                         className="h-6 w-6 shrink-0 p-0"
                         onClick={() => copy(mcpKey, "apiKey")}
-                        aria-label="Copy key"
+                        aria-label="키 복사"
                       >
                         {copied === "apiKey" ? (
                           <Check className="h-3.5 w-3.5 text-green-500" />
@@ -565,7 +565,7 @@ function ApiKeyCard() {
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      No key yet. Generate one to fill in the config below.
+                      아직 키가 없어요. 키를 만들면 아래 설정에 채워져요.
                     </p>
                   )}
                 </div>
@@ -582,7 +582,7 @@ function ApiKeyCard() {
                 ) : (
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
                 )}
-                {mcpKey ? "New key" : "Generate key"}
+                {mcpKey ? "새 키" : "키 만들기"}
               </Button>
             </div>
           </div>
@@ -605,7 +605,7 @@ function ApiKeyCard() {
               ))}
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-muted-foreground">Configuration file location:</p>
+              <p className="text-xs font-medium text-muted-foreground">설정 파일 위치:</p>
               <p className="text-xs text-muted-foreground/80">{activeTab.path}</p>
             </div>
             <div className="relative">

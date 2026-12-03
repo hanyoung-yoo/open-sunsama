@@ -62,9 +62,9 @@ export function ApiKeysSettings() {
     <Card>
       <CardHeader className="flex flex-col gap-3 space-y-0 pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle>API Keys</CardTitle>
+          <CardTitle>API 키</CardTitle>
           <CardDescription>
-            Manage API keys for external integrations and third-party applications
+            외부 연동과 서드파티 앱용 API 키를 관리해요
           </CardDescription>
         </div>
         <Button
@@ -72,7 +72,7 @@ export function ApiKeysSettings() {
           onClick={() => setCreateDialogOpen(true)}
         >
           <Plus className="mr-2 h-4 w-4" />
-          Generate New Key
+          새 키 만들기
         </Button>
       </CardHeader>
 
@@ -82,11 +82,9 @@ export function ApiKeysSettings() {
           <div className="flex items-start gap-3">
             <Key className="mt-0.5 h-5 w-5 text-muted-foreground" />
             <div className="space-y-1">
-              <p className="text-sm font-medium">API Key Security</p>
+              <p className="text-sm font-medium">API 키 보안</p>
               <p className="text-xs text-muted-foreground">
-                API keys grant access to your Open Sunsama data. Keep them secure and
-                never share them publicly. Keys are only shown once at creation -
-                store them safely. Revoked keys cannot be restored.
+                API 키는 HyCalendar 데이터에 접근할 수 있는 권한을 줘요. 안전하게 보관하고 공개하지 마세요. 키는 만들 때 한 번만 보여요. 폐기한 키는 복원할 수 없어요.
               </p>
             </div>
           </div>
@@ -105,7 +103,7 @@ export function ApiKeysSettings() {
             <div className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-destructive" />
               <p className="text-sm text-destructive">
-                Failed to load API keys: {error instanceof Error ? error.message : "Unknown error"}
+                API 키를 불러오지 못했어요: {error instanceof Error ? error.message : "알 수 없는 오류"}
               </p>
             </div>
           </div>
@@ -115,17 +113,16 @@ export function ApiKeysSettings() {
         {!isLoading && !isError && apiKeys?.length === 0 && (
           <div className="rounded-lg border border-dashed p-8 text-center">
             <Key className="mx-auto h-10 w-10 text-muted-foreground" />
-            <h3 className="mt-4 text-lg font-medium">No API Keys</h3>
+            <h3 className="mt-4 text-lg font-medium">API 키가 없어요</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              You haven't created any API keys yet. Create one to integrate with
-              external applications.
+              아직 만든 API 키가 없어요. 외부 앱과 연동하려면 키를 만드세요.
             </p>
             <Button
               className="mt-4"
               onClick={() => setCreateDialogOpen(true)}
             >
               <Plus className="mr-2 h-4 w-4" />
-              Create Your First Key
+              첫 키 만들기
             </Button>
           </div>
         )}
@@ -134,7 +131,7 @@ export function ApiKeysSettings() {
         {!isLoading && !isError && activeKeys.length > 0 && (
           <div className="space-y-3">
             <h3 className="text-sm font-medium text-muted-foreground">
-              Active Keys ({activeKeys.length})
+              활성 키 ({activeKeys.length})
             </h3>
             <div className="space-y-2">
               {activeKeys.map((apiKey: ApiKey) => (

@@ -573,7 +573,7 @@ export function KanbanCalendarPanel({
         <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
           {format(date, "EEE")}
         </div>
-        <div className="text-base font-semibold">{format(date, "MMM d")}</div>
+        <div className="text-base font-semibold">{format(date, "M월 d일")}</div>
       </div>
 
       {/* All-day banner — only renders when there's at least one all-day
@@ -673,7 +673,7 @@ export function KanbanCalendarPanel({
                 <WorkdayEdge
                   key={hour}
                   top={(hour - TIMELINE_START_HOUR) * HOUR_HEIGHT}
-                  label={hour === workStartHour ? "Workday starts" : "Workday ends"}
+                  label={hour === workStartHour ? "업무 시작" : "업무 종료"}
                 />
               ) : null
             )}
@@ -690,7 +690,7 @@ export function KanbanCalendarPanel({
                     if (!justEndedDrag) onViewTask?.(task.id);
                   }}
                   onMouseDown={(e) => startProjectedDrag(task, start, end, e)}
-                  title={`${task.title} · projected ${format(start, timePattern())}`}
+                  title={`${task.title} · 예상 ${format(start, timePattern())}`}
                   className="absolute left-1 right-2 z-10 overflow-hidden rounded border border-dotted border-primary/50 bg-primary/[0.04] px-1.5 text-left text-[11px] leading-4 text-primary transition-colors hover:bg-primary/[0.09]"
                   style={{
                     opacity: dragState?.blockId === `projected:${task.id}` ? 0.4 : 1,
@@ -701,9 +701,9 @@ export function KanbanCalendarPanel({
                     ),
                   }}
                 >
-                  <span data-resize="top" title="Drag to change start time" className="absolute inset-x-0 top-0 z-20 h-1 cursor-ns-resize hover:bg-primary/20" onMouseDown={(e) => startProjectedDrag(task, start, end, e, "top")} />
+                  <span data-resize="top" title="끌어서 시작 시간 변경" className="absolute inset-x-0 top-0 z-20 h-1 cursor-ns-resize hover:bg-primary/20" onMouseDown={(e) => startProjectedDrag(task, start, end, e, "top")} />
                   <span className="line-clamp-2">{task.title}</span>
-                  <span data-resize="bottom" title="Drag to change end time" className="absolute inset-x-0 bottom-0 z-20 h-1 cursor-ns-resize hover:bg-primary/20" onMouseDown={(e) => startProjectedDrag(task, start, end, e, "bottom")} />
+                  <span data-resize="bottom" title="끌어서 종료 시간 변경" className="absolute inset-x-0 bottom-0 z-20 h-1 cursor-ns-resize hover:bg-primary/20" onMouseDown={(e) => startProjectedDrag(task, start, end, e, "bottom")} />
                 </button>
               ))}
 
@@ -799,7 +799,7 @@ export function KanbanCalendarPanel({
             {/* Block being swept out by a drag on empty space */}
             {createDrag.range && (
               <TimeBlockPreview
-                title="New block"
+                title="새 블록"
                 startTime={createDrag.range.start}
                 endTime={createDrag.range.end}
                 top={calculateYFromTime(createDrag.range.start)}
@@ -819,7 +819,7 @@ export function KanbanCalendarPanel({
                   dragState.task?.title ||
                   dragState.block?.title ||
                   dragState.event?.title ||
-                  "New Time Block"
+                  "새 타임블록"
                 }
                 startTime={dropPreview.startTime}
                 endTime={dropPreview.endTime}

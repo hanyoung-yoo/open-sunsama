@@ -82,20 +82,20 @@ export function BoardDialog({
       <DialogContent className="max-w-sm">
         <form onSubmit={submit}>
           <DialogHeader>
-            <DialogTitle>{isEdit ? "Edit board" : "New board"}</DialogTitle>
+            <DialogTitle>{isEdit ? "보드 수정" : "새 보드"}</DialogTitle>
             <DialogDescription>
-              Group a kind of idea — movies, startup ideas, books…
+              영화, 창업 아이디어, 책처럼 종류별로 아이디어를 모아요.
             </DialogDescription>
           </DialogHeader>
 
           <div className="mt-4 space-y-2">
-            <label className="text-sm font-medium">Name</label>
+            <label className="text-sm font-medium">이름</label>
             <div className="flex items-center gap-2.5">
               <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
                 <PopoverTrigger asChild>
                   <button
                     type="button"
-                    title="Choose icon"
+                    title="아이콘 선택"
                     className="shrink-0 rounded-lg outline-hidden ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <BoardIcon icon={icon} color={color} size={40} />
@@ -114,7 +114,7 @@ export function BoardDialog({
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Movies to watch"
+                placeholder="예: 볼 영화"
                 maxLength={120}
                 className="flex-1"
               />
@@ -127,10 +127,10 @@ export function BoardDialog({
               variant="ghost"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              취소
             </Button>
             <Button type="submit" disabled={!name.trim() || pending}>
-              {isEdit ? "Save changes" : "Create board"}
+              {isEdit ? "변경 저장" : "보드 만들기"}
             </Button>
           </DialogFooter>
         </form>

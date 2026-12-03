@@ -3,7 +3,14 @@
  * Creates new task instances from a series template
  */
 import type PgBoss from "pg-boss";
-import { getDb, eq, and, sql, type DbClient } from "@open-sunsama/database";
+import {
+  getDb,
+  eq,
+  and,
+  sql,
+  desc,
+  type DbClient,
+} from "@open-sunsama/database";
 import { taskSeries, tasks, users } from "@open-sunsama/database/schema";
 import { toZonedTime } from "date-fns-tz";
 import { format } from "date-fns";
@@ -30,6 +37,51 @@ export function insertSeriesInstance(
       where: sql`${tasks.seriesId} IS NOT NULL`,
     })
     .returning();
+}
+
+/**
+ * Query for the channel of the series' most recent instance (latest
+ * scheduled date). Instances inherit it at creation time, so a channel the
+ * user picked on an earlier instance carries over; existing instances are
+ * never touched.
+ */
+export function latestInstanceChannelQuery(
+  db: Pick<DbClient, "select">,
+  seriesId: string
+) {
+  return db
+    .select({ channelId: tasks.channelId })
+    .from(tasks)
+    .where(eq(tasks.seriesId, seriesId))
+    .orderBy(desc(tasks.scheduledDate), desc(tasks.createdAt))
+    .limit(1);
+}
+
+/** Values for a new series instance, carrying over the previous channel. */
+export function buildSeriesInstanceValues(
+  series: Pick<
+    typeof taskSeries.$inferSelect,
+    "id" | "userId" | "title" | "notes" | "estimatedMins" | "priority"
+  >,
+  args: {
+    targetDate: string;
+    instanceNumber: number;
+    position: number;
+    channelId: string | null;
+  }
+): typeof tasks.$inferInsert {
+  return {
+    userId: series.userId,
+    title: series.title,
+    notes: series.notes,
+    scheduledDate: args.targetDate,
+    estimatedMins: series.estimatedMins,
+    priority: series.priority,
+    position: args.position,
+    channelId: args.channelId,
+    seriesId: series.id,
+    seriesInstanceNumber: args.instanceNumber,
+  };
 }
 
 /**
@@ -92,17 +144,16 @@ export async function processGenerateRecurringTask(
 
     // The unique index on (series_id, scheduled_date) prevents duplicates
     // even if multiple workers try to create the same task simultaneously
-    const [newTask] = await insertSeriesInstance(db, {
-      userId: series.userId,
-      title: series.title,
-      notes: series.notes,
-      scheduledDate: targetDate,
-      estimatedMins: series.estimatedMins,
-      priority: series.priority,
-      position,
-      seriesId: series.id,
-      seriesInstanceNumber: instanceNumber,
-    });
+    const [latest] = await latestInstanceChannelQuery(db, series.id);
+    const [newTask] = await insertSeriesInstance(
+      db,
+      buildSeriesInstanceValues(series, {
+        targetDate,
+        instanceNumber,
+        position,
+        channelId: latest?.channelId ?? null,
+      })
+    );
 
     // If no task was returned, it means a duplicate was prevented
     if (!newTask) {

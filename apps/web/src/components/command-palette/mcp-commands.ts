@@ -7,9 +7,9 @@ import type { Command } from "./commands";
 export const MCP_COMMANDS: Command[] = [
   {
     id: "mcp-settings",
-    title: "Connect AI assistants (MCP)",
+    title: "AI 어시스턴트 연결 (MCP)",
     category: "settings",
-    keywords: ["mcp", "ai", "agent", "cursor", "claude", "chatgpt", "connector", "oauth", "api", "setup", "integration"],
+    keywords: ["mcp", "ai", "agent", "cursor", "claude", "chatgpt", "connector", "oauth", "api", "setup", "integration", "연결", "에이전트", "연동"],
     icon: "Cpu",
     priority: 15,
     action: (ctx) => {

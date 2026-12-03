@@ -1,8 +1,11 @@
 import type { TimeBlock } from "@open-sunsama/types";
 import { getApi, getApiClient } from "@/lib/api";
+import { fetchCalendars } from "@/hooks/useCalendars";
+import { getTaskCalendarId, selectTaskCalendarId } from "@/lib/task-calendar";
 
 /** What the API returns for a block: a date plus HH:MM strings (the shared TimeBlock type lags behind). */
 export type MirrorBlock = Pick<TimeBlock, "id" | "title" | "calendarId" | "externalEventId"> & {
+  taskId?: string | null;
   date: string | Date;
   startTime: string | Date;
   endTime: string | Date;
@@ -57,6 +60,53 @@ export async function mirrorDelete(externalEventId: string | null | undefined): 
   if (!externalEventId) return;
   try {
     await getApiClient().delete(`calendar-events/${externalEventId}`);
+  } catch {
+    // See mirrorCreate.
+  }
+}
+
+/**
+ * The calendar a block belongs in: the one linked to its task's channel, else
+ * the default from settings, else null. Lookups that fail fall back to the
+ * default, so the timebox never depends on them.
+ */
+export async function resolveBlockCalendarId(taskId: string | null | undefined): Promise<string | null> {
+  const fallback = getTaskCalendarId();
+  if (!taskId) return fallback;
+  try {
+    const [task, calendars] = await Promise.all([getApi().tasks.get(taskId), fetchCalendars()]);
+    return selectTaskCalendarId({ taskChannelId: task.channelId, calendars, defaultCalendarId: fallback });
+  } catch {
+    return fallback;
+  }
+}
+
+/**
+ * Brings a block's event in line with its current task: creates it when the
+ * block has none yet, moves it (delete + recreate) when the task's channel now
+ * points at another calendar, and otherwise just updates it.
+ */
+export async function mirrorSync(block: MirrorBlock): Promise<void> {
+  const target = await resolveBlockCalendarId(block.taskId);
+  if (!block.externalEventId) {
+    if (target) await mirrorCreate(block, target);
+    return;
+  }
+  if (target && block.calendarId !== target) {
+    await mirrorDelete(block.externalEventId);
+    await mirrorCreate({ ...block, externalEventId: null }, target);
+    return;
+  }
+  await mirrorUpdate(block);
+}
+
+/** After a task's channel changes, re-home the events of its timeboxes. */
+export async function resyncTaskBlocks(taskId: string): Promise<void> {
+  try {
+    const blocks = await getApi().timeBlocks.list({ taskId });
+    for (const block of blocks) {
+      if (block.externalEventId) await mirrorSync(block as unknown as MirrorBlock);
+    }
   } catch {
     // See mirrorCreate.
   }

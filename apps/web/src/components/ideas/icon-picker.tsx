@@ -39,7 +39,7 @@ export function IconPicker({
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={`Search ${IDEA_ICON_NAMES.length} icons…`}
+          placeholder={`아이콘 ${IDEA_ICON_NAMES.length}개 검색…`}
           className="h-8 pl-8 text-sm"
         />
       </div>
@@ -67,7 +67,7 @@ export function IconPicker({
         })}
         {names.length === 0 && (
           <p className="col-span-8 py-4 text-center text-xs text-muted-foreground">
-            No icons match “{query}”
+            “{query}”에 맞는 아이콘이 없어요
           </p>
         )}
       </div>

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { format } from "date-fns";
 import { Share, MoreHorizontal, MoreVertical, Menu, Plus, Copy, Star, Search, Clock, Bookmark, Settings, SquarePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { InstallGuide } from "./install-guides";
@@ -29,19 +30,19 @@ const menuIcons = {
 };
 
 const rowIcons: Record<string, React.ElementType> = {
-  Copy,
-  "Add to Favorites": Star,
-  "Find on Page": Search,
-  History: Clock,
-  Bookmarks: Bookmark,
-  Settings,
-  "New tab": Plus,
+  "복사": Copy,
+  "즐겨찾기에 추가": Star,
+  "페이지에서 찾기": Search,
+  "방문 기록": Clock,
+  "북마크": Bookmark,
+  "설정": Settings,
+  "새 탭": Plus,
 };
 
 /**
  * A drawn phone that acts out the install flow for one browser: a finger
  * taps the menu button, then the "Add to Home Screen" row, then the confirm
- * button, and the Open Sunsama icon lands on the Home Screen.
+ * button, and the HyCalendar icon lands on the Home Screen.
  */
 export function PhoneDemo({ guide, phase, scale = 1, className }: PhoneDemoProps) {
   const bottomBar = guide.toolbar === "bottom";
@@ -104,7 +105,7 @@ export function PhoneDemo({ guide, phase, scale = 1, className }: PhoneDemoProps
               <div className="mb-[6px] flex h-[36px] items-center gap-[7px] rounded-[12px] bg-white px-[8px]">
                 <AppIcon size={24} />
                 <div className="leading-tight">
-                  <div className="text-[9px] font-semibold">Open Sunsama</div>
+                  <div className="text-[9px] font-semibold">HyCalendar</div>
                   <div className="text-[7.5px] text-black/45">opensunsama.com</div>
                 </div>
               </div>
@@ -226,13 +227,13 @@ function AddressBar({ icon, top, pressed }: { icon: React.ReactNode; top?: boole
   );
 }
 
-/** A tiny, recognisable Open Sunsama day view. */
+/** A tiny, recognisable HyCalendar day view. */
 function MiniApp({ top }: { top: number }) {
   return (
     <div className="absolute inset-x-0 px-[12px]" style={{ top }}>
-      <div className="mt-[8px] text-[12px] font-bold tracking-tight">September</div>
+      <div className="mt-[8px] text-[12px] font-bold tracking-tight">{format(new Date(), "M월")}</div>
       <div className="mt-[6px] grid grid-cols-7 gap-[2px]">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+        {["일", "월", "화", "수", "목", "금", "토"].map((d, i) => (
           <div key={i} className="flex flex-col items-center gap-[2px]">
             <span className="text-[6px] text-black/40">{d}</span>
             <span
@@ -282,14 +283,14 @@ function ConfirmDialog({ guide, show }: { guide: InstallGuide; show: boolean }) 
         style={{ transform: show ? "translateY(0)" : "translateY(-110%)" }}
       >
         <div className="flex items-center justify-between px-[12px] text-[9.5px]">
-          <span className="text-[#007aff]">Cancel</span>
+          <span className="text-[#007aff]">취소</span>
           <span className="font-semibold">{guide.confirm.title}</span>
           <span className="font-semibold text-[#007aff]">{guide.confirm.action}</span>
         </div>
         <div className="mx-[10px] mt-[10px] flex items-center gap-[8px] rounded-[12px] bg-white p-[8px]">
           <AppIcon size={30} />
           <div className="leading-tight">
-            <div className="text-[10px] font-medium">Open Sunsama</div>
+            <div className="text-[10px] font-medium">HyCalendar</div>
             <div className="mt-[2px] text-[7.5px] text-black/40">opensunsama.com</div>
           </div>
         </div>
@@ -304,10 +305,10 @@ function ConfirmDialog({ guide, show }: { guide: InstallGuide; show: boolean }) 
       <div className="text-[11px] font-semibold">{guide.confirm.title}</div>
       <div className="mt-[10px] flex items-center gap-[8px]">
         <AppIcon size={28} />
-        <div className="text-[9.5px]">Open Sunsama</div>
+        <div className="text-[9.5px]">HyCalendar</div>
       </div>
       <div className="mt-[14px] flex justify-end gap-[14px] text-[9.5px] font-semibold text-[#1a73e8]">
-        <span>Cancel</span>
+        <span>취소</span>
         <span>{guide.confirm.action}</span>
       </div>
     </div>
@@ -337,7 +338,7 @@ function HomeScreen({ show }: { show: boolean }) {
           <div className={cn("rounded-[9px] shadow-lg", show && "animate-[demo-icon-pop_700ms_cubic-bezier(0.34,1.56,0.64,1)_300ms_both]")}>
             <AppIcon size={32} />
           </div>
-          <div className="whitespace-nowrap text-[6.5px] font-medium text-white drop-shadow-sm">Open Sunsama</div>
+          <div className="whitespace-nowrap text-[6.5px] font-medium text-white drop-shadow-sm">HyCalendar</div>
         </div>
       </div>
       {/* Dock */}

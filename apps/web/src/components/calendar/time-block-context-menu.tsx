@@ -55,8 +55,8 @@ export function TimeBlockContextMenu({
     });
 
     toast({
-      title: "Task unlinked",
-      description: `"${timeBlock.title}" is no longer linked to a task.`,
+      title: "할 일 연결을 해제했어요",
+      description: `"${timeBlock.title}"은(는) 더 이상 할 일과 연결되지 않아요.`,
     });
   };
 
@@ -66,8 +66,8 @@ export function TimeBlockContextMenu({
     await deleteTimeBlock.mutateAsync(timeBlock.id);
 
     toast({
-      title: "Time block deleted",
-      description: `"${deletedBlock.title}" has been removed from your calendar.`,
+      title: "타임블록을 삭제했어요",
+      description: `"${deletedBlock.title}"을(를) 캘린더에서 삭제했어요.`,
     });
   };
 
@@ -75,38 +75,38 @@ export function TimeBlockContextMenu({
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-48">
-        {/* Open Task - for linked blocks, or Edit for standalone */}
+        {/* 할 일 열기 - for linked blocks, or Edit for standalone */}
         <ContextMenuItem onClick={hasLinkedTask ? handleViewTask : handleEdit}>
           {hasLinkedTask ? (
             <>
               <Eye className="mr-2 h-4 w-4" />
-              Open Task
+              할 일 열기
             </>
           ) : (
             <>
               <Pencil className="mr-2 h-4 w-4" />
-              Edit
+              수정
             </>
           )}
           <ContextMenuShortcut>Enter</ContextMenuShortcut>
         </ContextMenuItem>
 
-        {/* Edit Time Block - only show for linked blocks (standalone uses Edit above) */}
+        {/* 타임블록 수정 - only show for linked blocks (standalone uses Edit above) */}
         {hasLinkedTask && (
           <ContextMenuItem onClick={handleEditBlock}>
             <Pencil className="mr-2 h-4 w-4" />
-            Edit Time Block
+            타임블록 수정
           </ContextMenuItem>
         )}
 
         <ContextMenuSeparator />
 
-        {/* Unlink Task - only show if time block has a linked task */}
+        {/* 할 일 연결 해제 - only show if time block has a linked task */}
         {hasLinkedTask && (
           <>
             <ContextMenuItem onClick={handleUnlinkTask}>
               <Unlink className="mr-2 h-4 w-4" />
-              Unlink Task
+              할 일 연결 해제
             </ContextMenuItem>
             <ContextMenuSeparator />
           </>
@@ -118,7 +118,7 @@ export function TimeBlockContextMenu({
           className="text-destructive focus:text-destructive focus:bg-destructive/10"
         >
           <Trash2 className="mr-2 h-4 w-4" />
-          Delete
+          삭제
           <ContextMenuShortcut>⌫</ContextMenuShortcut>
         </ContextMenuItem>
       </ContextMenuContent>

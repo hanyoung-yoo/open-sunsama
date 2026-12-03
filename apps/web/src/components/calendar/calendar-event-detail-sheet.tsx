@@ -72,7 +72,7 @@ interface CalendarEventDetailSheetProps {
    * Provider name (e.g. "google", "outlook", "icloud") for the
    * event's calendar — used to branch the recurring-event
    * disclosure copy. Google and Outlook treat a PATCH on an
-   * instance id as an exception (this instance only), but iCloud's
+   * instance id as an exception (이 일정만), but iCloud's
    * CalDAV PUT replaces the whole VEVENT including RRULE → the
    * change hits the entire series. Without this prop the
    * disclosure would lie to iCloud users.
@@ -101,19 +101,19 @@ function formatEventTime(event: CalendarEvent): string {
     const startDateStr = start.toISOString().slice(0, 10);
     const endDateStr = end.toISOString().slice(0, 10);
     if (startDateStr === endDateStr) {
-      return format(start, "EEEE, MMMM d, yyyy");
+      return format(start, "yyyy년 M월 d일 (EEE)");
     }
     const inclusiveEnd = new Date(end.getTime() - 24 * 60 * 60 * 1000);
     if (startDateStr === inclusiveEnd.toISOString().slice(0, 10)) {
-      return format(start, "EEEE, MMMM d, yyyy");
+      return format(start, "yyyy년 M월 d일 (EEE)");
     }
-    return `${format(start, "MMM d, yyyy")} → ${format(inclusiveEnd, "MMM d, yyyy")}`;
+    return `${format(start, "yyyy년 M월 d일")} → ${format(inclusiveEnd, "yyyy년 M월 d일")}`;
   }
 
   if (isSameDay(start, end)) {
-    return `${format(start, "EEEE, MMMM d, yyyy")} · ${format(start, timePattern())} – ${format(end, timePattern())}`;
+    return `${format(start, "yyyy년 M월 d일 (EEE)")} · ${format(start, timePattern())} – ${format(end, timePattern())}`;
   }
-  return `${format(start, `MMM d, ${timePattern()}`)} → ${format(end, `MMM d, ${timePattern()}`)}`;
+  return `${format(start, `M월 d일 ${timePattern()}`)} → ${format(end, `M월 d일 ${timePattern()}`)}`;
 }
 
 /**
@@ -272,7 +272,7 @@ function buildInitialState(event: CalendarEvent): EditableState {
  *
  * View mode shows: title, time, location, description, calendar (color),
  * response status, and the secondary actions ("Open in provider",
- * "Create task from event"). For editable calendars an "Edit" button
+ * "일정으로 할 일 만들기"). For editable calendars an "Edit" button
  * flips the sheet into edit mode.
  *
  * Edit mode swaps in form controls for title, all-day toggle, start +
@@ -331,7 +331,7 @@ export function CalendarEventDetailSheet({
   if (!seenOpenRef.current) return null;
 
   const color = event?.calendar?.color ?? "#6B7280";
-  const calendarName = event?.calendar?.name ?? "External calendar";
+  const calendarName = event?.calendar?.name ?? "외부 캘린더";
   const canEdit = !!event && !calendarReadOnly;
 
   const handleCreateTask = () => {
@@ -359,8 +359,8 @@ export function CalendarEventDetailSheet({
     if (!trimmedTitle) {
       toast({
         variant: "destructive",
-        title: "Title required",
-        description: "An event must have a title.",
+        title: "제목을 입력하세요",
+        description: "일정에는 제목이 필요해요.",
       });
       return;
     }
@@ -381,16 +381,16 @@ export function CalendarEventDetailSheet({
     ) {
       toast({
         variant: "destructive",
-        title: "Invalid date",
-        description: "Please enter valid start and end dates.",
+        title: "날짜가 올바르지 않아요",
+        description: "올바른 시작·종료 날짜를 입력하세요.",
       });
       return;
     }
     if (endDate <= startDate) {
       toast({
         variant: "destructive",
-        title: "End must be after start",
-        description: "The event's end time has to come after its start.",
+        title: "종료가 시작보다 늦어야 해요",
+        description: "일정의 종료 시간은 시작 시간 이후여야 해요.",
       });
       return;
     }
@@ -432,7 +432,7 @@ export function CalendarEventDetailSheet({
               }),
         },
       });
-      toast({ title: "Event updated" });
+      toast({ title: "일정을 수정했어요" });
       setIsEditing(false);
     } catch {
       // Mutation hook already toasted the error and rolled back state.
@@ -447,7 +447,7 @@ export function CalendarEventDetailSheet({
         rangeFrom,
         rangeTo,
       });
-      toast({ title: "Event deleted" });
+      toast({ title: "일정을 삭제했어요" });
       setConfirmDeleteOpen(false);
       onOpenChange(false);
     } catch {
@@ -474,14 +474,14 @@ export function CalendarEventDetailSheet({
                   onChange={(e) =>
                     setEditState({ ...editState, title: e.target.value })
                   }
-                  placeholder="Event title"
+                  placeholder="일정 제목"
                   className="h-9 text-base font-semibold"
                   disabled={isMutating}
                   autoFocus
                 />
               ) : (
                 <SheetTitle className="text-base font-semibold leading-snug">
-                  {event?.title || "Untitled event"}
+                  {event?.title || "제목 없는 일정"}
                 </SheetTitle>
               )}
             </div>
@@ -497,10 +497,10 @@ export function CalendarEventDetailSheet({
               <span style={{ color: hexToRgba(color, 1) }}>{calendarName}</span>
               {rsvpStatus && (
                 <span className="ml-auto text-muted-foreground">
-                  {rsvpStatus === "accepted" && "Going"}
-                  {rsvpStatus === "declined" && "Declined"}
-                  {rsvpStatus === "tentative" && "Maybe"}
-                  {rsvpStatus === "needsAction" && "Awaiting reply"}
+                  {rsvpStatus === "accepted" && "참석"}
+                  {rsvpStatus === "declined" && "거절"}
+                  {rsvpStatus === "tentative" && "미정"}
+                  {rsvpStatus === "needsAction" && "응답 대기"}
                 </span>
               )}
             </div>
@@ -511,9 +511,9 @@ export function CalendarEventDetailSheet({
               {/* Recurring-event disclosure. Behavior diverges by
                   provider:
                     - Google / Outlook: PATCH/DELETE on an instance id
-                      creates an exception → "this instance only".
+                      creates an exception → "이 일정만".
                     - iCloud (CalDAV): PUT replaces the master VEVENT
-                      including RRULE → "this entire series". The
+                      including RRULE → "전체 시리즈". The
                       copy is amber/warning-tinted because the
                       blast radius is bigger than the user might
                       expect from a single-event UI affordance. */}
@@ -526,12 +526,10 @@ export function CalendarEventDetailSheet({
                     />
                     <div className="text-xs">
                       <p className="font-medium text-amber-700 dark:text-amber-300">
-                        Recurring event · entire series
+                        반복 일정 · 전체 시리즈
                       </p>
                       <p className="mt-0.5 text-amber-700/80 dark:text-amber-300/80">
-                        iCloud doesn't support per-instance edits —
-                        any change here applies to every occurrence.
-                        To edit just one, use the iCloud Calendar app.
+                        iCloud는 일정 하나만 수정하는 기능을 지원하지 않아요. 여기서 바꾸면 모든 반복에 적용돼요. 하나만 고치려면 iCloud 캘린더 앱을 사용하세요.
                       </p>
                     </div>
                   </div>
@@ -543,11 +541,10 @@ export function CalendarEventDetailSheet({
                     />
                     <div className="text-xs">
                       <p className="font-medium text-foreground/80">
-                        Recurring event · this instance
+                        반복 일정 · 이 일정만
                       </p>
                       <p className="mt-0.5 text-muted-foreground">
-                        Changes here apply to this occurrence only. To
-                        edit the whole series, use the calendar provider.
+                        여기서 바꾸면 이 일정에만 적용돼요. 전체 시리즈를 고치려면 캘린더 제공업체의 앱을 사용하세요.
                       </p>
                     </div>
                   </div>
@@ -584,7 +581,7 @@ export function CalendarEventDetailSheet({
                       {updateMutation.isPending && (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       )}
-                      Save changes
+                      변경 저장
                     </Button>
                     <Button
                       onClick={handleCancelEdit}
@@ -592,7 +589,7 @@ export function CalendarEventDetailSheet({
                       className="w-full justify-center"
                       variant="outline"
                     >
-                      Cancel
+                      취소
                     </Button>
                   </>
                 ) : (
@@ -604,7 +601,7 @@ export function CalendarEventDetailSheet({
                         variant={meetingUrlFor(event) ? "outline" : "default"}
                       >
                         <Pencil className="mr-2 h-4 w-4" />
-                        Edit event
+                        일정 수정
                       </Button>
                     )}
                     <Button
@@ -614,7 +611,7 @@ export function CalendarEventDetailSheet({
                       variant={canEdit ? "outline" : "default"}
                     >
                       <Plus className="mr-2 h-4 w-4" />
-                      Create task from event
+                      일정으로 할 일 만들기
                     </Button>
                     {/* Intentionally no "Open in provider" link — the
                         in-app sheet supports full edit/delete and is
@@ -627,7 +624,7 @@ export function CalendarEventDetailSheet({
                         variant="ghost"
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Delete event
+                        일정 삭제
                       </Button>
                     )}
                   </>
@@ -636,8 +633,7 @@ export function CalendarEventDetailSheet({
 
               {!canEdit && !isEditing && (
                 <p className="pt-2 text-[11px] text-muted-foreground/70">
-                  This calendar is read-only — events can't be edited or
-                  deleted from here.
+                  읽기 전용 캘린더라서 여기서 일정을 수정하거나 삭제할 수 없어요.
                 </p>
               )}
             </div>
@@ -648,10 +644,9 @@ export function CalendarEventDetailSheet({
       <Dialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Delete this event?</DialogTitle>
+            <DialogTitle>이 일정을 삭제할까요?</DialogTitle>
             <DialogDescription>
-              This will remove the event from your calendar provider too.
-              This action can't be undone.
+              캘린더 제공업체에서도 일정이 삭제돼요. 되돌릴 수 없어요.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
@@ -660,7 +655,7 @@ export function CalendarEventDetailSheet({
               onClick={() => setConfirmDeleteOpen(false)}
               disabled={deleteMutation.isPending}
             >
-              Cancel
+              취소
             </Button>
             <Button
               variant="destructive"
@@ -670,7 +665,7 @@ export function CalendarEventDetailSheet({
               {deleteMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Delete
+              삭제
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -697,9 +692,9 @@ function canAnswerInvitation(event: CalendarEvent): boolean {
 }
 
 const RSVP_OPTIONS: Array<{ value: CalendarRsvpResponse; label: string }> = [
-  { value: "accepted", label: "Yes" },
-  { value: "tentative", label: "Maybe" },
-  { value: "declined", label: "No" },
+  { value: "accepted", label: "참석" },
+  { value: "tentative", label: "미정" },
+  { value: "declined", label: "거절" },
 ];
 
 const ATTENDEE_STATUS_DOT: Record<string, string> = {
@@ -730,16 +725,16 @@ function ViewBody({
         <Button asChild className="w-full justify-center">
           <a href={meetingUrl} target="_blank" rel="noopener noreferrer">
             <Video className="mr-2 h-4 w-4" />
-            Join meeting
+            회의 참여
           </a>
         </Button>
       )}
       {canRsvp && (
         <div className="flex items-center gap-3 text-sm">
-          <span className="text-muted-foreground">Going?</span>
+          <span className="text-muted-foreground">참석할까요?</span>
           <div
             role="radiogroup"
-            aria-label="Your answer"
+            aria-label="내 응답"
             className="flex flex-1 gap-1 rounded-md bg-muted/60 p-0.5"
           >
             {RSVP_OPTIONS.map((option) => {
@@ -807,8 +802,8 @@ function AttendeeList({ attendees }: { attendees: CalendarEventAttendee[] }) {
       <Users className="mt-0.5 h-4 w-4 flex-shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-foreground/90">
-          {attendees.length} guests
-          <span className="text-muted-foreground"> · {going} going</span>
+          참석자 {attendees.length}명
+          <span className="text-muted-foreground"> · {going}명 참석</span>
         </p>
         <ul className="space-y-1.5">
           {shown.map((a) => (
@@ -827,12 +822,12 @@ function AttendeeList({ attendees }: { attendees: CalendarEventAttendee[] }) {
               <span className="min-w-0 truncate text-foreground/90">
                 {a.name || a.email}
                 {a.self && (
-                  <span className="text-muted-foreground"> (you)</span>
+                  <span className="text-muted-foreground"> (나)</span>
                 )}
               </span>
               {a.organizer && (
                 <span className="flex-shrink-0 text-[11px] text-muted-foreground">
-                  Organizer
+                  주최자
                 </span>
               )}
             </li>
@@ -845,8 +840,8 @@ function AttendeeList({ attendees }: { attendees: CalendarEventAttendee[] }) {
             className="text-xs text-muted-foreground hover:text-foreground"
           >
             {expanded
-              ? "Show fewer"
-              : `Show all ${attendees.length} guests`}
+              ? "접기"
+              : `참석자 ${attendees.length}명 모두 보기`}
           </button>
         )}
       </div>
@@ -910,7 +905,7 @@ function EditForm({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="event-start" className="text-xs text-muted-foreground">
-            Starts
+            시작
           </Label>
           <Input
             id="event-start"
@@ -922,7 +917,7 @@ function EditForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="event-end" className="text-xs text-muted-foreground">
-            Ends
+            종료
           </Label>
           <Input
             id="event-end"
@@ -936,26 +931,26 @@ function EditForm({
 
       <div className="space-y-1.5">
         <Label htmlFor="event-location" className="text-xs text-muted-foreground">
-          Location
+          위치
         </Label>
         <Input
           id="event-location"
           value={state.location}
           disabled={disabled}
-          placeholder="Add location"
+          placeholder="위치 추가"
           onChange={(e) => setState({ ...state, location: e.target.value })}
         />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="event-description" className="text-xs text-muted-foreground">
-          Description
+          설명
         </Label>
         <Textarea
           id="event-description"
           value={state.description}
           disabled={disabled}
-          placeholder="Add notes"
+          placeholder="메모 추가"
           rows={4}
           onChange={(e) => setState({ ...state, description: e.target.value })}
         />

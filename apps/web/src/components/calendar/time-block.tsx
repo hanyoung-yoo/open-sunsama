@@ -151,14 +151,14 @@ export function TimeBlock({
         onMouseDown={handleMouseDown}
         role="button"
         tabIndex={0}
-        aria-label={`Time block: ${block.title} from ${format(startTime, timePattern())} to ${format(endTime, timePattern())}`}
+        aria-label={`타임블록: ${block.title}, ${format(startTime, timePattern())}부터 ${format(endTime, timePattern())}까지`}
         // Hover tooltip, so the time is readable on short blocks that hide it.
         title={blockTooltip(block.title, startTime, endTime)}
       >
         {/* Top resize handle - Larger touch target on mobile */}
         <div
           data-resize="top"
-          title="Drag to change start time"
+          title="끌어서 시작 시간 변경"
           className={cn(
             "absolute top-0 left-0 right-0 z-20 cursor-ns-resize hover:bg-black/10 rounded-t-sm",
             "h-3 sm:h-2", // Larger on mobile for touch
@@ -193,7 +193,7 @@ export function TimeBlock({
         {/* Bottom resize handle - Larger touch target on mobile */}
         <div
           data-resize="bottom"
-          title="Drag to change end time"
+          title="끌어서 종료 시간 변경"
           className={cn(
             "absolute bottom-0 left-0 right-0 z-20 cursor-ns-resize hover:bg-black/10 rounded-b-sm",
             "h-3 sm:h-2", // Larger on mobile for touch

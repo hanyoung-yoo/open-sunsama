@@ -43,10 +43,10 @@ import { CleanUpBacklogModal } from "@/components/backlog/clean-up-backlog-modal
 
 type BacklogView = "list" | "horizon" | "folder" | "due";
 const VIEW_LABELS: Record<BacklogView, string> = {
-  list: "Manual order",
-  horizon: "By time horizon",
-  folder: "By folder",
-  due: "By due date",
+  list: "직접 정렬",
+  horizon: "시기별",
+  folder: "폴더별",
+  due: "마감일별",
 };
 const VIEW_KEY = "open-sunsama:backlog-view";
 
@@ -92,7 +92,7 @@ function GroupHeader({
           onClick={onDelete}
           className="hidden text-[11px] hover:text-destructive group-hover/header:block"
         >
-          Delete
+          삭제
         </button>
       )}
     </div>
@@ -183,7 +183,7 @@ export function BacklogPanel({ className }: { className?: string }) {
   return (
     <div
       ref={setNodeRef}
-      aria-label="Backlog"
+      aria-label="백로그"
       className={cn(
         "relative flex h-full flex-col",
         isOver && "ring-1 ring-inset ring-primary/30",
@@ -196,7 +196,7 @@ export function BacklogPanel({ className }: { className?: string }) {
       {/* Header */}
       <div className="flex h-12 flex-shrink-0 items-center justify-between px-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-sm font-semibold">Backlog</span>
+          <span className="text-sm font-semibold">백로그</span>
           {pendingTasks.length > 0 && (
             <span className="text-xs text-muted-foreground">
               {pendingTasks.length}
@@ -210,8 +210,8 @@ export function BacklogPanel({ className }: { className?: string }) {
                 variant="ghost"
                 size="icon-xs"
                 className="h-7 w-7 text-muted-foreground"
-                title={`View: ${VIEW_LABELS[view]}`}
-                aria-label="Backlog view"
+                title={`보기: ${VIEW_LABELS[view]}`}
+                aria-label="백로그 보기"
               >
                 <ListFilter className="h-3.5 w-3.5" />
               </Button>
@@ -231,14 +231,14 @@ export function BacklogPanel({ className }: { className?: string }) {
             size="icon-xs"
             className="h-7 w-7 text-muted-foreground"
             onClick={() => {
-              const name = window.prompt("Folder name");
+              const name = window.prompt("폴더 이름");
               if (name?.trim()) {
                 createFolder.mutate(name.trim());
                 setView("folder");
               }
             }}
-            title="Add folder"
-            aria-label="Add folder"
+            title="폴더 추가"
+            aria-label="폴더 추가"
           >
             <FolderPlus className="h-3.5 w-3.5" />
           </Button>
@@ -247,8 +247,8 @@ export function BacklogPanel({ className }: { className?: string }) {
             size="icon-xs"
             className="relative h-7 w-7 text-muted-foreground"
             onClick={() => setIsArchiveOpen(true)}
-            title="Archive"
-            aria-label="Archive"
+            title="보관함"
+            aria-label="보관함"
           >
             <Archive className="h-3.5 w-3.5" />
             {(archivedTasks?.length ?? 0) > 0 && (
@@ -266,7 +266,7 @@ export function BacklogPanel({ className }: { className?: string }) {
               size="icon-xs"
               className="h-7 w-7 text-muted-foreground"
               onClick={() => setIsCleanupOpen(true)}
-              title="Clean up backlog"
+              title="백로그 정리"
             >
               <Eraser className="h-3.5 w-3.5" />
             </Button>
@@ -276,7 +276,7 @@ export function BacklogPanel({ className }: { className?: string }) {
             size="icon-xs"
             className="h-7 w-7 text-muted-foreground"
             onClick={() => setIsAddModalOpen(true)}
-            title="Add a task to the backlog"
+            title="백로그에 할 일 추가"
           >
             <Plus className="h-4 w-4" />
           </Button>
@@ -295,10 +295,10 @@ export function BacklogPanel({ className }: { className?: string }) {
           ) : pendingTasks.length === 0 && completedTasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-sm text-muted-foreground">
-                No unscheduled tasks
+                배정되지 않은 할 일이 없어요
               </p>
               <p className="text-xs text-muted-foreground/70 mt-1">
-                Drag a card here to take it off its day
+                카드를 여기로 끌어오면 날짜에서 빼요
               </p>
             </div>
           ) : (
@@ -375,7 +375,7 @@ export function BacklogPanel({ className }: { className?: string }) {
               {/* Truncation warning */}
               {maybeTruncated && (
                 <p className="px-2 pt-3 text-center text-xs text-amber-600 dark:text-amber-400">
-                  Showing first {BACKLOG_LIMIT} tasks. Some tasks may be hidden.
+                  처음 {BACKLOG_LIMIT}개만 표시해요. 일부 할 일이 숨겨져 있을 수 있어요.
                 </p>
               )}
             </>

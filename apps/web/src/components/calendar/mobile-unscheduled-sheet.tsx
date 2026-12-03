@@ -45,13 +45,13 @@ export function MobileUnscheduledSheet({
             variant="outline"
             className={cn(
               "fixed bottom-20 right-4 z-40 h-12 px-4 rounded-full shadow-lg",
-              "bg-background/95 backdrop-blur-sm",
+              "bg-background",
               "active:scale-95 transition-transform"
             )}
             style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
           >
             <ListTodo className="h-5 w-5 mr-2" />
-            <span className="font-medium">Tasks</span>
+            <span className="font-medium">할 일</span>
             {taskCount > 0 && (
               <Badge variant="secondary" className="ml-2 h-5 min-w-[20px]">
                 {taskCount}
@@ -70,7 +70,7 @@ export function MobileUnscheduledSheet({
               <div className="flex items-center gap-2">
                 <ListTodo className="h-4 w-4 text-muted-foreground" />
                 <SheetTitle className="text-sm font-semibold">
-                  Unscheduled Tasks
+                  미배정 할 일
                 </SheetTitle>
               </div>
               {taskCount > 0 && (
@@ -95,7 +95,7 @@ export function MobileUnscheduledSheet({
                     <ListTodo className="h-6 w-6 text-muted-foreground" />
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    No unscheduled tasks for today
+                    오늘 미배정 할 일이 없어요
                   </p>
                 </div>
               ) : (
@@ -130,7 +130,7 @@ export function MobileUnscheduledSheet({
           {!isLoading && tasks.length > 0 && (
             <div className="border-t px-4 py-3 bg-muted/30">
               <p className="text-xs text-muted-foreground text-center">
-                Tap a task to view details, or drag to the timeline
+                할 일을 탭하면 상세를, 끌어서 타임라인에 배치할 수 있어요
               </p>
             </div>
           )}

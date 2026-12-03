@@ -42,7 +42,7 @@ export function ImageNodeView({ node, deleteNode, selected }: NodeViewProps) {
         )}
         {hasError ? (
           <div className="flex items-center justify-center h-32 bg-muted rounded-lg border border-dashed border-muted-foreground/30">
-            <p className="text-sm text-muted-foreground">Failed to load image</p>
+            <p className="text-sm text-muted-foreground">이미지를 불러오지 못했어요</p>
           </div>
         ) : (
           <img
@@ -71,7 +71,7 @@ export function ImageNodeView({ node, deleteNode, selected }: NodeViewProps) {
               "opacity-0 group-hover:opacity-100 transition-opacity",
               "hover:bg-black/80 focus:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-white"
             )}
-            aria-label="Preview image"
+            aria-label="이미지 미리보기"
           >
             <Maximize2 className="h-4 w-4" />
           </button>
@@ -84,7 +84,7 @@ export function ImageNodeView({ node, deleteNode, selected }: NodeViewProps) {
             "opacity-0 group-hover:opacity-100 transition-opacity",
             "hover:bg-black/80 focus:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-white"
           )}
-          aria-label="Remove image"
+          aria-label="이미지 삭제"
         >
           <X className="h-4 w-4" />
         </button>
@@ -115,13 +115,13 @@ export function VideoNodeView({ node, deleteNode, selected }: NodeViewProps) {
           <div className="absolute inset-0 flex items-center justify-center bg-muted/50 animate-pulse z-10">
             <div className="flex flex-col items-center gap-2">
               <Play className="h-8 w-8 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Loading video...</span>
+              <span className="text-sm text-muted-foreground">동영상 불러오는 중...</span>
             </div>
           </div>
         )}
         {hasError ? (
           <div className="flex items-center justify-center h-48 bg-muted rounded-lg border border-dashed border-muted-foreground/30">
-            <p className="text-sm text-muted-foreground">Failed to load video</p>
+            <p className="text-sm text-muted-foreground">동영상을 불러오지 못했어요</p>
           </div>
         ) : (
           <video
@@ -146,7 +146,7 @@ export function VideoNodeView({ node, deleteNode, selected }: NodeViewProps) {
             "opacity-0 group-hover:opacity-100 transition-opacity",
             "hover:bg-black/80 focus:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-white"
           )}
-          aria-label="Remove video"
+          aria-label="동영상 삭제"
         >
           <X className="h-4 w-4" />
         </button>
@@ -171,7 +171,7 @@ export function FileAttachmentNodeView({ node, deleteNode, selected }: NodeViewP
 
   const openPreview = () => {
     lightbox.open([
-      { url: src, filename: filename || "File", contentType: contentType || "" },
+      { url: src, filename: filename || "파일", contentType: contentType || "" },
     ]);
   };
 
@@ -190,7 +190,7 @@ export function FileAttachmentNodeView({ node, deleteNode, selected }: NodeViewP
           type="button"
           onClick={openPreview}
           className="flex flex-1 items-center gap-3 min-w-0 text-left cursor-pointer focus:outline-hidden"
-          aria-label={`Preview ${filename}`}
+          aria-label={`${filename} 미리보기`}
         >
           <div className="shrink-0 text-2xl">{icon}</div>
           <div className="flex-1 min-w-0">
@@ -212,7 +212,7 @@ export function FileAttachmentNodeView({ node, deleteNode, selected }: NodeViewP
               "hover:bg-background hover:text-foreground transition-colors",
               "focus:outline-hidden focus:ring-2 focus:ring-primary"
             )}
-            aria-label="Download file"
+            aria-label="파일 다운로드"
           >
             <Download className="h-4 w-4" />
           </button>
@@ -223,7 +223,7 @@ export function FileAttachmentNodeView({ node, deleteNode, selected }: NodeViewP
               "hover:bg-destructive/10 hover:text-destructive transition-colors",
               "focus:outline-hidden focus:ring-2 focus:ring-destructive"
             )}
-            aria-label="Remove file"
+            aria-label="파일 삭제"
           >
             <X className="h-4 w-4" />
           </button>
@@ -251,8 +251,8 @@ export function UploadPlaceholderNodeView({ node }: NodeViewProps) {
       >
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm truncate text-muted-foreground">{filename || "Uploading..."}</p>
-          <p className="text-xs text-muted-foreground">Please wait...</p>
+          <p className="text-sm truncate text-muted-foreground">{filename || "업로드 중..."}</p>
+          <p className="text-xs text-muted-foreground">잠시만 기다려 주세요...</p>
         </div>
       </div>
     </NodeViewWrapper>
@@ -327,7 +327,7 @@ export function DragDropZone({ children, onFileDrop, className }: DragDropZonePr
         >
           <div className="flex flex-col items-center gap-2 text-primary">
             <FileText className="h-8 w-8" />
-            <p className="text-sm font-medium">Drop files here</p>
+            <p className="text-sm font-medium">여기에 파일을 놓으세요</p>
           </div>
         </div>
       )}

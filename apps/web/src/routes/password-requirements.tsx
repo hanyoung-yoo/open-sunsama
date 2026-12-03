@@ -1,10 +1,10 @@
 import { Check } from "lucide-react";
 
 export const PASSWORD_REQUIREMENTS = [
-  { label: "At least 8 characters", test: (pwd: string) => pwd.length >= 8 },
-  { label: "One uppercase letter", test: (pwd: string) => /[A-Z]/.test(pwd) },
-  { label: "One lowercase letter", test: (pwd: string) => /[a-z]/.test(pwd) },
-  { label: "One number", test: (pwd: string) => /[0-9]/.test(pwd) },
+  { label: "8자 이상", test: (pwd: string) => pwd.length >= 8 },
+  { label: "대문자 1개 이상", test: (pwd: string) => /[A-Z]/.test(pwd) },
+  { label: "소문자 1개 이상", test: (pwd: string) => /[a-z]/.test(pwd) },
+  { label: "숫자 1개 이상", test: (pwd: string) => /[0-9]/.test(pwd) },
 ];
 
 interface PasswordRequirementsListProps {

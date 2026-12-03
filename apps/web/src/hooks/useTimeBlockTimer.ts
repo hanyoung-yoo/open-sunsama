@@ -31,15 +31,15 @@ export function useStartTimeBlock() {
       queryClient.invalidateQueries({ queryKey: timeBlockKeys.lists() });
 
       toast({
-        title: "Time block started",
-        description: "Timer is now running.",
+        title: "타임블록을 시작했어요",
+        description: "타이머가 실행 중이에요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to start time block",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "타임블록을 시작하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -71,15 +71,15 @@ export function useStopTimeBlock() {
       queryClient.invalidateQueries({ queryKey: timeBlockKeys.lists() });
 
       toast({
-        title: "Time block stopped",
-        description: "Timer has been stopped.",
+        title: "타임블록을 멈췄어요",
+        description: "타이머를 멈췄어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to stop time block",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "타임블록을 멈추지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -136,8 +136,8 @@ export function useCascadeResizeTimeBlock() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to resize time block",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "타임블록 크기를 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
