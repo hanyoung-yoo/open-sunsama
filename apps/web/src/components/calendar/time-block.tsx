@@ -14,6 +14,7 @@ import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
 
 const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping items
 
+import { DraftConfirmButton } from "./draft-confirm-button";
 import { DRAFT_BLOCK_CLASS, DRAFT_LABEL, DraftTag, REPLAN_LABEL, replanHint } from "./draft-block";
 
 interface TimeBlockProps {
@@ -211,7 +212,8 @@ export function TimeBlock({
           {/* Title - dark text for readability */}
           <p className={cn(
             "truncate font-medium text-foreground",
-            isCompact ? "text-xs" : "text-sm"
+            isCompact ? "text-xs" : "text-sm",
+            block.isDraft && "pr-5"
           )}>
             {block.isDraft && <DraftTag replaces={!!block.replacesBlockId} />}
             <span className={cn(replacedBy && "line-through")}>{block.title}</span>
@@ -230,6 +232,14 @@ export function TimeBlock({
             </p>
           )}
         </div>
+
+        {/* Above the top resize handle; finger-sized below `sm`. */}
+        {block.isDraft && (
+          <DraftConfirmButton
+            blockId={block.id}
+            className="-right-1 -top-1 h-7 w-7 sm:right-0.5 sm:top-0.5 sm:h-4 sm:w-4"
+          />
+        )}
 
         {/* Bottom resize handle - Larger touch target on mobile */}
         <div

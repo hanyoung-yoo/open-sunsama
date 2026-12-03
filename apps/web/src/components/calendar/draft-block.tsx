@@ -29,13 +29,32 @@ export function replanHint(
   return `${format(new Date(original.startTime), "HH:mm")}–${format(new Date(original.endTime), "HH:mm")} 블록을 여기로 옮겨요`;
 }
 
-/** Draft counts per local date (YYYY-MM-DD), in date order. */
-export function draftsByDate(blocks: Pick<TimeBlock, "isDraft" | "startTime">[]): Array<[string, number]> {
-  const counts = new Map<string, number>();
+/** Drafts per local date (YYYY-MM-DD), dates in order, drafts by start time. */
+export function draftGroups<T extends Pick<TimeBlock, "isDraft" | "startTime">>(
+  blocks: T[]
+): Array<{ date: string; drafts: T[] }> {
+  const groups = new Map<string, T[]>();
   for (const b of blocks) {
     if (!b.isDraft) continue;
     const day = format(new Date(b.startTime), "yyyy-MM-dd");
-    counts.set(day, (counts.get(day) ?? 0) + 1);
+    const list = groups.get(day);
+    if (list) list.push(b);
+    else groups.set(day, [b]);
   }
-  return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, drafts]) => ({
+      date,
+      drafts: [...drafts].sort(
+        (x, y) => new Date(x.startTime).getTime() - new Date(y.startTime).getTime()
+      ),
+    }));
 }
+
+/** Draft counts per local date (YYYY-MM-DD), in date order. */
+export function draftsByDate(blocks: Pick<TimeBlock, "isDraft" | "startTime">[]): Array<[string, number]> {
+  return draftGroups(blocks).map(({ date, drafts }) => [date, drafts.length]);
+}
+
+/** A day with more drafts than this starts with its list folded. */
+export const DRAFT_LIST_FOLD_AT = 4;

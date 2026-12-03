@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { format } from "date-fns";
 import type { TimeBlock } from "@open-sunsama/types";
 import { toast } from "@/hooks/use-toast";
 import { timeBlockKeys } from "@/lib/query-keys";
@@ -159,9 +160,16 @@ export function useMoveTimeBlock() {
       startTime: Date | string;
       endTime: Date | string;
     }) => {
+      // The block's day follows its start: lists, the drafts bar and
+      // "모두 확정" select by `date`, so a block dragged to another day
+      // must carry the new one.
       return updateTimeBlock.mutateAsync({
         id,
-        data: { startTime, endTime },
+        data: {
+          startTime,
+          endTime,
+          date: format(new Date(startTime), "yyyy-MM-dd"),
+        },
       });
     },
   });

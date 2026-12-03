@@ -123,6 +123,9 @@ export interface UpdateTimeBlockInput {
   /** Updated end time */
   endTime?: Date | string;
 
+  /** Updated day (YYYY-MM-DD); send it with a start time on another day */
+  date?: string;
+
   /** Updated color code (use null to remove) */
   color?: string | null;
 

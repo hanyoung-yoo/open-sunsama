@@ -8,6 +8,11 @@ import {
   MIN_BLOCK_DURATION,
 } from "@/hooks/useCalendarDnd";
 import { useHourHeight } from "@/hooks/calendar-zoom";
+import {
+  atDayMinutes,
+  movedBlockStartMinutes,
+  movedBlockTopPx,
+} from "@/lib/calendar-drag";
 
 const TIMELINE_END_MINUTE = (TIMELINE_END_HOUR + 1) * 60; // 24*60 = 1440
 const DRAG_THRESHOLD_PX = 4;
@@ -32,17 +37,15 @@ export interface EventDragState {
    * this equals originDayDate).
    */
   currentDayDate: Date;
-  /** Bounding rect of the ORIGIN column at drag start. */
-  originColumnRect: DOMRect;
+  /** The ORIGIN column element; resize reads its live position. */
+  originColumnEl: HTMLElement | null;
+  /** Origin column's bounding top at drag start (already scroll-adjusted). */
+  originColumnTop: number;
   /**
-   * Bounding rect of the column the cursor is currently over. For
-   * resize this stays equal to originColumnRect; for move this
-   * updates whenever the cursor crosses to a new column.
+   * Column the cursor is currently over. For resize this stays the
+   * origin column; for move it changes as the cursor crosses days.
    */
-  currentColumnRect: DOMRect;
-  /** scrollTop at drag start, used to compensate for mid-drag scroll. */
-  scrollTopAtStart: number;
-  scrollEl: HTMLElement | null;
+  currentColumnEl: HTMLElement | null;
   startX: number;
   startY: number;
   initialStart: Date;
@@ -126,19 +129,13 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
       // Walk up to the column root (marked with `data-day-column`).
       const column = target.closest<HTMLElement>("[data-day-column]");
       if (!column) return;
-      const columnRect = column.getBoundingClientRect();
-      const scrollEl =
-        column.closest<HTMLElement>("[data-radix-scroll-area-viewport]") ??
-        null;
-      const scrollTopAtStart = scrollEl?.scrollTop ?? 0;
       setDragState({
         eventId,
         originDayDate: dayDate,
         currentDayDate: dayDate,
-        originColumnRect: columnRect,
-        currentColumnRect: columnRect,
-        scrollTopAtStart,
-        scrollEl,
+        originColumnEl: column,
+        originColumnTop: column.getBoundingClientRect().top,
+        currentColumnEl: column,
         startX: e.clientX,
         startY: e.clientY,
         initialStart: eventStart,
@@ -161,15 +158,13 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
     (id: string, durationMins: number, e: React.MouseEvent) => {
       e.preventDefault();
       const outside = new Date(0);
-      const emptyRect = new DOMRect();
       setDragState({
         eventId: id,
         originDayDate: outside,
         currentDayDate: outside,
-        originColumnRect: emptyRect,
-        currentColumnRect: emptyRect,
-        scrollTopAtStart: 0,
-        scrollEl: null,
+        originColumnEl: null,
+        originColumnTop: 0,
+        currentColumnEl: null,
         startX: e.clientX,
         startY: e.clientY,
         initialStart: outside,
@@ -199,8 +194,6 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
         handleExternalMove(ds, e);
         return;
       }
-      const liveScroll = ds.scrollEl?.scrollTop ?? ds.scrollTopAtStart;
-      const scrollDelta = liveScroll - ds.scrollTopAtStart;
       // Either axis counts: a sideways drag moves the item to another day
       // at the same time.
       const movedEnough =
@@ -217,7 +210,7 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
       // can drag an event from Mon → Wed. Resize stays pinned to the
       // origin column (resizing across days isn't a coherent gesture).
       let nextDayDate = ds.currentDayDate;
-      let nextColumnRect = ds.currentColumnRect;
+      let nextColumnEl = ds.currentColumnEl;
       if (ds.mode === "move") {
         // elementFromPoint is cheap (browser hit-test); walk up to the
         // marked column root and read its `data-day` ISO date.
@@ -228,71 +221,50 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
           const parsed = new Date(column.dataset.day);
           if (!Number.isNaN(parsed.getTime())) {
             nextDayDate = parsed;
-            nextColumnRect = column.getBoundingClientRect();
+            nextColumnEl = column;
           }
         }
         // If the cursor wandered outside any day column (e.g. into the
         // hour gutter), keep the last valid column.
       }
 
-      // The cursor's Y relative to the active column's top, accounting
-      // for mid-drag scroll. For resize this is the origin column;
-      // for move this is whichever column the cursor is over.
-      const activeColumnRect =
-        ds.mode === "move" ? nextColumnRect : ds.originColumnRect;
+      // Column tops come from getBoundingClientRect at this moment. The
+      // columns sit inside the scroll viewport, so their tops already
+      // include any scrolling, before or during the drag: adding scrollTop
+      // again moved blocks up by the scroll offset (a 14:00 block dropped
+      // while scrolled to 09:00 saved at 05:00).
+      const activeColumnEl =
+        ds.mode === "move" ? nextColumnEl : ds.originColumnEl;
       const activeDayDate =
         ds.mode === "move" ? nextDayDate : ds.originDayDate;
-      const relativeY = e.clientY - activeColumnRect.top + scrollDelta;
+      if (!activeColumnEl) return;
+      const activeColumnTop = activeColumnEl.getBoundingClientRect().top;
+      const relativeY = e.clientY - activeColumnTop;
 
       let previewStart: Date;
       let previewEnd: Date;
 
       if (ds.mode === "move") {
-        // Anchor the event's top edge to the cursor by computing the
-        // offset between cursor's start position and event's top, then
-        // shifting the new top by the same offset. The offset is
-        // computed against the ORIGIN column (where the cursor was
-        // first picked up); the resulting Y is then applied against
-        // the ACTIVE column (which may now be a different day).
+        // The cursor keeps its grip on the block; the resulting top is
+        // applied to the column under the cursor (maybe another day).
         const initialTopPx =
           ((minutesFromMidnight(ds.initialStart) - TIMELINE_START_HOUR * 60) /
             60) *
           hourHeightRef.current;
-        const cursorOffsetWithinEvent =
-          ds.startY -
-          ds.originColumnRect.top +
-          ds.scrollTopAtStart -
-          initialTopPx;
-        const newTopPx = relativeY - cursorOffsetWithinEvent;
-        const rawStart = calculateTimeFromY(
-          Math.max(0, newTopPx),
-          activeDayDate,
-          hourHeightRef.current
+        const newTopPx = movedBlockTopPx({
+          startClientY: ds.startY,
+          startColumnTop: ds.originColumnTop,
+          clientY: e.clientY,
+          columnTop: activeColumnTop,
+          initialTopPx,
+        });
+        const startMins = movedBlockStartMinutes(
+          newTopPx,
+          hourHeightRef.current,
+          originalDurationMins
         );
-        let snappedStart = snapToInterval(rawStart);
-        // Clamp so the event still fits in the active day. Detect
-        // snap-rolled-to-next-day and force back to today's last
-        // legal start slot.
-        const sameDay =
-          snappedStart.getDate() === activeDayDate.getDate() &&
-          snappedStart.getMonth() === activeDayDate.getMonth() &&
-          snappedStart.getFullYear() === activeDayDate.getFullYear();
-        const startMins = minutesFromMidnight(snappedStart);
-        const maxStart = TIMELINE_END_MINUTE - originalDurationMins;
-        if (!sameDay || startMins > maxStart) {
-          const startOfDayBase = new Date(
-            activeDayDate.getFullYear(),
-            activeDayDate.getMonth(),
-            activeDayDate.getDate(),
-            0,
-            0,
-            0,
-            0
-          );
-          snappedStart = addMinutes(startOfDayBase, Math.max(0, maxStart));
-        }
-        previewStart = snappedStart;
-        previewEnd = addMinutes(snappedStart, originalDurationMins);
+        previewStart = atDayMinutes(activeDayDate, startMins);
+        previewEnd = addMinutes(previewStart, originalDurationMins);
       } else if (ds.mode === "resize-top") {
         const rawStart = calculateTimeFromY(
           Math.max(0, relativeY),
@@ -370,7 +342,7 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
         previewEnd,
         moved: movedEnough,
         currentDayDate: nextDayDate,
-        currentColumnRect: nextColumnRect,
+        currentColumnEl: nextColumnEl,
       });
     };
 
@@ -407,7 +379,7 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
         previewEnd: addMinutes(start, durationMins),
         moved: true,
         currentDayDate: day,
-        currentColumnRect: rect,
+        currentColumnEl: column,
       });
     };
 

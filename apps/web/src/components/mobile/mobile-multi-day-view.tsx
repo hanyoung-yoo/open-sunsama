@@ -8,6 +8,7 @@ import {
 } from "date-fns";
 import type { CalendarEvent, TimeBlock } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
+import { DraftConfirmButton } from "@/components/calendar/draft-confirm-button";
 import { DRAFT_BLOCK_CLASS, DraftTag } from "@/components/calendar/draft-block";
 import { declinedEventClass } from "@/lib/declined-event";
 import { isNotReplied } from "@/lib/event-response";
@@ -201,14 +202,14 @@ export function MobileMultiDayView({
                     new Date(block.endTime),
                     hourHeight
                   );
-                  return (
+                  const chip = (
                     <button
                       key={block.id}
                       onClick={() => onBlockClick(block)}
-                      style={{ top, height }}
+                      style={block.isDraft ? undefined : { top, height }}
                       className={cn(
                         "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95",
-                        block.isDraft && DRAFT_BLOCK_CLASS
+                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5")
                       )}
                     >
                       <span className="line-clamp-2">
@@ -216,6 +217,23 @@ export function MobileMultiDayView({
                         {block.title}
                       </span>
                     </button>
+                  );
+                  if (!block.isDraft) return chip;
+                  // The ✓ can't nest inside the chip's <button>, so the
+                  // two share a positioned wrapper.
+                  return (
+                    <div
+                      key={block.id}
+                      className="absolute inset-x-0 z-10"
+                      style={{ top, height }}
+                    >
+                      {chip}
+                      <DraftConfirmButton
+                        blockId={block.id}
+                        touch
+                        className="-right-0.5 -top-1"
+                      />
+                    </div>
                   );
                 })}
 

@@ -13,6 +13,7 @@ import {
 import type { CalendarEvent, TimeBlock, WorkSession } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import { DRAFT_BLOCK_CLASS, DraftTag } from "./draft-block";
+import { DraftConfirmButton } from "./draft-confirm-button";
 import { declinedEventClass } from "@/lib/declined-event";
 import { eventSurface } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
@@ -396,7 +397,13 @@ function MultiDayBlock({
           className="absolute bottom-0 left-0 right-0 h-1 cursor-ns-resize hover:bg-white/20 rounded-b"
         />
       )}
-      <p className="truncate text-[10px] font-semibold leading-tight">
+      {block.isDraft && <DraftConfirmButton blockId={block.id} />}
+      <p
+        className={cn(
+          "truncate text-[10px] font-semibold leading-tight",
+          block.isDraft && "pr-4"
+        )}
+      >
         {block.isDraft && <DraftTag />}
         {block.title}
       </p>
