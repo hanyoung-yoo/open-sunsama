@@ -404,8 +404,8 @@ function MultiDayBlock({
           style={{ height: edgePx }}
         />
       )}
-      {/* Centered on the right edge, not in the corner, so it never
-          covers the top resize edge of a quarter-hour draft. */}
+      {/* Centered on the right edge rather than in the corner: on a
+          quarter-hour draft the corner held the whole top edge. */}
       {block.isDraft && (
         <DraftConfirmButton
           blockId={block.id}
