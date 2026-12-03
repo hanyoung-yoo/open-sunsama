@@ -9,6 +9,7 @@ import {
 } from "@/lib/calendar-drag";
 import { columnIndexAtX, edgeScrollDelta, parseDayKey } from "@/lib/mobile-drag";
 import { resizedRange } from "@/lib/block-edit";
+import { haptic } from "@/lib/haptics";
 
 /** ms to wait before a hold becomes a drag instead of a tap. */
 const LONG_PRESS_MS = 400;
@@ -132,7 +133,8 @@ function columnAt(
  * blocks and drafts, in the 1-day timeline and the 3-day / week columns.
  *
  * - Tap = open the detail sheet (the item's own onClick still fires).
- * - Long-press (~400ms still finger) = enter drag mode. Subsequent
+ * - Long-press (~400ms still finger) = enter drag mode, with a haptic and
+ *   `onLongPress` (which selects a block). Subsequent
  *   touchmoves update the live preview and preventDefault so the
  *   timeline doesn't scroll under the finger. Near the viewport's top
  *   or bottom edge the timeline scrolls by itself.
@@ -140,6 +142,10 @@ function columnAt(
  *   was a scroll, so the browser keeps it.
  * - With `crossDay`, sideways travel moves the item to the day column
  *   under the finger (3-day and week views).
+ * - With `immediate` (a selected block's body or handle) the drag starts
+ *   at first touch; `mode` makes it move the block or one of its edges.
+ *   Lifting without moving is then an ordinary tap.
+ * - Each new 15-minute slot ticks a haptic; lifting plays one more.
  * - Lift after a real drag → commit, and the trailing tap is swallowed.
  */
 export function useMobileTouchDrag(options: MobileTouchDragOptions) {
@@ -242,6 +248,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
           const pending = pendingRef.current;
           if (!pending) return;
           pendingRef.current = null;
+          haptic("select");
           beginDrag(pending, false);
           optionsRef.current.onLongPress?.(pending.eventId);
         }, LONG_PRESS_MS),
@@ -318,6 +325,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         const next = { ...ds, previewStart, previewEnd };
         dragStateRef.current = next;
         setDragState(next);
+        haptic("tick");
         return;
       }
       // Column tops already move with the scroll viewport: no scrollTop.
@@ -350,6 +358,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       };
       dragStateRef.current = next;
       setDragState(next);
+      haptic("tick");
     };
 
     // Edge auto-scroll: while the finger rests near the viewport's top or
@@ -397,6 +406,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       // A touch on a selected block that never moved is a tap: let its
       // click through. Everything else swallows the trailing click.
       if (changed || !ds.immediate) {
+        if (commit) haptic("release");
         suppressClickUntilRef.current = Date.now() + CLICK_SUPPRESS_MS;
         setJustEndedDrag(true);
         setTimeout(() => setJustEndedDrag(false), CLICK_SUPPRESS_MS);
