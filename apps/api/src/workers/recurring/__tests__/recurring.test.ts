@@ -13,7 +13,11 @@ import {
   tasks,
   type DbClient,
 } from "@open-sunsama/database";
-import { insertSeriesInstance } from "../task-generator.js";
+import {
+  insertSeriesInstance,
+  latestInstanceChannelQuery,
+  buildSeriesInstanceValues,
+} from "../task-generator.js";
 import { findDueOccurrence, type RecurrencePattern } from "../utils.js";
 
 describe("insertSeriesInstance", () => {
@@ -29,6 +33,48 @@ describe("insertSeriesInstance", () => {
     expect(sql).toContain(
       'on conflict ("series_id","scheduled_date") where "tasks"."series_id" IS NOT NULL do nothing'
     );
+  });
+});
+
+describe("channel inheritance for new instances", () => {
+  const series = {
+    id: "00000000-0000-0000-0000-000000000002",
+    userId: "00000000-0000-0000-0000-000000000001",
+    title: "Standup",
+    notes: null,
+    estimatedMins: 15,
+    priority: "P2" as const,
+  };
+
+  it("copies the previous instance's channel", () => {
+    const values = buildSeriesInstanceValues(series, {
+      targetDate: "2026-12-04",
+      instanceNumber: 3,
+      position: 0,
+      channelId: "00000000-0000-0000-0000-0000000000aa",
+    });
+    expect(values.channelId).toBe("00000000-0000-0000-0000-0000000000aa");
+    expect(values.seriesId).toBe(series.id);
+    expect(values.seriesInstanceNumber).toBe(3);
+  });
+
+  it("leaves the channel empty when the previous instance had none", () => {
+    const values = buildSeriesInstanceValues(series, {
+      targetDate: "2026-12-04",
+      instanceNumber: 1,
+      position: 0,
+      channelId: null,
+    });
+    expect(values.channelId).toBeNull();
+  });
+
+  it("looks up only the latest instance of the same series", () => {
+    const db = drizzle.mock() as unknown as DbClient;
+    const { sql, params } = latestInstanceChannelQuery(db, series.id).toSQL();
+    expect(sql).toContain('"tasks"."series_id" = $1');
+    expect(sql).toContain('order by "tasks"."scheduled_date" desc');
+    expect(sql).toContain("limit $2");
+    expect(params[0]).toBe(series.id);
   });
 });
 
