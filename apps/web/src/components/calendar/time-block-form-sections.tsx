@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Input, Label, Textarea } from "@/components/ui";
+import { Input, Label, Textarea, TimeInput } from "@/components/ui";
 import { FileText } from "lucide-react";
 
 interface TitleSectionProps {
@@ -29,9 +29,9 @@ interface TimeRangeSectionProps {
   startTime: string;
   endTime: string;
   durationMins: number;
+  /** Called once per committed edit (Enter, blur or picking from the list). */
   onStartTimeChange: (value: string) => void;
   onEndTimeChange: (value: string) => void;
-  onBlur: () => void;
 }
 
 export function TimeRangeSection({
@@ -40,7 +40,6 @@ export function TimeRangeSection({
   durationMins,
   onStartTimeChange,
   onEndTimeChange,
-  onBlur,
 }: TimeRangeSectionProps) {
   const formatDuration = () => {
     const h = Math.floor(durationMins / 60);
@@ -52,20 +51,18 @@ export function TimeRangeSection({
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <Input
-        type="time"
+      <TimeInput
         value={startTime}
-        onChange={(e) => onStartTimeChange(e.target.value)}
-        onBlur={onBlur}
-        className="h-8 w-24 text-sm"
+        onChange={onStartTimeChange}
+        className="w-28 text-sm"
+        aria-label="시작 시간"
       />
       <span className="text-muted-foreground/60">–</span>
-      <Input
-        type="time"
+      <TimeInput
         value={endTime}
-        onChange={(e) => onEndTimeChange(e.target.value)}
-        onBlur={onBlur}
-        className="h-8 w-24 text-sm"
+        onChange={onEndTimeChange}
+        className="w-28 text-sm"
+        aria-label="종료 시간"
       />
       <span className="text-xs text-muted-foreground ml-1">
         {formatDuration()}

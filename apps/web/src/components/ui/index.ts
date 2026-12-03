@@ -3,6 +3,7 @@
 
 export { Button, buttonVariants } from "./button";
 export { Input } from "./input";
+export { TimeInput } from "./time-input";
 export { Textarea } from "./textarea";
 export {
   Card,

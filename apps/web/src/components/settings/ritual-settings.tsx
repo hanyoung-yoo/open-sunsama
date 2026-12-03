@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { UserPreferences } from "@open-sunsama/types";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, Input } from "@/components/ui";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, Input, TimeInput } from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { DEFAULT_PREFERENCES } from "@/lib/themes";
 import { toast } from "@/hooks/use-toast";
@@ -91,9 +91,9 @@ export function RitualSettings() {
                   </label>
                   {h ? (
                     <>
-                      <Input type="time" className="h-8 w-28" value={h.start} onChange={(e) => e.target.value && setDay(i, { ...h, start: e.target.value })} aria-label={`${name} 시작`} />
+                      <TimeInput className="w-28" value={h.start} onChange={(v) => setDay(i, { ...h, start: v })} aria-label={`${name} 시작`} />
                       <span className="text-muted-foreground">~</span>
-                      <Input type="time" className="h-8 w-28" value={h.end} onChange={(e) => e.target.value && setDay(i, { ...h, end: e.target.value })} aria-label={`${name} 종료`} />
+                      <TimeInput className="w-28" value={h.end} onChange={(v) => setDay(i, { ...h, end: v })} aria-label={`${name} 종료`} />
                     </>
                   ) : (
                     <span className="text-muted-foreground">쉬는 날</span>
@@ -117,7 +117,7 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
   return (
     <label className="flex items-center justify-between gap-4 text-sm">
       <span>{label}</span>
-      <Input type="time" className="h-8 w-28" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} aria-label={label} />
+      <TimeInput className="w-28" value={value} onChange={onChange} aria-label={label} />
     </label>
   );
 }
