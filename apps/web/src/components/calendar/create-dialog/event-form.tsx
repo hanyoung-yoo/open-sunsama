@@ -206,7 +206,7 @@ export function EventForm({
             <SelectValue placeholder="Select calendar" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="local">Open Sunsama</SelectItem>
+            <SelectItem value="local">HyCalendar</SelectItem>
             {writableCalendars.map((c) => (
               <SelectItem key={c.id} value={c.id}>
                 <span className="inline-flex items-center gap-2">

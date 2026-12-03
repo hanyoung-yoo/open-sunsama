@@ -11,7 +11,7 @@ interface SEOConfig {
 
 const BASE_URL = "https://opensunsama.com";
 const DEFAULT_OG_IMAGE = `${BASE_URL}/og-image.png`;
-const SITE_NAME = "Open Sunsama";
+const SITE_NAME = "HyCalendar";
 
 /**
  * Hook for managing per-page SEO meta tags
@@ -78,7 +78,7 @@ export function useSEO(config: SEOConfig) {
     setMeta("og:image:height", "630", true);
     setMeta("og:image:alt", fullTitle, true);
     setMeta("og:site_name", SITE_NAME, true);
-    setMeta("og:locale", "en_US", true);
+    setMeta("og:locale", "ko_KR", true);
     
     // Twitter Card
     setMeta("twitter:card", "summary_large_image");
@@ -90,7 +90,7 @@ export function useSEO(config: SEOConfig) {
     
     // Cleanup function to restore defaults on unmount
     return () => {
-      document.title = `${SITE_NAME} - Open Source Daily Planner & Time Blocking App`;
+      document.title = SITE_NAME;
     };
   }, [config.title, config.description, config.canonical, config.ogImage, config.ogType, config.noindex]);
 }

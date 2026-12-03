@@ -1,8 +1,8 @@
 {
   "id": "/app",
-  "name": "Open Sunsama",
-  "short_name": "Open Sunsama",
-  "description": "Plan your day, time-block your tasks and focus.",
+  "name": "HyCalendar",
+  "short_name": "HyCalendar",
+  "description": "하루를 계획하고, 할 일을 타임블록에 배치하고, 집중하세요.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

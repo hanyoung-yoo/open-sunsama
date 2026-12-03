@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HyCalendar">
+  <rect width="512" height="512" rx="112" fill="#3730a3"/>
+  <rect x="106" y="146" width="300" height="270" rx="44" fill="#fff"/>
+  <path d="M106 190a44 44 0 0 1 44-44h212a44 44 0 0 1 44 44v34H106z" fill="#c7d2fe"/>
+  <rect x="172" y="104" width="38" height="92" rx="19" fill="#fff" stroke="#3730a3" stroke-width="18"/>
+  <rect x="302" y="104" width="38" height="92" rx="19" fill="#fff" stroke="#3730a3" stroke-width="18"/>
+  <path d="M184 322l52 52 98-104" fill="none" stroke="#3730a3" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

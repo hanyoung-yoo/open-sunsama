@@ -24,11 +24,11 @@ export function AuthLayout({ children, className }: AuthLayoutProps) {
         {/* Logo */}
         <Link to="/" className="mb-8 flex items-center gap-2">
           <img
-            src="/open-sunsama-logo.png"
-            alt="Open Sunsama"
+            src="/hycalendar-icon.svg"
+            alt="HyCalendar"
             className="h-8 w-8 rounded-xl object-cover"
           />
-          <span className="text-[15px] font-semibold">Open Sunsama</span>
+          <span className="text-[15px] font-semibold">HyCalendar</span>
         </Link>
 
         {/* Card */}

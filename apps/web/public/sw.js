@@ -22,13 +22,13 @@ self.addEventListener('push', (event) => {
   } catch {
     // If not JSON, use text as body
     payload = {
-      title: 'Open Sunsama',
+      title: 'HyCalendar',
       body: event.data.text(),
     };
   }
 
   const {
-    title = 'Open Sunsama',
+    title = 'HyCalendar',
     body = '',
     icon = DEFAULT_ICON,
     badge = DEFAULT_BADGE,

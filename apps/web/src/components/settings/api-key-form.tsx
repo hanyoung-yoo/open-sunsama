@@ -106,7 +106,7 @@ export function ApiKeyForm({
         <DialogHeader>
           <DialogTitle>Create API Key</DialogTitle>
           <DialogDescription>
-            Create a new API key to access Open Sunsama from external applications
+            Create a new API key to access HyCalendar from external applications
           </DialogDescription>
         </DialogHeader>
 
