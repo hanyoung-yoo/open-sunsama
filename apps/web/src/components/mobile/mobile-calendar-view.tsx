@@ -40,6 +40,14 @@ import {
   TIMELINE_SCROLL_CLASS,
 } from "./use-mobile-touch-drag";
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
+import {
+  BlockActionBar,
+  KEEP_SELECTION_ATTR,
+  SELECTED_BLOCK_CLASS,
+  useBlockActions,
+  useBlockSelection,
+} from "./mobile-block-edit";
+import { actionBarPlacement } from "@/lib/block-edit";
 import { shiftDateBySwipe } from "@/lib/swipe-nav";
 import { navDirection } from "@/lib/swipe-pager";
 import { useSwipePager } from "./use-swipe-pager";
@@ -250,7 +258,18 @@ export function MobileCalendarView({
   // cross-range invalidation; blocks save like a desktop block move.
   const updateCalendarEvent = useUpdateCalendarEvent();
   const commitBlockMove = useMobileBlockMove();
+  // Long-pressed block: lifted, with an action bar. Shared with the 3-day /
+  // week view so a block stays selected across the switch to this view.
+  const selection = useBlockSelection();
+  const blockActions = useBlockActions();
   const touchDrag = useMobileTouchDrag({
+    onLongPress: (eventId) => {
+      if (!eventId.startsWith(BLOCK_DRAG_PREFIX)) return;
+      selection.dispatch({
+        type: "long-press",
+        blockId: eventId.slice(BLOCK_DRAG_PREFIX.length),
+      });
+    },
     onCommit: (eventId, startTime, endTime) => {
       if (eventId.startsWith(BLOCK_DRAG_PREFIX)) {
         const blockId = eventId.slice(BLOCK_DRAG_PREFIX.length);
@@ -301,6 +320,10 @@ export function MobileCalendarView({
       isSameDay(new Date(block.startTime), selectedDate)
     );
   }, [timeBlocks, selectedDate]);
+
+  const selectedBlock = selection.selectedId
+    ? dayBlocks.find((b) => b.id === selection.selectedId)
+    : undefined;
 
   const daySessions = React.useMemo(
     () => sessionsOnDay(workSessions, selectedDate),
@@ -545,6 +568,11 @@ export function MobileCalendarView({
             onBlockClick?.(block);
           }}
           onDraggingChange={handleMultiDayDragging}
+          selection={selection}
+          onOpenDay={(day) => {
+            setSelectedDate(startOfDay(day));
+            changeDayCount(1);
+          }}
         />
       )}
 
@@ -744,18 +772,22 @@ export function MobileCalendarView({
                 {!isLoading &&
                   dayBlocks.map((block) => {
                     const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
+                    const isSelected = selection.selectedId === block.id;
                     return (
                       <div
                         key={block.id}
                         className="contents"
+                        {...(isSelected ? { [KEEP_SELECTION_ATTR]: "" } : {})}
                         {...suppressTouchContextMenu}
+                        // A selected block moves at first touch, no long press.
                         onTouchStart={(e) =>
                           touchDrag.handleTouchStart(
                             dragId,
                             selectedDate,
                             new Date(block.startTime),
                             new Date(block.endTime),
-                            e
+                            e,
+                            { immediate: isSelected }
                           )
                         }
                         onTouchMove={touchDrag.handleTouchMove}
@@ -770,15 +802,68 @@ export function MobileCalendarView({
                             DEFAULT_LAYOUT
                           }
                           isDragging={touchDrag.dragState?.eventId === dragId}
+                          className={isSelected ? SELECTED_BLOCK_CLASS : undefined}
+                          hideDraftConfirm={isSelected}
                           onClick={() => {
                             if (touchDrag.shouldSuppressClick()) return;
-                            onBlockClick?.(block);
+                            if (selection.tapSwallowed()) return;
+                            const open = selection.dispatch({
+                              type: "tap-block",
+                              blockId: block.id,
+                            });
+                            if (open) onBlockClick?.(block);
                           }}
                           onViewTask={onViewTask}
                         />
                       </div>
                     );
                   })}
+
+                {/* The selected block's action bar, hidden while it drags. */}
+                {selectedBlock && !touchDrag.isDragging && (() => {
+                  const top = calculateYFromTime(
+                    new Date(selectedBlock.startTime),
+                    hourHeight
+                  );
+                  const height =
+                    ((new Date(selectedBlock.endTime).getTime() -
+                      new Date(selectedBlock.startTime).getTime()) /
+                      3_600_000) *
+                    hourHeight;
+                  const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+                    "[data-radix-scroll-area-viewport]"
+                  );
+                  const bar = actionBarPlacement({
+                    blockTop: top,
+                    blockBottom: top + height,
+                    scrollTop: viewport?.scrollTop ?? 0,
+                    viewportHeight: viewport?.clientHeight ?? 0,
+                  });
+                  const done = () => selection.dispatch({ type: "action-done" });
+                  return (
+                    <BlockActionBar
+                      key={selectedBlock.id}
+                      block={selectedBlock}
+                      top={bar.top}
+                      onConfirm={() => {
+                        blockActions.confirm(selectedBlock);
+                        done();
+                      }}
+                      onDuplicate={() => {
+                        blockActions.duplicate(selectedBlock, dayBlocks);
+                        done();
+                      }}
+                      onDelete={() => {
+                        blockActions.remove(selectedBlock);
+                        done();
+                      }}
+                      onDetail={() => {
+                        done();
+                        onBlockClick?.(selectedBlock);
+                      }}
+                    />
+                  );
+                })()}
 
                 {/* Actual time worked, next to the planned blocks */}
                 {!isLoading &&

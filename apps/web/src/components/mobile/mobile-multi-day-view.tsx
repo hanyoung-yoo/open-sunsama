@@ -40,6 +40,14 @@ import {
   TIMELINE_SCROLL_CLASS,
 } from "./use-mobile-touch-drag";
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
+import {
+  BlockActionBar,
+  KEEP_SELECTION_ATTR,
+  SELECTED_BLOCK_CLASS,
+  useBlockActions,
+  type useBlockSelection,
+} from "./mobile-block-edit";
+import { actionBarPlacement, showsResizeHandles } from "@/lib/block-edit";
 
 /**
  * Chips here aren't packed into lanes, so actual time always takes the right
@@ -56,6 +64,10 @@ interface MobileMultiDayViewProps {
   onBlockClick: (block: TimeBlock) => void;
   /** Reports a block drag starting and ending, so swipes can stand down. */
   onDraggingChange?: (dragging: boolean) => void;
+  /** The calendar's block selection, kept when switching to the day view. */
+  selection: ReturnType<typeof useBlockSelection>;
+  /** Opens the 1-day timeline on `day`, where narrow columns' blocks resize. */
+  onOpenDay: (day: Date) => void;
   className?: string;
 }
 
@@ -92,6 +104,8 @@ export function MobileMultiDayView({
   onEventClick,
   onBlockClick,
   onDraggingChange,
+  selection,
+  onOpenDay,
   className,
 }: MobileMultiDayViewProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -123,7 +137,13 @@ export function MobileMultiDayView({
   );
 
   const commitBlockMove = useMobileBlockMove();
+  const blockActions = useBlockActions();
   const touchDrag = useMobileTouchDrag({
+    onLongPress: (dragId) =>
+      selection.dispatch({
+        type: "long-press",
+        blockId: dragId.slice(BLOCK_DRAG_PREFIX.length),
+      }),
     onCommit: (dragId, startTime, endTime) => {
       const blockId = dragId.slice(BLOCK_DRAG_PREFIX.length);
       const block = blocks.find((b) => b.id === blockId);
@@ -138,6 +158,13 @@ export function MobileMultiDayView({
   const dragBlock = drag
     ? blocks.find((b) => `${BLOCK_DRAG_PREFIX}${b.id}` === drag.eventId)
     : undefined;
+  const selectedBlock = selection.selectedId
+    ? blocks.find((b) => b.id === selection.selectedId)
+    : undefined;
+  // Columns narrower than a handle pair (the week) offer the day view instead.
+  const columnWidth =
+    ((scrollRef.current?.clientWidth ?? window.innerWidth) - 40) / days.length;
+  const withHandles = showsResizeHandles(columnWidth);
 
   // Scroll to the working day (08:00) on mount, like the day view does.
   React.useEffect(() => {
@@ -181,7 +208,7 @@ export function MobileMultiDayView({
       <ScrollArea className={TIMELINE_SCROLL_CLASS} ref={scrollRef}>
         <div
           data-mobile-columns
-          className="flex"
+          className="relative flex"
           style={{ minHeight: hours.length * hourHeight, ...NO_TOUCH_CALLOUT_STYLE }}
         >
           {/* Hour gutter */}
@@ -239,10 +266,13 @@ export function MobileMultiDayView({
                     hourHeight
                   );
                   const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
+                  const isSelected = selection.selectedId === block.id;
                   const chip = (
                     <button
                       key={block.id}
+                      {...(isSelected ? { [KEEP_SELECTION_ATTR]: "" } : {})}
                       {...suppressTouchContextMenu}
+                      // A selected block moves at first touch, no long press.
                       onTouchStart={(e) =>
                         touchDrag.handleTouchStart(
                           dragId,
@@ -250,7 +280,7 @@ export function MobileMultiDayView({
                           new Date(block.startTime),
                           new Date(block.endTime),
                           e,
-                          { crossDay: true }
+                          { crossDay: true, immediate: isSelected }
                         )
                       }
                       onTouchMove={touchDrag.handleTouchMove}
@@ -258,12 +288,18 @@ export function MobileMultiDayView({
                       onTouchCancel={touchDrag.handleTouchEnd}
                       onClick={() => {
                         if (touchDrag.shouldSuppressClick()) return;
-                        onBlockClick(block);
+                        if (selection.tapSwallowed()) return;
+                        const open = selection.dispatch({
+                          type: "tap-block",
+                          blockId: block.id,
+                        });
+                        if (open) onBlockClick(block);
                       }}
                       style={block.isDraft ? undefined : { top, height }}
                       className={cn(
-                        "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95",
+                        "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
                         block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5"),
+                        isSelected && SELECTED_BLOCK_CLASS,
                         drag?.eventId === dragId && "opacity-40"
                       )}
                     >
@@ -279,15 +315,17 @@ export function MobileMultiDayView({
                   return (
                     <div
                       key={block.id}
-                      className="absolute inset-x-0 z-10"
+                      className={cn("absolute inset-x-0 z-10", isSelected && "z-40")}
                       style={{ top, height }}
                     >
                       {chip}
-                      <DraftConfirmButton
-                        blockId={block.id}
-                        touch
-                        className="-right-0.5 -top-1"
-                      />
+                      {!isSelected && (
+                        <DraftConfirmButton
+                          blockId={block.id}
+                          touch
+                          className="-right-0.5 -top-1"
+                        />
+                      )}
                     </div>
                   );
                 })}
@@ -359,6 +397,56 @@ export function MobileMultiDayView({
               </div>
             );
           })}
+
+          {/* The selected block's action bar, hidden while it drags. */}
+          {selectedBlock && !isDragging && (() => {
+            const day = startOfDay(new Date(selectedBlock.startTime));
+            if (!days.some((d) => isSameDay(d, day))) return null;
+            const { top, height } = chipStyle(
+              day,
+              new Date(selectedBlock.startTime),
+              new Date(selectedBlock.endTime),
+              hourHeight
+            );
+            const viewport = scrollRef.current?.querySelector<HTMLElement>(
+              "[data-radix-scroll-area-viewport]"
+            );
+            const bar = actionBarPlacement({
+              blockTop: top,
+              blockBottom: top + height,
+              scrollTop: viewport?.scrollTop ?? 0,
+              viewportHeight: viewport?.clientHeight ?? 0,
+            });
+            const done = () => selection.dispatch({ type: "action-done" });
+            return (
+              <BlockActionBar
+                key={selectedBlock.id}
+                block={selectedBlock}
+                top={bar.top}
+                onConfirm={() => {
+                  blockActions.confirm(selectedBlock);
+                  done();
+                }}
+                onDuplicate={() => {
+                  blockActions.duplicate(
+                    selectedBlock,
+                    blocks.filter((b) => isSameDay(new Date(b.startTime), day))
+                  );
+                  done();
+                }}
+                onDelete={() => {
+                  blockActions.remove(selectedBlock);
+                  done();
+                }}
+                onDetail={() => {
+                  done();
+                  onBlockClick(selectedBlock);
+                }}
+                // Keeps the selection: the day view opens with it.
+                onResizeInDayView={withHandles ? undefined : () => onOpenDay(day)}
+              />
+            );
+          })()}
         </div>
       </ScrollArea>
     </div>
