@@ -1,3 +1,4 @@
+import { queueEventTimes, shouldQueueEdit } from "@/lib/offline-queue";
 import { useQuery, useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import type {
   CalendarAccount,
@@ -416,6 +417,18 @@ export interface UpdateCalendarEventInput {
  * updated so the UI reflects the new value immediately. If the upstream
  * write fails, the optimistic change is rolled back.
  */
+/** A patch that only moves or resizes the event. */
+export function isTimesOnlyPatch(patch: UpdateCalendarEventInput["patch"]): boolean {
+  const keys = Object.keys(patch).filter(
+    (k) => patch[k as keyof typeof patch] !== undefined
+  );
+  return (
+    !!patch.startTime &&
+    !!patch.endTime &&
+    keys.every((k) => k === "startTime" || k === "endTime" || k === "timezone")
+  );
+}
+
 export function useUpdateCalendarEvent() {
   const queryClient = useQueryClient();
 
@@ -424,6 +437,15 @@ export function useUpdateCalendarEvent() {
       id,
       patch,
     }: UpdateCalendarEventInput): Promise<CalendarEvent> => {
+      // A drag (times only) made offline waits in the queue; other edits
+      // still need the connection.
+      if (shouldQueueEdit() && isTimesOnlyPatch(patch)) {
+        return queueEventTimes(queryClient, id, {
+          startTime: patch.startTime!,
+          endTime: patch.endTime!,
+          timezone: patch.timezone,
+        });
+      }
       const client = getApiClient();
       const body: Record<string, unknown> = {};
       if (patch.title !== undefined) body.title = patch.title;

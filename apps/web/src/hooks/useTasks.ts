@@ -19,6 +19,12 @@ import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { trackGoal } from "@/lib/analytics";
+import {
+  completeTaskWrite,
+  queueTaskComplete,
+  queueTaskMove,
+  shouldQueueEdit,
+} from "@/lib/offline-queue";
 import { taskKeys, timeBlockKeys } from "@/lib/query-keys";
 import { lateCompletionDetail } from "@/lib/late-completion";
 import { openReasonPrompt } from "@/lib/reason-prompt";
@@ -795,23 +801,12 @@ export function useCompleteTask() {
       id: string;
       completed: boolean;
     }): Promise<Task> => {
-      const api = getApi();
-
-      if (!completed) {
-        return await api.tasks.uncomplete(id);
-      }
-
-      // Server's complete endpoint auto-stops any running timer and saves actualMins
-      const completedTask = await api.tasks.complete(id);
-
-      // Log the completion on the day it actually happened: if the task was
-      // scheduled for a different day (e.g. tomorrow), move it to today so it
-      // lands in today's Done list rather than staying on its planned day.
-      const today = format(new Date(), "yyyy-MM-dd");
-      if (completedTask.scheduledDate && completedTask.scheduledDate !== today) {
-        return await api.tasks.update(id, { scheduledDate: today });
-      }
-      return completedTask;
+      // Offline: the tick stays (onMutate drew it) and is sent later.
+      if (shouldQueueEdit()) return queueTaskComplete(queryClient, id, completed);
+      // Server's complete endpoint auto-stops any running timer and saves
+      // actualMins. A completion is logged on the day it happened: a task
+      // planned for another day moves to today's Done list.
+      return completeTaskWrite(id, completed);
     },
     onMutate: async ({ id, completed }) => {
       await queryClient.cancelQueries({ queryKey: taskKeys.lists() });
@@ -1008,6 +1003,7 @@ export function useMoveTask() {
       targetDate: string | null;
       position?: number;
     }): Promise<Task> => {
+      if (shouldQueueEdit()) return queueTaskMove(queryClient, id, targetDate);
       const api = getApi();
       return await api.tasks.update(id, {
         scheduledDate: targetDate, // Pass null directly to clear scheduledDate (move to backlog)

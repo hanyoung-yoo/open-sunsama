@@ -15,6 +15,7 @@ import { getApi } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { timeBlockKeys } from "@/lib/query-keys";
 import { trackGoal } from "@/lib/analytics";
+import { queueBlockCreate, queueBlockDelete, shouldQueueEdit } from "@/lib/offline-queue";
 
 /**
  * Create a new time block
@@ -23,7 +24,9 @@ export function useCreateTimeBlock() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateTimeBlockInput): Promise<TimeBlock> => createTimeBlockWithMirror(data),
+    mutationFn: async (data: CreateTimeBlockInput): Promise<TimeBlock> =>
+      // Offline: shown under a temporary id, created when back online.
+      shouldQueueEdit() ? queueBlockCreate(data) : createTimeBlockWithMirror(data),
     onSuccess: (newTimeBlock) => {
       trackGoal("create_time_block");
       // Invalidate and refetch time block lists
@@ -91,7 +94,13 @@ export function useDeleteTimeBlock() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string): Promise<string> => deleteTimeBlockWithMirror(id),
+    mutationFn: async (id: string): Promise<string> => {
+      if (shouldQueueEdit()) {
+        queueBlockDelete(queryClient, id);
+        return id;
+      }
+      return deleteTimeBlockWithMirror(id);
+    },
     onSuccess: (deletedId) => {
       // Remove from cache
       queryClient.removeQueries({ queryKey: timeBlockKeys.detail(deletedId) });
