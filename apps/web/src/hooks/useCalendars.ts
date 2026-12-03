@@ -411,12 +411,6 @@ export interface UpdateCalendarEventInput {
   };
 }
 
-/**
- * Edit an external calendar event in place. The change is sent upstream
- * to the provider (Google, etc.) and the local cache is optimistically
- * updated so the UI reflects the new value immediately. If the upstream
- * write fails, the optimistic change is rolled back.
- */
 /** A patch that only moves or resizes the event. */
 export function isTimesOnlyPatch(patch: UpdateCalendarEventInput["patch"]): boolean {
   const keys = Object.keys(patch).filter(
@@ -429,6 +423,12 @@ export function isTimesOnlyPatch(patch: UpdateCalendarEventInput["patch"]): bool
   );
 }
 
+/**
+ * Edit an external calendar event in place. The change is sent upstream
+ * to the provider (Google, etc.) and the local cache is optimistically
+ * updated so the UI reflects the new value immediately. If the upstream
+ * write fails, the optimistic change is rolled back.
+ */
 export function useUpdateCalendarEvent() {
   const queryClient = useQueryClient();
 

@@ -32,6 +32,8 @@ export type OfflineOp =
         isDraft?: boolean;
         color?: string;
         notes?: string;
+        /** A re-plan draft: the confirmed block it would replace. */
+        replacesBlockId?: string;
       };
       block: BlockSnapshot;
     }

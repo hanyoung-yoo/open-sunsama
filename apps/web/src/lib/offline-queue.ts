@@ -264,6 +264,7 @@ export function queueBlockCreate(
     color?: string;
     notes?: string;
     isDraft?: boolean;
+    replacesBlockId?: string | null;
   }
 ): TimeBlock {
   const id = `${TEMP_ID_PREFIX}${Date.now().toString(36)}-${(tempSeq++).toString(36)}`;
@@ -283,7 +284,7 @@ export function queueBlockCreate(
     isDraft: !!input.isDraft,
     calendarId: null,
     externalEventId: null,
-    replacesBlockId: null,
+    replacesBlockId: input.replacesBlockId ?? null,
     startedAt: null,
     createdAt: now,
     updatedAt: now,
@@ -299,6 +300,7 @@ export function queueBlockCreate(
       ...(input.color ? { color: input.color } : {}),
       ...(input.notes ? { notes: input.notes } : {}),
       ...(input.isDraft ? { isDraft: true } : {}),
+      ...(input.replacesBlockId ? { replacesBlockId: input.replacesBlockId } : {}),
     },
     block,
   });
