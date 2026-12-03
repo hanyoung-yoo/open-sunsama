@@ -389,15 +389,15 @@ function formatTaskDate(scheduledDate: string | null | undefined) {
   const date = new Date(`${scheduledDate}T00:00:00`);
   if (isToday(date)) return "Today";
   if (isTomorrow(date)) return "Tomorrow";
-  return format(date, "MMM d");
+  return format(date, "M월 d일");
 }
 
 /** "2:30 pm" for events today, otherwise "Mar 3" (or "Mar 3" for all-day). */
 function formatEventWhen(startTime: string, isAllDay: boolean) {
   const start = new Date(startTime);
-  if (isAllDay) return format(start, "MMM d");
+  if (isAllDay) return format(start, "M월 d일");
   if (isSameDay(start, new Date())) return format(start, timePattern()).toLowerCase();
-  return format(start, "MMM d");
+  return format(start, "M월 d일");
 }
 
 /**

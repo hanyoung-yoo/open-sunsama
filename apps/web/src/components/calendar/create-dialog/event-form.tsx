@@ -196,7 +196,7 @@ export function EventForm({
 
       <p className="text-xs text-muted-foreground">
         {Number.isFinite(+new Date(start)) && Number.isFinite(+new Date(end))
-          ? `${format(new Date(start), `EEE, MMM d · ${timePattern()}`)} – ${format(new Date(end), isSameDay(new Date(start), new Date(end)) ? timePattern() : `MMM d · ${timePattern()}`)}`
+          ? `${format(new Date(start), `M월 d일 (EEE) · ${timePattern()}`)} – ${format(new Date(end), isSameDay(new Date(start), new Date(end)) ? timePattern() : `MMM d · ${timePattern()}`)}`
           : "Choose a start and end time"}
       </p>
       <div className="space-y-2">

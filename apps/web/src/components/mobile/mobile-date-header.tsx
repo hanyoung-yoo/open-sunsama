@@ -54,10 +54,10 @@ export function MobileDateHeader({
           <button
             type="button"
             className="flex min-w-0 items-center gap-1 rounded-lg px-1.5 py-1 text-left active:bg-muted"
-            aria-label={`Pick a date. Showing ${format(selectedDate, "EEEE, MMMM d")}`}
+            aria-label={`Pick a date. Showing ${format(selectedDate, "M월 d일 (EEE)")}`}
           >
             <span className="truncate text-lg font-semibold tracking-tight">
-              {format(selectedDate, "MMMM")}
+              {format(selectedDate, "M월")}
             </span>
             {!isSameYear(selectedDate, new Date()) && (
               <span className="text-lg font-semibold tracking-tight text-muted-foreground">
@@ -176,7 +176,7 @@ function DayPill({
       onClick={onSelect}
       tabIndex={tabbable ? 0 : -1}
       aria-pressed={selected}
-      aria-label={`${format(day, "EEEE, MMMM d")}${total ? `, ${open} open of ${total} tasks` : ""}`}
+      aria-label={`${format(day, "M월 d일 (EEE)")}${total ? `, ${open} open of ${total} tasks` : ""}`}
       data-date={dateString}
       className="group flex flex-col items-center gap-1 pt-0.5"
     >

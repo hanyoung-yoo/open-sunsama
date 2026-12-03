@@ -101,19 +101,19 @@ function formatEventTime(event: CalendarEvent): string {
     const startDateStr = start.toISOString().slice(0, 10);
     const endDateStr = end.toISOString().slice(0, 10);
     if (startDateStr === endDateStr) {
-      return format(start, "EEEE, MMMM d, yyyy");
+      return format(start, "yyyy년 M월 d일 (EEE)");
     }
     const inclusiveEnd = new Date(end.getTime() - 24 * 60 * 60 * 1000);
     if (startDateStr === inclusiveEnd.toISOString().slice(0, 10)) {
-      return format(start, "EEEE, MMMM d, yyyy");
+      return format(start, "yyyy년 M월 d일 (EEE)");
     }
-    return `${format(start, "MMM d, yyyy")} → ${format(inclusiveEnd, "MMM d, yyyy")}`;
+    return `${format(start, "yyyy년 M월 d일")} → ${format(inclusiveEnd, "yyyy년 M월 d일")}`;
   }
 
   if (isSameDay(start, end)) {
-    return `${format(start, "EEEE, MMMM d, yyyy")} · ${format(start, timePattern())} – ${format(end, timePattern())}`;
+    return `${format(start, "yyyy년 M월 d일 (EEE)")} · ${format(start, timePattern())} – ${format(end, timePattern())}`;
   }
-  return `${format(start, `MMM d, ${timePattern()}`)} → ${format(end, `MMM d, ${timePattern()}`)}`;
+  return `${format(start, `M월 d일 ${timePattern()}`)} → ${format(end, `M월 d일 ${timePattern()}`)}`;
 }
 
 /**

@@ -147,7 +147,7 @@ export function KanbanBoardToolbar({
                   <CalendarDays className="h-4 w-4 text-muted-foreground" />
                   {/* One day at a time shows which day it is. */}
                   {mode === "day" && firstVisibleDate && !isToday(firstVisibleDate)
-                    ? format(firstVisibleDate, "EEE, MMM d")
+                    ? format(firstVisibleDate, "M월 d일 (EEE)")
                     : "Today"}
                 </Button>
               </WithShortcut>

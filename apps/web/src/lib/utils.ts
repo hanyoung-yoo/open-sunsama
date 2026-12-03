@@ -15,7 +15,7 @@ export function cn(...inputs: ClassValue[]) {
  */
 export function formatDate(date: Date | string, options?: Intl.DateTimeFormatOptions): string {
   const d = typeof date === "string" ? new Date(date) : date;
-  return d.toLocaleDateString("en-US", {
+  return d.toLocaleDateString("ko-KR", {
     month: "short",
     day: "numeric",
     ...options,
@@ -23,7 +23,7 @@ export function formatDate(date: Date | string, options?: Intl.DateTimeFormatOpt
 }
 
 /**
- * Format time to a readable string ("2:30 PM", or "14:30" on a 24-hour clock)
+ * Format time to a readable string ("오후 2:30", or "14:30" on a 24-hour clock)
  */
 export function formatTime(date: Date | string): string {
   const d = typeof date === "string" ? new Date(date) : date;

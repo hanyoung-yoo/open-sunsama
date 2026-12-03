@@ -300,10 +300,10 @@ export function ExternalEvent({
           <div className="space-y-1">
             <p className="font-medium">{event.title}</p>
             <p className="text-xs text-muted-foreground">
-              {format(startTime, `MMM d, ${timePattern()}`)} -{" "}
+              {format(startTime, `M월 d일 ${timePattern()}`)} -{" "}
               {isSameDay(startTime, endTime)
                 ? format(endTime, timePattern())
-                : format(endTime, `MMM d, ${timePattern()}`)}
+                : format(endTime, `M월 d일 ${timePattern()}`)}
             </p>
             {(continuesFromPriorDay || continuesToNextDay) && (
               <p className="text-xs text-muted-foreground/80 italic">

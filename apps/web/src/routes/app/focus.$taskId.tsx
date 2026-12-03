@@ -68,7 +68,7 @@ export default function FocusPage() {
     if (task?.completedAt && !wasCompleted) {
       setWasCompleted(true);
       // Small delay for visual feedback before switching
-      // With another task waiting, suggest it ("Next up") instead of
+      // With another task waiting, suggest it ("다음 할 일") instead of
       // switching on its own; with none left, wrap up.
       const timer = setTimeout(() => {
         if (!nextIncompleteTask) navigate({ to: "/app/focus/complete" });
@@ -114,7 +114,7 @@ export default function FocusPage() {
 
   const handleDelete = React.useCallback(() => {
     if (!task) return;
-    if (confirm("Are you sure you want to delete this task?")) {
+    if (confirm("이 할 일을 삭제할까요?")) {
       deleteTask.mutate(task.id);
       goBack();
     }
@@ -129,7 +129,7 @@ export default function FocusPage() {
       scheduledDate: task.scheduledDate ?? undefined,
       estimatedMins: task.estimatedMins ?? undefined,
     });
-    toast({ title: "Task duplicated" });
+    toast({ title: "할 일을 복제했어요" });
   }, [task, createTask]);
 
   // Handle keyboard shortcuts (Esc to close, Space to toggle timer, E/W for time editing)
@@ -180,7 +180,7 @@ export default function FocusPage() {
         e.preventDefault();
         const tomorrow = addDays(new Date(), 1);
         handleScheduledDateChange(format(tomorrow, "yyyy-MM-dd"));
-        toast({ title: "Snoozed one day", description: `Scheduled for ${format(tomorrow, "EEEE, MMM d")}.` });
+        toast({ title: "하루 미뤘어요", description: `${format(tomorrow, "M월 d일 (EEE)")}로 옮겼어요.` });
         return;
       }
 
@@ -189,7 +189,7 @@ export default function FocusPage() {
         e.preventDefault();
         const nextMonday = addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 7);
         handleScheduledDateChange(format(nextMonday, "yyyy-MM-dd"));
-        toast({ title: "Moved to next week", description: `Scheduled for ${format(nextMonday, "EEEE, MMM d")}.` });
+        toast({ title: "다음 주로 옮겼어요", description: `${format(nextMonday, "M월 d일 (EEE)")}로 옮겼어요.` });
         return;
       }
 
@@ -197,7 +197,7 @@ export default function FocusPage() {
       if ((e.key === "z" || e.key === "Z") && !e.shiftKey) {
         e.preventDefault();
         handleScheduledDateChange(null);
-        toast({ title: "Moved to backlog" });
+        toast({ title: "백로그로 옮겼어요" });
         return;
       }
     };
@@ -298,10 +298,10 @@ export default function FocusPage() {
   if (error || !task) {
     return (
       <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-background">
-        <p className="text-muted-foreground">Task not found</p>
+        <p className="text-muted-foreground">할 일을 찾을 수 없어요</p>
         <Button variant="outline" size="sm" onClick={handleClose}>
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to tasks
+          할 일로 돌아가기
         </Button>
       </div>
     );
@@ -317,20 +317,20 @@ export default function FocusPage() {
     <div className="fixed inset-0 z-50 overflow-auto bg-surface">
       {/* Top bar: back on the left, actions on the right, no chrome. */}
       <div className="sticky top-0 z-10 flex h-14 items-center justify-between bg-surface/90 px-4 backdrop-blur-xs sm:px-6">
-        <WithShortcut label="Back" keys={["Esc"]} side="bottom">
+        <WithShortcut label="뒤로" keys={["Esc"]} side="bottom">
           <button
             onClick={handleClose}
             className="flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back
+            뒤로
           </button>
         </WithShortcut>
         <div className="flex items-center gap-0.5">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
-                aria-label="More actions"
+                aria-label="더보기"
                 className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 <MoreHorizontal className="h-4 w-4" />
@@ -339,21 +339,21 @@ export default function FocusPage() {
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={handleDuplicate}>
                 <Copy className="mr-2 h-4 w-4" />
-                Duplicate
+                복제
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={handleDelete}
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Delete
+                삭제
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <WithShortcut label="Close" keys={["Esc"]} side="bottom">
+          <WithShortcut label="닫기" keys={["Esc"]} side="bottom">
             <button
               onClick={handleClose}
-              aria-label="Close focus mode"
+              aria-label="집중 모드 닫기"
               className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             >
               <X className="h-4 w-4" />
@@ -367,14 +367,14 @@ export default function FocusPage() {
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <WithShortcut
-              label={isCompleted ? "Mark incomplete" : "Complete task"}
+              label={isCompleted ? "완료 취소" : "할 일 완료"}
               shortcut="completeTask"
             >
               <button
                 onClick={handleToggleComplete}
                 role="checkbox"
                 aria-checked={isCompleted}
-                aria-label={isCompleted ? "Mark incomplete" : "Complete task"}
+                aria-label={isCompleted ? "완료 취소" : "할 일 완료"}
                 className={cn(
                   "mt-1.5 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all active:scale-90",
                   isCompleted
@@ -402,7 +402,7 @@ export default function FocusPage() {
                 }}
                 autoFocus
                 data-escape-local="true"
-                aria-label="Task title"
+                aria-label="할 일 제목"
                 className="min-w-0 flex-1 border-none bg-transparent text-[28px] font-medium leading-10 tracking-tight outline-hidden focus:ring-0 sm:text-[34px]"
               />
             ) : (
@@ -437,13 +437,13 @@ export default function FocusPage() {
           >
             <div className="min-w-0">
               <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground/70">
-                Next up
+                다음 할 일
               </p>
               <p className="truncate text-sm font-medium">{nextIncompleteTask.title}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <Button variant="ghost" size="sm" onClick={() => navigate({ to: "/app/focus/complete" })}>
-                Done for now
+                오늘은 여기까지
               </Button>
               <Button
                 size="sm"
@@ -451,7 +451,7 @@ export default function FocusPage() {
                   navigate({ to: "/app/focus/$taskId", params: { taskId: nextIncompleteTask.id } })
                 }
               >
-                Start
+                시작
               </Button>
             </div>
           </div>
@@ -479,7 +479,7 @@ export default function FocusPage() {
           {scheduled && (
             <span className="flex items-center gap-1.5 px-2 py-1">
               <Calendar className="h-3.5 w-3.5" />
-              {format(scheduled, "EEE, MMM d")}
+              {format(scheduled, "M월 d일 (EEE)")}
             </span>
           )}
         </div>
@@ -501,7 +501,7 @@ export default function FocusPage() {
             notes={notes}
             onChange={handleNotesChange}
             onBlur={() => undefined}
-            placeholder="Notes…"
+            placeholder="메모…"
             minHeight="160px"
           />
         </div>

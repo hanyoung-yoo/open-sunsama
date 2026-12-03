@@ -20,7 +20,7 @@ export function TimeBlockItem({ timeBlock }: TimeBlockItemProps) {
     <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
       <div>
         <p className="text-sm font-medium">
-          {format(startTime, "EEE, MMM d")}
+          {format(startTime, "M월 d일 (EEE)")}
         </p>
         <p className="text-xs text-muted-foreground">
           {format(startTime, timePattern())} - {format(endTime, timePattern())}

@@ -32,7 +32,7 @@ export function ApiKeyCard({ apiKey, onRevoke }: ApiKeyCardProps) {
   };
 
   const formatCreatedDate = (date: Date) => {
-    return format(new Date(date), "MMM d, yyyy");
+    return format(new Date(date), "yyyy년 M월 d일");
   };
 
   return (

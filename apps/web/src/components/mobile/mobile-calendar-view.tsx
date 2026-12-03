@@ -409,14 +409,14 @@ export function MobileCalendarView({
             <h1 className="truncate text-lg font-semibold leading-tight">
               {dayCount === 1
                 ? format(selectedDate, "EEEE")
-                : `${format(visibleDays[0]!, "MMM d")} – ${format(
+                : `${format(visibleDays[0]!, "M월 d일")} – ${format(
                     visibleDays[visibleDays.length - 1]!,
-                    "MMM d"
+                    "M월 d일"
                   )}`}
             </h1>
             <p className="text-xs leading-tight text-muted-foreground">
               {dayCount === 1
-                ? format(selectedDate, "MMMM d, yyyy")
+                ? format(selectedDate, "yyyy년 M월 d일")
                 : format(visibleDays[0]!, "yyyy")}
             </p>
           </div>

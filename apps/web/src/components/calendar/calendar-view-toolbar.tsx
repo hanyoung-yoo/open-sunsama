@@ -46,13 +46,13 @@ function describeRange(
   if (viewMode === "day") {
     return {
       primary: format(rangeStart, "EEEE"),
-      secondary: format(rangeStart, "MMM d, yyyy"),
+      secondary: format(rangeStart, "yyyy년 M월 d일"),
     };
   }
 
   if (viewMode === "month") {
     return {
-      primary: format(selectedDate, "MMMM"),
+      primary: format(selectedDate, "M월"),
       secondary: format(selectedDate, "yyyy"),
     };
   }
@@ -63,15 +63,15 @@ function describeRange(
 
   let secondary: string;
   if (sameMonth && sameYear) {
-    secondary = `${format(rangeStart, "MMM d")} – ${format(rangeEnd, "d, yyyy")}`;
+    secondary = `${format(rangeStart, "M월 d일")} – ${format(rangeEnd, "d일")}`;
   } else if (sameYear) {
-    secondary = `${format(rangeStart, "MMM d")} – ${format(rangeEnd, "MMM d, yyyy")}`;
+    secondary = `${format(rangeStart, "M월 d일")} – ${format(rangeEnd, "M월 d일")}`;
   } else {
-    secondary = `${format(rangeStart, "MMM d, yyyy")} – ${format(rangeEnd, "MMM d, yyyy")}`;
+    secondary = `${format(rangeStart, "yyyy년 M월 d일")} – ${format(rangeEnd, "yyyy년 M월 d일")}`;
   }
 
   return {
-    primary: viewMode === "week" ? "This week" : "3 days",
+    primary: viewMode === "week" ? "이번 주" : "3일",
     secondary,
   };
 }

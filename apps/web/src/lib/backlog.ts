@@ -44,7 +44,7 @@ export function dueLabel(dueDate: string, today: string): string {
   if (days === 1) return "Due tomorrow";
   if (days === -1) return "Due yesterday";
   if (days < 0) return `${-days}d overdue`;
-  return `Due ${format(parseISO(dueDate), "MMM d")}`;
+  return `Due ${format(parseISO(dueDate), "M월 d일")}`;
 }
 
 export interface TaskGroup {

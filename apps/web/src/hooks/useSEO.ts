@@ -115,14 +115,14 @@ export const SEO_CONFIGS = {
     canonical: "/download",
   },
   login: {
-    title: "Sign In",
-    description: "Sign in to your Open Sunsama account to access your daily planner and time-blocked schedule.",
+    title: "로그인",
+    description: "HyCalendar 계정에 로그인하세요.",
     canonical: "/login",
     noindex: true,
   },
   register: {
-    title: "Create Account",
-    description: "Create your Open Sunsama account. Start time-blocking your day and connect the AI agent you already use.",
+    title: "계정 만들기",
+    description: "HyCalendar 계정을 만드세요.",
     canonical: "/register",
     noindex: true,
   },

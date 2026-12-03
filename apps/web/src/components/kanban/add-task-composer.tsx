@@ -67,7 +67,7 @@ function dateLabel(date: string | null): string {
   const d = parse(date, "yyyy-MM-dd", new Date());
   if (isToday(d)) return "Today";
   if (isTomorrow(d)) return "Tomorrow";
-  return format(d, "EEE, MMM d");
+  return format(d, "M월 d일 (EEE)");
 }
 
 const chip =

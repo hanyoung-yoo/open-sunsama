@@ -573,7 +573,7 @@ export function KanbanCalendarPanel({
         <div className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">
           {format(date, "EEE")}
         </div>
-        <div className="text-base font-semibold">{format(date, "MMM d")}</div>
+        <div className="text-base font-semibold">{format(date, "M월 d일")}</div>
       </div>
 
       {/* All-day banner — only renders when there's at least one all-day

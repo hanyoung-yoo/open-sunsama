@@ -306,7 +306,7 @@ export function MobileTaskListView({
             <h2 className="text-lg font-medium text-muted-foreground mb-1">
               {isToday(currentDate)
                 ? "No tasks for today"
-                : `No tasks for ${format(currentDate, "EEEE, MMM d")}`}
+                : `No tasks for ${format(currentDate, "M월 d일 (EEE)")}`}
             </h2>
             <p className="text-sm text-muted-foreground/70">
               Tap the + button to add your first task

@@ -128,7 +128,7 @@ export const DatePickerPopover = React.forwardRef<
     if (taskTitle) {
       toast({
         title: "Date updated",
-        description: `"${taskTitle}" scheduled for ${format(date, "EEEE, MMM d")}.`,
+        description: `"${taskTitle}" scheduled for ${format(date, "M월 d일 (EEE)")}.`,
       });
     }
   };
@@ -141,7 +141,7 @@ export const DatePickerPopover = React.forwardRef<
     if (taskTitle) {
       toast({
         title: "Snoozed one day",
-        description: `"${taskTitle}" scheduled for ${format(tomorrow, "EEEE, MMM d")}.`,
+        description: `"${taskTitle}" scheduled for ${format(tomorrow, "M월 d일 (EEE)")}.`,
       });
     }
   };
@@ -155,7 +155,7 @@ export const DatePickerPopover = React.forwardRef<
     if (taskTitle) {
       toast({
         title: "Moved to next week",
-        description: `"${taskTitle}" scheduled for ${format(nextMonday, "EEEE, MMM d")}.`,
+        description: `"${taskTitle}" scheduled for ${format(nextMonday, "M월 d일 (EEE)")}.`,
       });
     }
   };
@@ -189,10 +189,9 @@ export const DatePickerPopover = React.forwardRef<
       "MM-dd-yyyy",
       "M/d/yyyy",
       "M-d-yyyy",
-      "MMM d",
-      "MMMM d",
-      "d MMM",
-      "d MMMM",
+      "M월 d일",
+      "M/d",
+      "M.d",
     ];
 
     for (const fmt of formats) {
@@ -225,7 +224,7 @@ export const DatePickerPopover = React.forwardRef<
 
   // Display value for the trigger button
   const displayValue = value
-    ? format(parse(value, "yyyy-MM-dd", new Date()), "MMM d")
+    ? format(parse(value, "yyyy-MM-dd", new Date()), "M월 d일")
     : "No date";
 
   return (
@@ -358,7 +357,7 @@ export const DatePickerPopover = React.forwardRef<
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="text-xs font-medium">
-              {format(viewMonth, "MMMM yyyy")}
+              {format(viewMonth, "yyyy년 M월")}
             </span>
             <button
               type="button"

@@ -28,7 +28,7 @@ import {
   type Interval,
 } from "@/lib/planning";
 
-const STEPS = ["Add tasks", "Plan time", "What can wait", "Finalize", "Daily plan"] as const;
+const STEPS = ["할 일 추가", "시간 계획", "미룰 일", "정리", "하루 계획"] as const;
 const QUICK_MINS = [15, 30, 45, 60, 90, 120];
 
 function minutesOfDay(d: Date): number {
@@ -43,7 +43,7 @@ export default function PlanPage() {
   const prefs = user?.preferences;
   const channels = useChannelMap();
   const day = React.useMemo(() => parse(date, "yyyy-MM-dd", new Date()), [date]);
-  const dayLabel = isToday(day) ? "today" : format(day, "EEEE, MMM d");
+  const dayLabel = isToday(day) ? "오늘" : format(day, "M월 d일 (EEE)");
   const yesterday = format(addDays(day, -1), "yyyy-MM-dd");
   const tomorrow = format(addDays(day, 1), "yyyy-MM-dd");
   const nextWeek = format(addDays(day, 7), "yyyy-MM-dd");
@@ -89,11 +89,11 @@ export default function PlanPage() {
 
   const stepAdd = (
     <div className="grid gap-6 md:grid-cols-2">
-      <section aria-label="Tasks for the day">
-        <h3 className="mb-2 text-sm font-medium">On {dayLabel} ({open.length})</h3>
-        <TaskList tasks={open} empty="Nothing yet. Pull tasks in from the right." />
+      <section aria-label="오늘 할 일">
+        <h3 className="mb-2 text-sm font-medium">{dayLabel} 할 일 ({open.length})</h3>
+        <TaskList tasks={open} empty="아직 없어요. 오른쪽에서 할 일을 가져오세요." />
       </section>
-      <section aria-label="Tasks to pull in">
+      <section aria-label="가져올 할 일">
         <div className="mb-2 flex gap-1" role="tablist">
           {(["yesterday", "backlog"] as const).map((s) => (
             <button
@@ -106,22 +106,22 @@ export default function PlanPage() {
                 source === s ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {s === "yesterday" ? `Unfinished yesterday (${yesterdayTasks.filter((t) => !t.completedAt).length})` : `Backlog (${backlogTasks.length})`}
+              {s === "yesterday" ? `어제 못 끝낸 일 (${yesterdayTasks.filter((t) => !t.completedAt).length})` : `백로그 (${backlogTasks.length})`}
             </button>
           ))}
         </div>
         <TaskList
           tasks={pool}
-          empty={source === "yesterday" ? "Nothing left over from yesterday." : "The backlog is empty."}
+          empty={source === "yesterday" ? "어제 남은 일이 없어요." : "백로그가 비어 있어요."}
           action={(t) => (
-            <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={() => move(t, date)} aria-label={`Add ${t.title} to ${dayLabel}`}>
-              <Plus className="h-3.5 w-3.5" /> Add
+            <Button size="sm" variant="ghost" className="h-7 gap-1" onClick={() => move(t, date)} aria-label={`${t.title}을(를) ${dayLabel}에 추가`}>
+              <Plus className="h-3.5 w-3.5" /> 추가
             </Button>
           )}
         />
         {events.length > 0 && (
           <div className="mt-5">
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Calendar</h4>
+            <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">캘린더</h4>
             <ul className="space-y-0.5 text-sm text-muted-foreground">
               {events
                 .filter((e) => !e.isAllDay)
@@ -147,7 +147,7 @@ export default function PlanPage() {
         {open.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
             <span className="min-w-0 basis-full truncate text-sm sm:basis-0 sm:flex-1">{t.title}</span>
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`Planned time for ${t.title}`}>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`${t.title} 예상 시간`}>
               {QUICK_MINS.map((m) => (
                 <button
                   key={m}
@@ -164,7 +164,7 @@ export default function PlanPage() {
             </div>
           </li>
         ))}
-        {open.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">No tasks planned.</li>}
+        {open.length === 0 && <li className="px-3 py-6 text-center text-sm text-muted-foreground">계획된 할 일이 없어요.</li>}
       </ul>
     </div>
   );
@@ -175,8 +175,8 @@ export default function PlanPage() {
       <WorkloadBar plannedMins={planned} availableMins={available} thresholdMins={threshold} />
       <p className="text-sm text-muted-foreground">
         {overBy > 0
-          ? `Bump back ${formatMins(overBy)} of tasks that aren't essential.`
-          : "Everything fits. You can still bump tasks back."}
+          ? `꼭 필요하지 않은 ${formatMins(overBy)} 분량의 할 일을 미루세요.`
+          : "모두 들어가요. 그래도 일부를 미룰 수 있어요."}
       </p>
       <ul className="divide-y divide-border/60 rounded-lg border border-border/60">
         {open.map((t) => (
@@ -185,9 +185,9 @@ export default function PlanPage() {
             <span className="text-xs tabular-nums text-muted-foreground">
               {t.estimatedMins ? formatMins(t.estimatedMins) : "–"}
             </span>
-            <Button size="sm" variant="outline" className="h-7" onClick={() => move(t, tomorrow)}>Tomorrow</Button>
-            <Button size="sm" variant="outline" className="h-7" onClick={() => move(t, nextWeek)}>Next week</Button>
-            <Button size="sm" variant="outline" className="h-7" onClick={() => move(t, null)}>Backlog</Button>
+            <Button size="sm" variant="outline" className="h-7" onClick={() => move(t, tomorrow)}>내일</Button>
+            <Button size="sm" variant="outline" className="h-7" onClick={() => move(t, nextWeek)}>다음 주</Button>
+            <Button size="sm" variant="outline" className="h-7" onClick={() => move(t, null)}>백로그</Button>
           </li>
         ))}
       </ul>
@@ -225,8 +225,8 @@ export default function PlanPage() {
       }
       await qc.invalidateQueries({ queryKey: timeBlockKeys.lists() });
       toast({
-        title: `${placed.length} time block${placed.length === 1 ? "" : "s"} added`,
-        description: unplaced.length ? `${unplaced.length} didn't fit in the free time.` : undefined,
+        title: `타임블록 ${placed.length}개를 추가했어요`,
+        description: unplaced.length ? `${unplaced.length}개는 빈 시간에 들어가지 않았어요.` : undefined,
       });
     } finally {
       setFilling(false);
@@ -237,7 +237,7 @@ export default function PlanPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-end">
         <Button size="sm" onClick={() => void fill()} disabled={filling || !window} className="gap-1.5">
-          <Wand2 className="h-3.5 w-3.5" /> Fill free time
+          <Wand2 className="h-3.5 w-3.5" /> 빈 시간 채우기
         </Button>
       </div>
       <ol className="divide-y divide-border/60 rounded-lg border border-border/60">
@@ -245,10 +245,10 @@ export default function PlanPage() {
           <li key={t.id} className="flex items-center gap-3 px-3 py-2">
             <span className="w-5 text-xs tabular-nums text-muted-foreground">{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
-            {blockedTaskIds.has(t.id) && <span className="text-xs text-primary">on calendar</span>}
+            {blockedTaskIds.has(t.id) && <span className="text-xs text-primary">캘린더에 있음</span>}
             <span className="text-xs tabular-nums text-muted-foreground">{t.estimatedMins ? formatMins(t.estimatedMins) : "–"}</span>
-            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => swap(i, -1)} aria-label={`Move ${t.title} up`}><ArrowUp className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === open.length - 1} onClick={() => swap(i, 1)} aria-label={`Move ${t.title} down`}><ArrowDown className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === 0} onClick={() => swap(i, -1)} aria-label={`${t.title} 위로 이동`}><ArrowUp className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" disabled={i === open.length - 1} onClick={() => swap(i, 1)} aria-label={`${t.title} 아래로 이동`}><ArrowDown className="h-4 w-4" /></Button>
           </li>
         ))}
       </ol>
@@ -259,18 +259,18 @@ export default function PlanPage() {
   const { data: savedPlan } = useDailyPlan(date);
   const savePlan = useSaveDailyPlan(date);
   const generated = React.useMemo(
-    () => buildPlanText(format(day, "EEEE, MMM d"), open, channels),
+    () => buildPlanText(format(day, "M월 d일 (EEE)"), open, channels),
     [day, open, channels]
   );
   const [text, setText] = React.useState<string | null>(null);
   const planText = text ?? savedPlan?.text ?? generated;
   const stepPlan = (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">Document and share your plan.</p>
+      <p className="text-sm text-muted-foreground">계획을 정리하고 공유하세요.</p>
       <textarea
         value={planText}
         onChange={(e) => setText(e.target.value)}
-        aria-label="Daily plan"
+        aria-label="하루 계획"
         rows={14}
         className="w-full rounded-lg border border-border/60 bg-transparent p-3 font-mono text-sm outline-hidden focus:border-primary"
       />
@@ -281,34 +281,34 @@ export default function PlanPage() {
           className="gap-1.5"
           onClick={() => {
             void navigator.clipboard?.writeText(planText);
-            toast({ title: "Plan copied" });
+            toast({ title: "계획을 복사했어요" });
           }}
         >
-          <Copy className="h-3.5 w-3.5" /> Copy
+          <Copy className="h-3.5 w-3.5" /> 복사
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setText(generated)}>Regenerate</Button>
+        <Button variant="ghost" size="sm" onClick={() => setText(generated)}>다시 만들기</Button>
       </div>
     </div>
   );
 
   const finish = async () => {
     await savePlan.mutateAsync({ text: planText, completed: true });
-    toast({ title: "Plan saved", description: "Have a good day." });
+    toast({ title: "계획을 저장했어요", description: "좋은 하루 보내세요." });
     void navigate({ to: "/app/board" });
   };
 
   const bodies = [stepAdd, stepTime, stepWait, stepFinalize, stepPlan];
   const headings = [
-    [`What do you want to get done ${dayLabel}?`, `Add tasks you want to work on ${dayLabel}.`],
-    ["How much time do you plan to spend on that?", "Give each task a planned time."],
-    ["What can wait?", "Bump back tasks that aren't essential."],
-    [`Finalize your plan for ${dayLabel}`, "Arrange your tasks in the order that you want to work on them."],
-    ["Daily plan", "Document and share your plan."],
+    [`${dayLabel} 무엇을 끝내고 싶나요?`, `${dayLabel} 할 일을 추가하세요.`],
+    ["시간을 얼마나 쓸 계획인가요?", "각 할 일에 예상 시간을 정해 주세요."],
+    ["미룰 수 있는 일은?", "꼭 필요하지 않은 할 일은 미루세요."],
+    [`${dayLabel} 계획 정리`, "할 일을 작업할 순서대로 배치하세요."],
+    ["하루 계획", "계획을 정리하고 공유하세요."],
   ] as const;
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-6">
-      <ol className="mb-6 flex flex-wrap gap-1.5 text-xs" aria-label="Planning steps">
+      <ol className="mb-6 flex flex-wrap gap-1.5 text-xs" aria-label="계획 단계">
         {STEPS.map((s, i) => (
           <li key={s}>
             <button
@@ -332,11 +332,11 @@ export default function PlanPage() {
       )}
       {bodies[step]}
       <div className="mt-8 flex justify-between">
-        <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>Back</Button>
+        <Button variant="ghost" disabled={step === 0} onClick={() => setStep(step - 1)}>이전</Button>
         {step < STEPS.length - 1 ? (
-          <Button onClick={() => setStep(step + 1)}>Next</Button>
+          <Button onClick={() => setStep(step + 1)}>다음</Button>
         ) : (
-          <Button onClick={() => void finish()} disabled={savePlan.isPending}>Finish planning</Button>
+          <Button onClick={() => void finish()} disabled={savePlan.isPending}>계획 완료</Button>
         )}
       </div>
     </div>

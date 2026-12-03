@@ -109,7 +109,7 @@ export function MobileDatePicker({
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="text-sm font-medium">
-              {format(viewMonth, "MMMM yyyy")}
+              {format(viewMonth, "yyyy년 M월")}
             </span>
             <button
               onClick={() => setViewMonth(addMonths(viewMonth, 1))}

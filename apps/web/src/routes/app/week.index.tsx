@@ -26,27 +26,27 @@ export default function WeekOverviewPage() {
     <div className="mx-auto w-full max-w-3xl px-4 py-6">
       <WeekNav weekStart={weekStart} tab="overview" />
       <div className="mb-6 flex gap-8 text-sm" data-testid="week-totals">
-        <div><div className="text-2xl font-semibold tabular-nums">{formatMins(planned)}</div><div className="text-muted-foreground">planned</div></div>
-        <div><div className="text-2xl font-semibold tabular-nums">{formatMins(actual)}</div><div className="text-muted-foreground">actual</div></div>
+        <div><div className="text-2xl font-semibold tabular-nums">{formatMins(planned)}</div><div className="text-muted-foreground">계획</div></div>
+        <div><div className="text-2xl font-semibold tabular-nums">{formatMins(actual)}</div><div className="text-muted-foreground">실제</div></div>
       </div>
       <ul className="mb-8 space-y-2">
         {perDay.map((d) => (
           <li key={d.day} className="flex items-center gap-3 text-sm">
             <span className="w-14 text-muted-foreground">{format(parse(d.day, "yyyy-MM-dd", new Date()), "EEE d")}</span>
             <div className="flex-1 space-y-0.5">
-              <div className="h-2 rounded-full bg-primary/30" style={{ width: `${(d.planned / max) * 100}%` }} title={`Planned ${formatMins(d.planned)}`} />
-              <div className="h-2 rounded-full bg-primary" style={{ width: `${(d.actual / max) * 100}%` }} title={`Actual ${formatMins(d.actual)}`} />
+              <div className="h-2 rounded-full bg-primary/30" style={{ width: `${(d.planned / max) * 100}%` }} title={`계획 ${formatMins(d.planned)}`} />
+              <div className="h-2 rounded-full bg-primary" style={{ width: `${(d.actual / max) * 100}%` }} title={`실제 ${formatMins(d.actual)}`} />
             </div>
             <span className="w-24 text-right text-xs tabular-nums text-muted-foreground">{formatMins(d.planned)} / {formatMins(d.actual)}</span>
           </li>
         ))}
       </ul>
       <div className="mb-2 flex items-center justify-between">
-        <h3 className="text-sm font-medium">Objectives</h3>
-        <Link to="/app/week/plan" search={{ week: weekStart }} className="text-xs text-muted-foreground hover:text-foreground">Edit</Link>
+        <h3 className="text-sm font-medium">목표</h3>
+        <Link to="/app/week/plan" search={{ week: weekStart }} className="text-xs text-muted-foreground hover:text-foreground">수정</Link>
       </div>
       {progress.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No objectives set for this week.</p>
+        <p className="text-sm text-muted-foreground">이번 주 목표가 아직 없어요.</p>
       ) : (
         <ul className="space-y-2">
           {progress.map((p) => {

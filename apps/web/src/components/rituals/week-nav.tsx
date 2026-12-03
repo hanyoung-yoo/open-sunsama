@@ -9,7 +9,7 @@ type Tab = "overview" | "plan" | "review";
 /** Week switcher plus tabs between the week views. */
 export function WeekNav({ weekStart, tab }: { weekStart: string; tab: Tab }) {
   const start = parse(weekStart, "yyyy-MM-dd", new Date());
-  const label = `${format(start, "MMM d")} – ${format(addDays(start, 6), "MMM d")}`;
+  const label = `${format(start, "M월 d일")} – ${format(addDays(start, 6), "M월 d일")}`;
   const to = { overview: "/app/week", plan: "/app/week/plan", review: "/app/week/review" } as const;
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

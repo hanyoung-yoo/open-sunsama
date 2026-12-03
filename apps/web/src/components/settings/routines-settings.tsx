@@ -193,7 +193,7 @@ function RoutineRow({ series, onStop, onDelete }: RoutineRowProps) {
         <div className="text-right hidden sm:block">
           <div className="text-muted-foreground/70">Started</div>
           <div className="font-medium text-foreground">
-            {format(startDate, "MMM d, yyyy")}
+            {format(startDate, "yyyy년 M월 d일")}
           </div>
         </div>
 

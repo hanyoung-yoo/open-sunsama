@@ -120,14 +120,13 @@ export default function IdeasPage() {
           <div className="grid h-12 w-12 place-items-center rounded-xl bg-muted text-muted-foreground">
             <LayoutGrid className="h-6 w-6" />
           </div>
-          <h2 className="text-base font-semibold">Your idea boards live here</h2>
+          <h2 className="text-base font-semibold">아이디어 보드가 여기에 있어요</h2>
           <p className="max-w-xs text-sm text-muted-foreground">
-            Make a board per kind of thought — startup ideas, movies, someday
-            projects.
+            창업 아이디어, 영화, 언젠가 할 일처럼 생각의 종류별로 보드를 만들어 보세요.
           </p>
           <Button onClick={() => setNewBoardOpen(true)}>
             <Plus className="mr-1.5 h-4 w-4" />
-            Create your first board
+            첫 보드 만들기
           </Button>
         </div>
         <BoardDialog
@@ -162,7 +161,7 @@ export default function IdeasPage() {
             <SheetTrigger asChild>
               <button
                 className="-ml-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-muted active:bg-muted lg:hidden"
-                aria-label="Switch board"
+                aria-label="보드 전환"
               >
                 {activeBoard ? (
                   <BoardIcon
@@ -181,7 +180,7 @@ export default function IdeasPage() {
             </SheetTrigger>
             <SheetContent side="left" className="flex w-72 flex-col p-3">
               <SheetHeader className="mb-3 flex-row items-center justify-between space-y-0">
-                <SheetTitle className="text-left">Boards</SheetTitle>
+                <SheetTitle className="text-left">보드</SheetTitle>
                 <button
                   onClick={() => {
                     if (boardSearchOpen) {
@@ -191,7 +190,7 @@ export default function IdeasPage() {
                       setBoardSearchOpen(true);
                     }
                   }}
-                  aria-label="Search boards"
+                  aria-label="보드 검색"
                   className={cn(
                     "mr-6 flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground",
                     boardSearchOpen && "bg-muted text-foreground"
@@ -240,7 +239,7 @@ export default function IdeasPage() {
             <ViewSearch
               value={cardQuery}
               onChange={setCardQuery}
-              placeholder="Search ideas…"
+              placeholder="아이디어 검색…"
             />
           </div>
         </div>

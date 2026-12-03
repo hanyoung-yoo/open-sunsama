@@ -295,7 +295,7 @@ export function TaskModal({
         handleScheduledDateChange(formattedDate);
         toast({
           title: "Snoozed one day",
-          description: `"${task.title}" scheduled for ${format(tomorrow, "EEEE, MMM d")}.`,
+          description: `"${task.title}" scheduled for ${format(tomorrow, "M월 d일 (EEE)")}.`,
         });
         return;
       }
@@ -309,7 +309,7 @@ export function TaskModal({
         handleScheduledDateChange(formattedDate);
         toast({
           title: "Moved to next week",
-          description: `"${task.title}" scheduled for ${format(nextMonday, "EEEE, MMM d")}.`,
+          description: `"${task.title}" scheduled for ${format(nextMonday, "M월 d일 (EEE)")}.`,
         });
         return;
       }
@@ -596,7 +596,7 @@ export function TaskModal({
         ? "Tomorrow"
         : isYesterday(scheduled)
           ? "Yesterday"
-          : format(scheduled, "EEE, MMM d");
+          : format(scheduled, "M월 d일 (EEE)");
 
   // Properties on the left, actions on the right, like Sunsama's header.
   const header = (

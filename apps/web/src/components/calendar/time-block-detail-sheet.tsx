@@ -181,7 +181,7 @@ export function TimeBlockDetailSheet({
               className="h-3 w-3 rounded-full"
               style={{ backgroundColor: color || "#3B82F6" }}
             />
-            <span>{format(blockStartTime, "EEE, MMM d")}</span>
+            <span>{format(blockStartTime, "M월 d일 (EEE)")}</span>
             {linkedTask && <PriorityBadge priority={linkedTask.priority} />}
           </div>
         </SheetHeader>

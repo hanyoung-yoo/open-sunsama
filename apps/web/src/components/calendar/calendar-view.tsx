@@ -787,7 +787,7 @@ export function CalendarView({
               tasks={unscheduledTasks}
               isLoading={isLoading}
               scheduledDate={dateString}
-              dateLabel={format(selectedDate, "EEE, MMM d")}
+              dateLabel={format(selectedDate, "M월 d일 (EEE)")}
               onTaskDragStart={handleMultiDayTaskDragStart}
               className="w-64"
               {...(onTaskClick ? { onTaskClick } : {})}

@@ -84,7 +84,7 @@ export default function FocusCompletePage() {
             className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Back</span>
+            <span>뒤로</span>
           </button>
         </div>
       </div>
@@ -103,10 +103,10 @@ export default function FocusCompletePage() {
           {/* Message */}
           <div className="space-y-2">
             <h1 className="text-3xl font-semibold tracking-tight">
-              All done for today!
+              오늘 할 일을 모두 끝냈어요!
             </h1>
             <p className="text-muted-foreground text-lg">
-              Great work. Time to relax.
+              수고했어요. 이제 쉬세요.
             </p>
           </div>
 
@@ -164,7 +164,7 @@ export default function FocusCompletePage() {
             onClick={handleClose}
             className="mt-4 px-8 py-3 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 hover:scale-105 transition-all"
           >
-            Done
+            완료
           </button>
         </div>
       </div>
@@ -172,15 +172,14 @@ export default function FocusCompletePage() {
       {/* Keyboard hints at bottom */}
       <div className="pb-8 flex items-center justify-center">
         <p className="text-xs text-muted-foreground/40">
-          Press{" "}
           <kbd className="px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
             Esc
           </kbd>{" "}
-          or{" "}
+          또는{" "}
           <kbd className="px-1.5 py-0.5 rounded bg-muted/50 text-muted-foreground">
             Enter
           </kbd>{" "}
-          to return
+          키를 눌러 돌아가기
         </p>
       </div>
     </div>

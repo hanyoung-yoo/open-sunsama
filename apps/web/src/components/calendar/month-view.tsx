@@ -216,7 +216,7 @@ export function MonthView({
                   !inCurrentMonth && "bg-muted/20",
                   weekend && inCurrentMonth && "bg-muted/10"
                 )}
-                aria-label={`${format(day, "MMMM d, yyyy")}${
+                aria-label={`${format(day, "yyyy년 M월 d일")}${
                   totalEntries > 0
                     ? `, ${totalEntries} event${totalEntries === 1 ? "" : "s"}`
                     : ""

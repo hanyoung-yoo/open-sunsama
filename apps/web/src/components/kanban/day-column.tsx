@@ -260,7 +260,7 @@ export function DayColumn({
 
   // Get formatted date like "January 29"
   const getFormattedDate = () => {
-    return format(date, "MMMM d");
+    return format(date, "M월 d일");
   };
 
   return (

@@ -89,7 +89,7 @@ function groupTasksByDate(tasks: Task[]): TaskGroups {
 
 function formatFutureDate(dateStr: string): string {
   const date = parseISO(dateStr);
-  return format(date, "EEE, MMM d");
+  return format(date, "M월 d일 (EEE)");
 }
 
 export default function TasksListPage() {
@@ -352,8 +352,8 @@ function TasksListPageDesktop() {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search all tasks…"
-              aria-label="Search all tasks"
+              placeholder="모든 할 일 검색…"
+              aria-label="모든 할 일 검색"
               maxLength={200}
               className="w-full h-7 pl-8 pr-3 rounded-md bg-surface text-xs outline-hidden focus:ring-1 focus:ring-primary"
             />
@@ -363,7 +363,7 @@ function TasksListPageDesktop() {
           <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-muted/50">
             {(["active", "all", "completed"] as const).map((status) => (
               <button
-                key={status}
+                key={{ active: "진행 중", all: "전체", completed: "완료" }[status]}
                 aria-pressed={statusFilter === status}
                 onClick={() => setStatusFilter(status)}
                 className={cn(
@@ -373,7 +373,7 @@ function TasksListPageDesktop() {
                     : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                {status}
+                {{ active: "진행 중", all: "전체", completed: "완료" }[status]}
               </button>
             ))}
           </div>
@@ -381,13 +381,13 @@ function TasksListPageDesktop() {
           <div className="flex-1" />
 
           {/* Task count */}
-          <span className="text-xs text-muted-foreground">{data?.pages[0]?.meta?.total ?? totalTasks} tasks</span>
+          <span className="text-xs text-muted-foreground">{data?.pages[0]?.meta?.total ?? totalTasks}개</span>
 
 
           {/* New Task */}
           <Button onClick={() => setIsAddModalOpen(true)} size="sm" variant="ghost" className="h-7 gap-1 text-xs px-2.5">
             <Plus className="h-3.5 w-3.5" />
-            New
+            새 할 일
           </Button>
         </div>
 
@@ -396,15 +396,15 @@ function TasksListPageDesktop() {
           {isError ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <AlertCircle className="h-8 w-8 text-destructive/70 mb-3" />
-              <p className="text-sm font-medium text-destructive">Failed to load tasks</p>
+              <p className="text-sm font-medium text-destructive">할 일을 불러오지 못했어요</p>
               <p className="text-xs text-muted-foreground mt-1">
-                {error instanceof Error ? error.message : "Please try again"}
+                {error instanceof Error ? error.message : "다시 시도해 주세요"}
               </p>
               <button
                 onClick={() => refetch()}
                 className="text-xs text-muted-foreground hover:text-foreground mt-4 underline"
               >
-                Retry
+    다시 시도
               </button>
             </div>
           ) : isLoading ? (
@@ -425,12 +425,12 @@ function TasksListPageDesktop() {
           ) : totalTasks === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <Search className="h-8 w-8 text-muted-foreground/50 mb-3" />
-              <p className="text-sm text-muted-foreground">No tasks found</p>
+              <p className="text-sm text-muted-foreground">할 일이 없어요</p>
             </div>
           ) : (
             <div className="max-w-4xl mx-auto">
               {[...new Set(groupedTasks.overdue.map((t) => t.scheduledDate!))].sort().map((date) => (
-                <TaskGroup key={date} label={`${formatFutureDate(date)}${statusFilter === "active" ? " · Overdue" : ""}`}
+                <TaskGroup key={date} label={`${formatFutureDate(date)}${statusFilter === "active" ? " · 기한 지남" : ""}`}
                   tasks={groupedTasks.overdue.filter((t) => t.scheduledDate === date)}
                   isOverdue={statusFilter === "active"} dateKey={date}
                   onSelectTask={setSelectedTask} onCompleteTask={handleComplete} />
@@ -439,7 +439,7 @@ function TasksListPageDesktop() {
               {/* Today */}
               {groupedTasks.today.length > 0 && (
                 <TaskGroup
-                  label="Today"
+                  label="오늘"
                   tasks={groupedTasks.today}
                   dateKey={todayStr}
                   onSelectTask={setSelectedTask}
@@ -450,7 +450,7 @@ function TasksListPageDesktop() {
               {/* Tomorrow */}
               {groupedTasks.tomorrow.length > 0 && (
                 <TaskGroup
-                  label="Tomorrow"
+                  label="내일"
                   tasks={groupedTasks.tomorrow}
                   dateKey={tomorrowStr}
                   onSelectTask={setSelectedTask}
@@ -473,7 +473,7 @@ function TasksListPageDesktop() {
               {/* No Date (Backlog) */}
               {groupedTasks.noDate.length > 0 && (
                 <TaskGroup
-                  label="Backlog"
+                  label="백로그"
                   tasks={groupedTasks.noDate}
                   dateKey="backlog"
                   defaultExpanded={groupedTasks.noDate.length <= 10}
@@ -486,7 +486,7 @@ function TasksListPageDesktop() {
           {hasNextPage && (
             <div className="flex justify-center py-5">
               <Button variant="ghost" disabled={isFetchingNextPage} onClick={() => void fetchNextPage()}>
-                {isFetchingNextPage ? "Loading…" : "Load more tasks"}
+                {isFetchingNextPage ? "불러오는 중…" : "할 일 더 보기"}
               </Button>
             </div>
           )}

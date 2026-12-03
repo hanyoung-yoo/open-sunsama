@@ -41,7 +41,7 @@ export function MonthGrid({
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="text-sm font-semibold">{format(month, "MMMM yyyy")}</span>
+        <span className="text-sm font-semibold">{format(month, "yyyy년 M월")}</span>
         <button
           type="button"
           aria-label="Next month"
@@ -66,7 +66,7 @@ export function MonthGrid({
               key={day.toISOString()}
               type="button"
               onClick={() => onSelect(day)}
-              aria-label={format(day, "EEEE, MMMM d, yyyy")}
+              aria-label={format(day, "yyyy년 M월 d일 (EEE)")}
               aria-pressed={isSelected}
               className={cn(
                 "mx-auto flex h-8 w-8 items-center justify-center rounded-full text-[13px] tabular-nums transition-colors",

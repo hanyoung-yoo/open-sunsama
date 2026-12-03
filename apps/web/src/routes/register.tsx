@@ -55,9 +55,9 @@ export default function RegisterPage() {
     } catch (error) {
       toast({
         variant: "destructive",
-        title: "Registration failed",
+        title: "가입에 실패했어요",
         description:
-          error instanceof Error ? error.message : "Could not create account",
+          error instanceof Error ? error.message : "계정을 만들 수 없어요",
       });
     } finally {
       setIsLoading(false);
@@ -67,24 +67,24 @@ export default function RegisterPage() {
   return (
     <AuthLayout>
       <AuthHeader
-        title="Create account"
-        description="Enter your details to get started"
+        title="계정 만들기"
+        description="정보를 입력하고 시작하세요"
       />
 
       <form onSubmit={handleSubmit(onSubmit)} className="grid gap-4">
         <div className="grid gap-2">
-          <Label htmlFor="name">Name</Label>
+          <Label htmlFor="name">이름</Label>
           <Input
             id="name"
             type="text"
-            placeholder="Your name"
+            placeholder="이름"
             autoComplete="name"
             disabled={isLoading}
             {...register("name", {
-              required: "Name is required",
+              required: "이름을 입력해 주세요",
               minLength: {
                 value: 2,
-                message: "Name must be at least 2 characters",
+                message: "이름은 2자 이상이어야 해요",
               },
             })}
           />
@@ -94,7 +94,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">이메일</Label>
           <Input
             id="email"
             type="email"
@@ -104,10 +104,10 @@ export default function RegisterPage() {
             autoCorrect="off"
             disabled={isLoading}
             {...register("email", {
-              required: "Email is required",
+              required: "이메일을 입력해 주세요",
               pattern: {
                 value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
-                message: "Invalid email address",
+                message: "올바른 이메일 주소가 아니에요",
               },
             })}
           />
@@ -117,18 +117,18 @@ export default function RegisterPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">비밀번호</Label>
           <Input
             id="password"
             type="password"
-            placeholder="Create a password"
+            placeholder="비밀번호 만들기"
             autoComplete="new-password"
             disabled={isLoading}
             {...register("password", {
-              required: "Password is required",
+              required: "비밀번호를 입력해 주세요",
               minLength: {
                 value: 8,
-                message: "Password must be at least 8 characters",
+                message: "비밀번호는 8자 이상이어야 해요",
               },
             })}
           />
@@ -138,17 +138,17 @@ export default function RegisterPage() {
         </div>
 
         <div className="grid gap-2">
-          <Label htmlFor="confirmPassword">Confirm password</Label>
+          <Label htmlFor="confirmPassword">비밀번호 확인</Label>
           <Input
             id="confirmPassword"
             type="password"
-            placeholder="Confirm your password"
+            placeholder="비밀번호 다시 입력"
             autoComplete="new-password"
             disabled={isLoading}
             {...register("confirmPassword", {
-              required: "Please confirm your password",
+              required: "비밀번호를 한 번 더 입력해 주세요",
               validate: (value) =>
-                value === password || "Passwords do not match",
+                value === password || "비밀번호가 일치하지 않아요",
             })}
           />
           {errors.confirmPassword && (
@@ -160,18 +160,19 @@ export default function RegisterPage() {
 
         <Button type="submit" disabled={isLoading} className="w-full mt-2 h-9 text-[13px]">
           {isLoading && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-          Create account
+          계정 만들기
+
         </Button>
       </form>
 
       <AuthFooter>
-        Already have an account?{" "}
+        이미 계정이 있나요?{" "}
         <Link
           to="/login"
           search={redirect ? { redirect } : undefined}
           className="text-foreground hover:underline underline-offset-4"
         >
-          Sign in
+          로그인
         </Link>
       </AuthFooter>
     </AuthLayout>

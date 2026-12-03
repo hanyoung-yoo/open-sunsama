@@ -172,7 +172,7 @@ export function TaskContextMenu({
 
     toast({
       title: "Task deferred",
-      description: `"${task.title}" moved to ${format(nextMonday, "EEEE, MMM d")}.`,
+      description: `"${task.title}" moved to ${format(nextMonday, "M월 d일 (EEE)")}.`,
     });
   };
 

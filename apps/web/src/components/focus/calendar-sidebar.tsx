@@ -53,7 +53,7 @@ export function CalendarSidebar({
           {/* Header */}
           <div className="p-4 border-b">
             <h2 className="font-semibold">
-              {format(new Date(), "EEEE, MMMM d")}
+              {format(new Date(), "M월 d일 (EEE)")}
             </h2>
             <p className="text-sm text-muted-foreground">Today&apos;s schedule</p>
           </div>

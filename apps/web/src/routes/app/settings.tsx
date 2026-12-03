@@ -58,17 +58,17 @@ type SettingsTab =
   | "mcp";
 
 const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
-  { id: "profile", label: "Profile", icon: User },
-  { id: "security", label: "Security", icon: Lock },
-  { id: "appearance", label: "Appearance", icon: Palette },
-  { id: "tasks", label: "Tasks", icon: ListTodo },
-  { id: "channels", label: "Channels", icon: Hash },
-  { id: "routines", label: "Routines", icon: Repeat },
-  { id: "calendars", label: "Calendars", icon: CalendarDays },
-  { id: "integrations", label: "Integrations", icon: Plug },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "desktop", label: "Desktop App", icon: Monitor },
-  { id: "api", label: "API Keys", icon: Key },
+  { id: "profile", label: "프로필", icon: User },
+  { id: "security", label: "보안", icon: Lock },
+  { id: "appearance", label: "화면", icon: Palette },
+  { id: "tasks", label: "할 일", icon: ListTodo },
+  { id: "channels", label: "채널", icon: Hash },
+  { id: "routines", label: "루틴", icon: Repeat },
+  { id: "calendars", label: "캘린더", icon: CalendarDays },
+  { id: "integrations", label: "연동", icon: Plug },
+  { id: "notifications", label: "알림", icon: Bell },
+  { id: "desktop", label: "데스크톱 앱", icon: Monitor },
+  { id: "api", label: "API 키", icon: Key },
   { id: "mcp", label: "MCP", icon: Terminal },
 ];
 

@@ -267,7 +267,7 @@ export function TaskShortcutsHandler({
               onSuccess: () => {
                 toast({
                   title: "Deferred to tomorrow",
-                  description: `"${hoveredTask.title}" moved to ${format(tomorrow, "MMM d")}`,
+                  description: `"${hoveredTask.title}" moved to ${format(tomorrow, "M월 d일")}`,
                 });
               },
             }
@@ -300,7 +300,7 @@ export function TaskShortcutsHandler({
               onSuccess: () => {
                 toast({
                   title: "Deferred to next week",
-                  description: `"${hoveredTask.title}" → ${format(nextMonday, "MMM d")}`,
+                  description: `"${hoveredTask.title}" → ${format(nextMonday, "M월 d일")}`,
                 });
               },
             }
