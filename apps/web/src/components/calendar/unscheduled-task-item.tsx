@@ -56,7 +56,7 @@ export function UnscheduledTaskItem({
       onClick={onClick}
       role="button"
       tabIndex={0}
-      aria-label={`Task: ${task.title}`}
+      aria-label={`할 일: ${task.title}`}
     >
       {/* Drag handle indicator - always visible on mobile */}
       <div

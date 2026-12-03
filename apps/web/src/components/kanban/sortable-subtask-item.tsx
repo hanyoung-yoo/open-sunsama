@@ -101,7 +101,7 @@ export function SortableSubtaskItem({
       ref={setActivatorNodeRef}
       {...attributes}
       {...listeners}
-      aria-label={`Reorder subtask: ${subtask.title}`}
+      aria-label={`하위 할 일 순서 변경: ${subtask.title}`}
       data-escape-local={isDragging || undefined}
       className={cn(
         "absolute -left-4 top-1.5 hidden h-5 w-4 items-center justify-center rounded sm:flex",
@@ -158,7 +158,7 @@ export function SortableSubtaskItem({
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
           data-escape-local="true"
-          aria-label={`Edit subtask: ${subtask.title}`}
+          aria-label={`하위 할 일 수정: ${subtask.title}`}
           className={cn(
             "min-w-0 flex-1 border-none bg-transparent p-0 outline-hidden focus:ring-0",
             size.text,
@@ -168,7 +168,7 @@ export function SortableSubtaskItem({
       ) : (
         <button
           type="button"
-          aria-label={`Edit subtask: ${subtask.title}`}
+          aria-label={`하위 할 일 수정: ${subtask.title}`}
           ref={(button) => {
             if (button && returnFocus.current) {
               returnFocus.current = false;
@@ -202,7 +202,7 @@ export function SortableSubtaskItem({
       {!compactTiming && (
         <button
           type="button"
-          aria-label={`Delete subtask: ${subtask.title}`}
+          aria-label={`하위 할 일 삭제: ${subtask.title}`}
           onClick={onDelete}
           className={cn(
             "-my-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground/60",

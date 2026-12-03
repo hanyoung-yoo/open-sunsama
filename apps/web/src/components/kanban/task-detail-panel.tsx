@@ -135,7 +135,7 @@ export function TaskDetailPanel({
       <SheetContent className="flex w-full flex-col sm:max-w-lg">
         <SheetHeader className="space-y-0">
           <div className="flex items-center justify-between">
-            <SheetTitle className="sr-only">Task Details</SheetTitle>
+            <SheetTitle className="sr-only">할 일 상세</SheetTitle>
             <Badge
               variant={isCompleted ? "success" : "secondary"}
               className="gap-1"
@@ -143,10 +143,10 @@ export function TaskDetailPanel({
               {isCompleted ? (
                 <>
                   <Check className="h-3 w-3" />
-                  Completed
+                  완료됨
                 </>
               ) : (
-                "Pending"
+                "진행 중"
               )}
             </Badge>
           </div>
@@ -196,12 +196,12 @@ export function TaskDetailPanel({
             {isCompleted ? (
               <>
                 <Undo2 className="h-4 w-4" />
-                Mark Incomplete
+                완료 취소
               </>
             ) : (
               <>
                 <Check className="h-4 w-4" />
-                Mark Complete
+                완료로 표시
               </>
             )}
           </Button>
@@ -209,20 +209,20 @@ export function TaskDetailPanel({
           {/* Delete Button */}
           {showDeleteConfirm ? (
             <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Delete?</span>
+              <span className="text-sm text-muted-foreground">삭제할까요?</span>
               <Button
                 variant="destructive"
                 size="sm"
                 onClick={handleDelete}
               >
-                Yes
+                예
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowDeleteConfirm(false)}
               >
-                No
+                아니요
               </Button>
             </div>
           ) : (

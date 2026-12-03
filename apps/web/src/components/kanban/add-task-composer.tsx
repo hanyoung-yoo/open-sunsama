@@ -63,10 +63,10 @@ interface AddTaskComposerProps {
 }
 
 function dateLabel(date: string | null): string {
-  if (!date) return "Backlog";
+  if (!date) return "백로그";
   const d = parse(date, "yyyy-MM-dd", new Date());
-  if (isToday(d)) return "Today";
-  if (isTomorrow(d)) return "Tomorrow";
+  if (isToday(d)) return "오늘";
+  if (isTomorrow(d)) return "내일";
   return format(d, "M월 d일 (EEE)");
 }
 
@@ -85,7 +85,7 @@ export function AddTaskComposer({
   onSubmit,
   showDate = true,
   showPosition = true,
-  placeholder = "Task description…",
+  placeholder = "할 일 설명…",
   context,
 }: AddTaskComposerProps) {
   const [title, setTitle] = React.useState(initialTitle);
@@ -309,14 +309,14 @@ export function AddTaskComposer({
         }}
         onPaste={(e) => pasteLines(e, null, setTitle)}
         placeholder={placeholder}
-        aria-label="Task title"
+        aria-label="할 일 제목"
         maxLength={500}
         className="w-full bg-transparent px-4 pb-2 pt-3.5 text-[15px] outline-hidden placeholder:text-muted-foreground/60"
       />
       {token && suggestCount > 0 && (
         <ul
           role="listbox"
-          aria-label="Channels"
+          aria-label="채널"
           className="mx-3 mb-1 max-h-44 overflow-y-auto rounded-md border border-border/60 bg-popover p-1"
         >
           {suggestions.map((c, i) => (
@@ -341,7 +341,7 @@ export function AddTaskComposer({
         </ul>
       )}
       {lines.length > 0 && (
-        <ul className="px-4 pb-1.5" aria-label="Subtasks">
+        <ul className="px-4 pb-1.5" aria-label="하위 할 일">
           {lines.map((line, index) => (
             <li key={line.id} className="flex items-center gap-2.5 py-0.5">
               <span className="h-3.5 w-3.5 shrink-0 rounded-full border-[1.5px] border-muted-foreground/40" />
@@ -366,8 +366,8 @@ export function AddTaskComposer({
                     )
                   )
                 }
-                placeholder="Subtask"
-                aria-label={`Subtask ${index + 1}`}
+                placeholder="하위 할 일"
+                aria-label={`하위 할 일 ${index + 1}`}
                 maxLength={500}
                 className="min-w-0 flex-1 bg-transparent text-sm outline-hidden placeholder:text-muted-foreground/50"
               />
@@ -392,10 +392,10 @@ export function AddTaskComposer({
           ) : null}
         </span>
         <div className="ml-auto flex items-center gap-0.5">
-          <WithShortcut label="Add subtasks" keys={["Tab"]} side="bottom">
+          <WithShortcut label="하위 할 일 추가" keys={["Tab"]} side="bottom">
             <button
               type="button"
-              aria-label="Add subtasks"
+              aria-label="하위 할 일 추가"
               onClick={() => insertLines(lines.at(-1)?.id ?? null, [""])}
               className={chip}
             >
@@ -406,7 +406,7 @@ export function AddTaskComposer({
             </button>
           </WithShortcut>
           {showDate && (
-          <WithShortcut label="Start date" side="bottom">
+          <WithShortcut label="시작일" side="bottom">
             <span>
               <DatePickerPopover
                 value={date}
@@ -425,7 +425,7 @@ export function AddTaskComposer({
 
           <Popover open={plannedOpen} onOpenChange={setPlannedOpen}>
             <PopoverTrigger asChild>
-              <WithShortcut label="Planned time" side="bottom">
+              <WithShortcut label="예상 시간" side="bottom">
                 <button type="button" className={cn(chip, planned && "text-foreground")}>
                   <Clock className="h-3.5 w-3.5" />
                   <span className="tabular-nums">
@@ -462,7 +462,7 @@ export function AddTaskComposer({
               >
                 <button
                   type="button"
-                  aria-label={`Priority: ${priority} ${PRIORITY_META[priority].description}`}
+                  aria-label={`우선순위: ${priority} ${PRIORITY_META[priority].description}`}
                   className={chip}
                 >
                   <PriorityIcon priority={priority} />
@@ -503,13 +503,13 @@ export function AddTaskComposer({
 
           {showPosition && (
           <WithShortcut
-            label={isTop ? "Adds to the top" : "Adds to the bottom"}
+            label={isTop ? "맨 위에 추가" : "맨 아래에 추가"}
             keys={[ALT_KEY, isTop ? "↓" : "↑"]}
             side="bottom"
           >
             <button
               type="button"
-              aria-label={isTop ? "Adding to top" : "Adding to bottom"}
+              aria-label={isTop ? "맨 위에 추가 중" : "맨 아래에 추가 중"}
               onClick={() => {
                 setAddPosition(isTop ? "bottom" : "top");
                 refocus();

@@ -30,8 +30,8 @@ interface MonthViewProps {
   onBlockClick?: (block: TimeBlock) => void;
 }
 
-const WEEKDAY_LABELS_SUN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const WEEKDAY_LABELS_MON = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAY_LABELS_SUN = ["일", "월", "화", "수", "목", "금", "토"];
+const WEEKDAY_LABELS_MON = ["월", "화", "수", "목", "금", "토", "일"];
 
 interface DayCellEntries {
   events: CalendarEvent[];
@@ -218,7 +218,7 @@ export function MonthView({
                 )}
                 aria-label={`${format(day, "yyyy년 M월 d일")}${
                   totalEntries > 0
-                    ? `, ${totalEntries} event${totalEntries === 1 ? "" : "s"}`
+                    ? `, 일정 ${totalEntries}개`
                     : ""
                 }`}
               >

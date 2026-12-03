@@ -64,7 +64,7 @@ export function ImportTaskDialog({
     setError(null);
 
     if (!reference.trim()) {
-      setError("Paste a task link or id");
+      setError("할 일 링크나 ID를 붙여 넣으세요");
       return;
     }
 
@@ -84,10 +84,9 @@ export function ImportTaskDialog({
       <DialogContent className="sm:max-w-md">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Import a task</DialogTitle>
+            <DialogTitle>할 일 가져오기</DialogTitle>
             <DialogDescription>
-              Paste a link or id from a connected source. The task lands in
-              your backlog — nothing is written back.
+              연결된 서비스의 링크나 ID를 붙여 넣으세요. 할 일이 백로그에 담기고, 원본은 바뀌지 않아요.
             </DialogDescription>
           </DialogHeader>
 
@@ -96,7 +95,7 @@ export function ImportTaskDialog({
               <div className="flex items-start gap-3 rounded-md border border-dashed p-4">
                 <Plug className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="space-y-1 text-sm">
-                  <p className="font-medium">No sources connected</p>
+                  <p className="font-medium">연결된 서비스가 없어요</p>
                   <p className="text-muted-foreground">
                     Connect one in Settings → Integrations, then come back and
                     paste a link.
@@ -106,7 +105,7 @@ export function ImportTaskDialog({
             ) : (
               <>
                 <div className="space-y-2">
-                  <Label htmlFor="import-reference">Task link or id</Label>
+                  <Label htmlFor="import-reference">할 일 링크 또는 ID</Label>
                   <Input
                     id="import-reference"
                     autoFocus
@@ -119,7 +118,7 @@ export function ImportTaskDialog({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  <span>Connected:</span>
+                  <span>연결됨:</span>
                   {accounts.map((account) => {
                     const config = getIntegrationProviderConfig(
                       account.provider
@@ -153,7 +152,7 @@ export function ImportTaskDialog({
               onClick={() => handleOpenChange(false)}
               disabled={importMutation.isPending}
             >
-              Cancel
+              취소
             </Button>
             <Button
               type="submit"
@@ -162,7 +161,7 @@ export function ImportTaskDialog({
               {importMutation.isPending && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              Import
+              가져오기
             </Button>
           </DialogFooter>
         </form>

@@ -296,9 +296,9 @@ export function DayColumn({
               {wide
                 ? format(date, "EEEE")
                 : today
-                  ? "Today"
+                  ? "오늘"
                   : isTomorrow(date)
-                    ? "Tomorrow"
+                    ? "내일"
                     : format(date, "EEEE")}
               {pendingTasks.length > 0 && (
                 <span
@@ -308,7 +308,7 @@ export function DayColumn({
                       ? "bg-primary/15 text-primary"
                       : "bg-muted text-muted-foreground"
                   )}
-                  aria-label={`${pendingTasks.length} open tasks`}
+                  aria-label={`진행 중인 할 일 ${pendingTasks.length}개`}
                 >
                   {pendingTasks.length}
                 </span>
@@ -347,11 +347,11 @@ export function DayColumn({
               )}
               title={
                 (overThreshold
-                  ? `Over your ${formatDuration(workloadThreshold)} daily limit. `
-                  : `Limit ${formatDuration(workloadThreshold)}. `) +
+                  ? `하루 한도 ${formatDuration(workloadThreshold)}을 넘었어요. `
+                  : `한도 ${formatDuration(workloadThreshold)}. `) +
                 (showActual
-                  ? "Actual vs planned time. Click for planned time."
-                  : "Planned time. Click for actual vs planned.")
+                  ? "실제 / 예상 시간. 클릭하면 예상 시간을 봐요."
+                  : "예상 시간. 클릭하면 실제 / 예상 시간을 봐요.")
               }
             >
               {showActual
@@ -368,12 +368,12 @@ export function DayColumn({
         <div className={cn("p-2 space-y-2", fill && "pb-24")}>
           {isError ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
-              <p className="text-xs text-destructive">Failed to load</p>
+              <p className="text-xs text-destructive">불러오지 못했어요</p>
               <button
                 onClick={() => refetch()}
                 className="text-xs text-muted-foreground hover:text-foreground mt-2 underline"
               >
-                Retry
+                다시 시도
               </button>
             </div>
           ) : isLoading ? (

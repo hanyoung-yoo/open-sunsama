@@ -18,7 +18,7 @@ export function TitleSection({
 }: TitleSectionProps) {
   return (
     <div className="space-y-2">
-      <Label htmlFor="task-title">Title</Label>
+      <Label htmlFor="task-title">제목</Label>
       <Input
         id="task-title"
         value={title}
@@ -43,7 +43,7 @@ export function DateSection({ scheduledDate, onChange }: DateSectionProps) {
     <div className="space-y-2">
       <Label htmlFor="task-date" className="flex items-center gap-2">
         <Calendar className="h-4 w-4" />
-        Scheduled Date
+        예정일
       </Label>
       <Input
         id="task-date"
@@ -71,7 +71,7 @@ export function EstimatedTimeSection({
     <div className="space-y-2">
       <Label className="flex items-center gap-2">
         <Clock className="h-4 w-4" />
-        Estimated Time
+        예상 시간
       </Label>
       <div className="flex flex-wrap gap-2">
         {ESTIMATED_TIME_OPTIONS.map((option) => (
@@ -102,14 +102,14 @@ export function NotesSection({ notes, onChange, onBlur }: NotesSectionProps) {
     <div className="space-y-2">
       <Label htmlFor="task-notes" className="flex items-center gap-2">
         <FileText className="h-4 w-4" />
-        Notes
+        메모
       </Label>
       <Textarea
         id="task-notes"
         value={notes}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
-        placeholder="Add notes..."
+        placeholder="메모 추가..."
         rows={4}
       />
     </div>

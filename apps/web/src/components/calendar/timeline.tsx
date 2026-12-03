@@ -296,7 +296,7 @@ export function Timeline({
       {/* All-day events banner */}
       {allDayEvents.length > 0 && (
         <div className="shrink-0 border-b bg-muted/30 px-2 py-1.5 space-y-1">
-          <p className="text-xs font-medium text-muted-foreground mb-1">All day</p>
+          <p className="text-xs font-medium text-muted-foreground mb-1">종일</p>
           <div className="flex flex-wrap gap-1">
             {allDayEvents.map((event) => (
               <AllDayEvent
@@ -462,7 +462,7 @@ export function Timeline({
             {/* Block being swept out by a drag on empty space */}
             {createDrag.range && (
               <TimeBlockPreview
-                title="New block"
+                title="새 블록"
                 startTime={createDrag.range.start}
                 endTime={createDrag.range.end}
                 top={calculateYFromTime(createDrag.range.start)}
@@ -482,7 +482,7 @@ export function Timeline({
                   dragState.task?.title ||
                   dragState.block?.title ||
                   dragState.event?.title ||
-                  "New Time Block"
+                  "새 타임블록"
                 }
                 startTime={dropPreview.startTime}
                 endTime={dropPreview.endTime}

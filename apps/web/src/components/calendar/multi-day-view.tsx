@@ -256,7 +256,7 @@ function MultiDayEvent({
           onClick?.();
         }
       }}
-      aria-label={`${event.title} at ${format(startTime, timePattern())}`}
+      aria-label={`${event.title} ${format(startTime, timePattern())}`}
     >
       {showResizeHandles && (
         <div
@@ -365,7 +365,7 @@ function MultiDayBlock({
       }}
       role="button"
       tabIndex={0}
-      aria-label={`${block.title} at ${format(startTime, timePattern())}`}
+      aria-label={`${block.title} ${format(startTime, timePattern())}`}
     >
       {showResizeHandles && (
         <div
@@ -616,7 +616,7 @@ export function MultiDayView({
         <div className="flex shrink-0 border-b bg-muted/30">
           <div className="w-12 sm:w-14 shrink-0 border-r flex items-start justify-end px-2 py-1">
             <span className="text-[10px] font-medium text-muted-foreground">
-              All day
+              종일
             </span>
           </div>
           <div

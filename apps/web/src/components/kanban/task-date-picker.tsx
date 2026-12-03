@@ -49,7 +49,7 @@ interface DatePickerPopoverProps {
   children?: React.ReactNode;
 }
 
-const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export const DatePickerPopover = React.forwardRef<
   DatePickerPopoverRef,
@@ -127,7 +127,7 @@ export const DatePickerPopover = React.forwardRef<
     setOpen(false);
     if (taskTitle) {
       toast({
-        title: "Date updated",
+        title: "날짜를 바꿨어요",
         description: `"${taskTitle}" scheduled for ${format(date, "M월 d일 (EEE)")}.`,
       });
     }
@@ -140,7 +140,7 @@ export const DatePickerPopover = React.forwardRef<
     setOpen(false);
     if (taskTitle) {
       toast({
-        title: "Snoozed one day",
+        title: "하루 미뤘어요",
         description: `"${taskTitle}" scheduled for ${format(tomorrow, "M월 d일 (EEE)")}.`,
       });
     }
@@ -154,7 +154,7 @@ export const DatePickerPopover = React.forwardRef<
     setOpen(false);
     if (taskTitle) {
       toast({
-        title: "Moved to next week",
+        title: "다음 주로 옮겼어요",
         description: `"${taskTitle}" scheduled for ${format(nextMonday, "M월 d일 (EEE)")}.`,
       });
     }
@@ -165,8 +165,8 @@ export const DatePickerPopover = React.forwardRef<
     setOpen(false);
     if (taskTitle) {
       toast({
-        title: "Moved to backlog",
-        description: `"${taskTitle}" removed from schedule.`,
+        title: "백로그로 옮겼어요",
+        description: `"${taskTitle}"의 일정을 해제했어요.`,
       });
     }
   };
@@ -225,7 +225,7 @@ export const DatePickerPopover = React.forwardRef<
   // Display value for the trigger button
   const displayValue = value
     ? format(parse(value, "yyyy-MM-dd", new Date()), "M월 d일")
-    : "No date";
+    : "날짜 없음";
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
@@ -278,7 +278,7 @@ export const DatePickerPopover = React.forwardRef<
                     setShowDateInput(false);
                   }
                 }}
-                placeholder="Jan 27, 2024"
+                placeholder="2024. 1. 27."
                 className="h-7 text-xs"
               />
             </div>
@@ -288,7 +288,7 @@ export const DatePickerPopover = React.forwardRef<
               onClick={() => setShowDateInput(true)}
               className="w-full flex items-center justify-between px-2 py-1.5 text-xs rounded hover:bg-muted/50 transition-colors"
             >
-              <span className="text-muted-foreground">Set start date @</span>
+              <span className="text-muted-foreground">시작일 설정 @</span>
               <span className="text-[10px] text-muted-foreground/60 px-1 py-0.5 rounded bg-muted/50">
                 @
               </span>
@@ -303,7 +303,7 @@ export const DatePickerPopover = React.forwardRef<
           >
             <span className="flex items-center gap-2">
               <Sun className="h-3.5 w-3.5 text-muted-foreground" />
-              Snooze one day
+              하루 미루기
             </span>
             <span className="text-[10px] text-muted-foreground/60 px-1 py-0.5 rounded bg-muted/50">
               D
@@ -318,7 +318,7 @@ export const DatePickerPopover = React.forwardRef<
           >
             <span className="flex items-center gap-2">
               <CalendarArrowUp className="h-3.5 w-3.5 text-muted-foreground" />
-              Move to next week
+              다음 주로 이동
             </span>
             <span className="text-[10px] text-muted-foreground/60 px-1 py-0.5 rounded bg-muted/50 flex items-center gap-0.5">
               <span className="text-[9px]">⇧</span>Z
@@ -333,7 +333,7 @@ export const DatePickerPopover = React.forwardRef<
           >
             <span className="flex items-center gap-2">
               <Archive className="h-3.5 w-3.5 text-muted-foreground" />
-              Move to backlog
+              백로그로 이동
             </span>
             <span className="text-[10px] text-muted-foreground/60 px-1 py-0.5 rounded bg-muted/50">
               Z
@@ -344,7 +344,7 @@ export const DatePickerPopover = React.forwardRef<
         {/* Calendar section */}
         <div className="p-2">
           <div className="text-[10px] text-muted-foreground/60 uppercase tracking-wider mb-1.5 px-1">
-            Start date:
+            시작일:
           </div>
 
           {/* Month navigation */}

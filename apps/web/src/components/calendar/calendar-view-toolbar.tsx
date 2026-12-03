@@ -29,10 +29,10 @@ interface CalendarViewToolbarProps {
 }
 
 const VIEW_MODE_LABELS: Record<CalendarViewMode, string> = {
-  day: "Day",
-  "3-day": "3 days",
-  week: "Week",
-  month: "Month",
+  day: "하루",
+  "3-day": "3일",
+  week: "주",
+  month: "월",
 };
 
 const VIEW_MODES: CalendarViewMode[] = ["day", "3-day", "week", "month"];
@@ -107,7 +107,7 @@ export function CalendarViewToolbar({
             variant="outline"
             size="icon"
             onClick={onPreviousDay}
-            aria-label="Previous range"
+            aria-label="이전 기간"
             className="h-10 w-10 sm:h-9 sm:w-9"
           >
             <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
@@ -117,13 +117,13 @@ export function CalendarViewToolbar({
             onClick={onToday}
             className="min-w-[60px] sm:min-w-[70px] h-10 sm:h-9 text-sm"
           >
-            Today
+            오늘
           </Button>
           <Button
             variant="outline"
             size="icon"
             onClick={onNextDay}
-            aria-label="Next range"
+            aria-label="다음 기간"
             className="h-10 w-10 sm:h-9 sm:w-9"
           >
             <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
@@ -149,7 +149,7 @@ export function CalendarViewToolbar({
         <div
           className="inline-flex items-center rounded-md border border-border/50 bg-muted/30 p-0.5"
           role="tablist"
-          aria-label="Calendar view"
+          aria-label="캘린더 보기"
         >
           {VIEW_MODES.map((mode) => (
             <button

@@ -22,7 +22,7 @@ export function parseSubtaskTitles(text: string): string[] {
 }
 
 /**
- * Always-visible "Add a subtask…" row. Enter adds and keeps focus so you can
+ * Always-visible "하위 할 일 추가…" row. Enter adds and keeps focus so you can
  * type a whole checklist in one go; pasting several lines adds one subtask
  * per line; Escape clears the draft, then leaves the field.
  */
@@ -30,7 +30,7 @@ export const SubtaskAddRow = React.forwardRef<
   HTMLInputElement,
   SubtaskAddRowProps
 >(function SubtaskAddRow(
-  { onAdd, placeholder = "Add subtask", autoFocus, className },
+  { onAdd, placeholder = "하위 할 일 추가", autoFocus, className },
   ref
 ) {
   const [draft, setDraft] = React.useState("");
@@ -77,7 +77,7 @@ export const SubtaskAddRow = React.forwardRef<
         type="text"
         value={draft}
         autoFocus={autoFocus}
-        aria-label="Add a subtask"
+        aria-label="하위 할 일 추가"
         placeholder={placeholder}
         // Lets the task modal keep Escape for clearing the draft instead of closing.
         data-escape-local={draft ? "true" : undefined}

@@ -18,13 +18,13 @@ interface PrioritySelectorProps {
 }
 
 /**
- * Priority selector with label for task forms.
+ * 우선순위 selector with label for task forms.
  */
 export function PrioritySelector({ priority, onChange }: PrioritySelectorProps) {
   return (
     <div className="space-y-1.5">
       <Label className="text-xs font-medium text-muted-foreground">
-        Priority
+        우선순위
       </Label>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
