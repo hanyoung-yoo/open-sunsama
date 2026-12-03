@@ -366,7 +366,8 @@ export function DayColumn({
       <ScrollArea className="flex-1">
         {/* The phone board's last card scrolls clear of the + button. */}
         <div className={cn("p-2 space-y-2", fill && "pb-24")}>
-          {isError ? (
+          {/* A failed refetch (offline) keeps showing the cached tasks. */}
+          {isError && !tasks ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <p className="text-xs text-destructive">불러오지 못했어요</p>
               <button

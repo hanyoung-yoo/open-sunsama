@@ -1,5 +1,6 @@
 import { createApi, createOpenSunsamaClient, type OpenSunsamaClient } from "@open-sunsama/api-client";
 import { isDesktop } from "./desktop";
+import { offlineAwareFetch } from "./offline";
 
 const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
@@ -13,8 +14,9 @@ const desktopFetch: typeof globalThis.fetch = async (input, init) => {
   return fetch(input, init);
 };
 
-// Use Tauri fetch in desktop mode, native fetch otherwise
-const customFetch = isDesktop() ? desktopFetch : undefined;
+// Use Tauri fetch in desktop mode. On the web, writes fail at once while
+// offline instead of hanging, so an edit rolls back with a clear message.
+const customFetch = isDesktop() ? desktopFetch : offlineAwareFetch();
 
 const TOKEN_KEY = "open_sunsama_token";
 const USER_KEY = "open_sunsama_user";

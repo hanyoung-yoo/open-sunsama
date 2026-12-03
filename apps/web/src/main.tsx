@@ -25,6 +25,7 @@ import {
 import { isDesktop } from "@/lib/desktop";
 import { setUses24HourClock } from "@/lib/time-format";
 import { routeTree } from "./routeTree.gen.tsx";
+import { registerAppServiceWorker } from "@/lib/service-worker";
 
 import "./index.css";
 
@@ -33,6 +34,7 @@ import "./index.css";
 // soft reload instead of crashing the app.
 installChunkErrorRecovery();
 captureInstallPrompt();
+registerAppServiceWorker();
 
 // Finish a "reset local data" from the error screen before the persisted
 // query cache is restored.
