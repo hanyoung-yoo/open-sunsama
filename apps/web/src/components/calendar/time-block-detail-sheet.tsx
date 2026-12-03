@@ -73,13 +73,13 @@ export function TimeBlockDetailSheet({
     }
   }, [timeBlock]);
 
-  const handleSave = async () => {
+  const handleSave = async (times?: { start: string; end: string }) => {
     if (!timeBlock) return;
 
     // Parse the time inputs back to full Date objects
     const blockDate = new Date(timeBlock.startTime);
-    const [startHour, startMin] = startTime.split(":").map(Number);
-    const [endHour, endMin] = endTime.split(":").map(Number);
+    const [startHour, startMin] = (times?.start ?? startTime).split(":").map(Number);
+    const [endHour, endMin] = (times?.end ?? endTime).split(":").map(Number);
 
     const newStartTime = new Date(blockDate);
     newStartTime.setHours(startHour ?? 0, startMin ?? 0, 0, 0);
@@ -111,7 +111,11 @@ export function TimeBlockDetailSheet({
     }
   };
 
-  const handleTimeBlur = () => {
+  // Time inputs report one committed value per edit, so save with it directly
+  // (state from setStartTime/setEndTime isn't visible until the next render).
+  const handleTimeChange = (start: string, end: string) => {
+    setStartTime(start);
+    setEndTime(end);
     if (!timeBlock) return;
 
     const [currentStartHour, currentStartMin] = format(
@@ -126,8 +130,8 @@ export function TimeBlockDetailSheet({
     )
       .split(":")
       .map(Number);
-    const [newStartHour, newStartMin] = startTime.split(":").map(Number);
-    const [newEndHour, newEndMin] = endTime.split(":").map(Number);
+    const [newStartHour, newStartMin] = start.split(":").map(Number);
+    const [newEndHour, newEndMin] = end.split(":").map(Number);
 
     // Check if times have changed
     const startChanged =
@@ -136,7 +140,7 @@ export function TimeBlockDetailSheet({
       newEndHour !== currentEndHour || newEndMin !== currentEndMin;
 
     if (startChanged || endChanged) {
-      handleSave();
+      void handleSave({ start, end });
     }
   };
 
@@ -201,9 +205,8 @@ export function TimeBlockDetailSheet({
             startTime={startTime}
             endTime={endTime}
             durationMins={durationMins}
-            onStartTimeChange={setStartTime}
-            onEndTimeChange={setEndTime}
-            onBlur={handleTimeBlur}
+            onStartTimeChange={(v) => handleTimeChange(v, endTime)}
+            onEndTimeChange={(v) => handleTimeChange(startTime, v)}
           />
 
           {/* Color */}
