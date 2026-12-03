@@ -69,6 +69,23 @@ export function startedOnTime(
   return diff <= ON_TIME_MINS * 60_000;
 }
 
+/**
+ * Fields to clear when a block moves: a new start time needs a new start
+ * (and nudge); a new end time needs new transition and overrun alerts.
+ */
+export function retimeResetFields(before: BlockTimes, after: BlockTimes): Record<string, null> {
+  const reset: Record<string, null> = {};
+  if (before.date !== after.date || before.startTime !== after.startTime) {
+    reset.startedAt = null;
+    reset.startNudgedAt = null;
+  }
+  if (before.date !== after.date || before.endTime !== after.endTime) {
+    reset.transitionNotifiedAt = null;
+    reset.overrunNotifiedAt = null;
+  }
+  return reset;
+}
+
 /** Local today and tomorrow: a timer before midnight may start a 00:10 block. */
 export function candidateDates(now: Date, timezone: string): string[] {
   const today = formatInTimeZone(now, safeTz(timezone), 'yyyy-MM-dd');

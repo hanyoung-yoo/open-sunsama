@@ -33,7 +33,15 @@ export async function moveBlocksWithTasks(
     const rows = to
       ? await db
           .update(timeBlocks)
-          .set({ date: to, updatedAt: new Date() })
+          .set({
+            date: to,
+            // A new day is a new plan: start and alert markers start over.
+            startedAt: null,
+            startNudgedAt: null,
+            transitionNotifiedAt: null,
+            overrunNotifiedAt: null,
+            updatedAt: new Date(),
+          })
           .where(onOldDay)
           .returning({ id: timeBlocks.id })
       : await db.delete(timeBlocks).where(onOldDay).returning({ id: timeBlocks.id });

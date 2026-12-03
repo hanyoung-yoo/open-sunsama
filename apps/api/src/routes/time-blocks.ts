@@ -16,6 +16,7 @@ import {
 } from '../validation/time-blocks.js';
 import { localDayWindow } from '../lib/calendar-day-window.js';
 import { computeBusyIntervals, mergeBusy } from '../services/busy-intervals.js';
+import { retimeResetFields } from '../services/block-start.js';
 
 // Default working hours for auto-scheduling (used when user has no preference)
 const DEFAULT_WORK_START_HOUR = 9;  // 9:00 AM
@@ -462,6 +463,11 @@ timeBlocksRouter.patch('/:id', requireScopes('time-blocks:write'), zValidator('p
   if (updates.startTime !== undefined || updates.endTime !== undefined) {
     updateData.durationMins = calculateDuration(updates.startTime ?? existing.startTime, updates.endTime ?? existing.endTime);
   }
+  Object.assign(updateData, retimeResetFields(existing, {
+    date: updates.date ?? existing.date,
+    startTime: updates.startTime ?? existing.startTime,
+    endTime: updates.endTime ?? existing.endTime,
+  }));
 
   const [updatedTimeBlock] = await db.update(timeBlocks).set(updateData).where(and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId))).returning();
 
@@ -526,6 +532,10 @@ timeBlocksRouter.patch('/:id/cascade-resize', requireScopes('time-blocks:write')
           startTime: update.startTime,
           endTime: update.endTime,
           durationMins: update.durationMins,
+          ...retimeResetFields(
+            allBlocks.find((b) => b.id === update.id) ?? { date: targetBlock.date, startTime: '', endTime: '' },
+            { date: targetBlock.date, startTime: update.startTime, endTime: update.endTime },
+          ),
           updatedAt: new Date(),
         })
         .where(and(eq(timeBlocks.id, update.id), eq(timeBlocks.userId, userId)))

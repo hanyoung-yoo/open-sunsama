@@ -60,6 +60,9 @@ import {
   isMorningDigestTime,
   buildStartReminder,
   buildFiveMinuteCheck,
+  buildStartNudge,
+  buildTransitionAlert,
+  buildOverrunAlert,
   startNudgeLine,
   buildEndReminder,
   buildStaleDigest,
@@ -150,6 +153,17 @@ describe("message copy", () => {
     expect(p.body).toBe("10:00 투자 보고서 — 일단 작년 파일만 여세요");
     expect(startNudgeLine("일단 메일함 열기")).toBe("일단 메일함 열기");
     expect(startNudgeLine("  ")).toBe("5분만 해 볼까요?");
+  });
+
+  it("start nudge, transition and overrun copy", () => {
+    const nudge = buildStartNudge({ blockId: "b1", taskId: "t1", title: "투자 보고서", firstStep: "작년 파일 열기" });
+    expect(nudge.title).toBe("아직 시작 전이에요. 5분만 할까요?");
+    expect(nudge.body).toBe("투자 보고서 — 일단 작년 파일 열기");
+    expect(nudge.data?.url).toBe("/app?task=t1&start5=1");
+    expect(buildTransitionAlert({ blockId: "b1", taskId: "t1", title: "x" }).title).toBe("5분 남았어요. 마무리하세요");
+    const over = buildOverrunAlert({ blockId: "b1", taskId: "t1", title: "기획서", nextTitle: "주간 회의" });
+    expect(over.title).toBe("다음 일정 '주간 회의'이 밀려요");
+    expect(over.tag).toBe("task-end-b1");
   });
 
   it("five-minute check opens the keep-going question", () => {
@@ -279,6 +293,25 @@ describe("processTaskEndCheck", () => {
     expect(state.push).toHaveLength(1);
     expect(state.push[0]!.key).toBe("push-end-b1-2026-12-03-14:30");
     expect(state.push[0]!.payload.notification.title).toBe("끝났나요?");
+  });
+
+  it("leaves a still-running block to the overrun warning", async () => {
+    const running = new Date("2026-12-03T04:00:00Z");
+    const ended = { taskId: "t1", taskTitle: "기획서", date: "2026-12-03", endTime: "14:30" };
+    state.results = [
+      [{ userId: "u1", timezone: "Asia/Seoul", overrunAlertsEnabled: true }],
+      [{ id: "b1", ...ended, timerStartedAt: running }, { id: "b2", ...ended, timerStartedAt: null }],
+    ];
+    await processTaskEndCheck(job);
+    expect(state.push.map((p) => p.payload.notification.data.timeBlockId)).toEqual(["b2"]);
+
+    state.push = [];
+    state.results = [
+      [{ userId: "u1", timezone: "Asia/Seoul", overrunAlertsEnabled: false }],
+      [{ id: "b1", ...ended, timerStartedAt: running }],
+    ];
+    await processTaskEndCheck(job);
+    expect(state.push).toHaveLength(1);
   });
 
   it("only selects push users with the end toggle on", async () => {

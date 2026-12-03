@@ -3,6 +3,7 @@ import {
   blockStartInstant,
   candidateDates,
   pickStartedBlock,
+  retimeResetFields,
   startedOnTime,
 } from "./block-start.js";
 
@@ -56,6 +57,16 @@ describe("startedOnTime", () => {
     expect(startedOnTime({ ...b, startedAt: new Date("2026-12-04T01:11:00Z") }, TZ)).toBe(false);
     expect(startedOnTime({ ...b, startedAt: new Date("2026-12-04T00:45:00Z") }, TZ)).toBe(false);
     expect(startedOnTime({ ...b, startedAt: null }, TZ)).toBe(false);
+  });
+});
+
+describe("retimeResetFields", () => {
+  const b = block("a", "10:00", "11:00");
+  it("clears the start when the start moves and the end alerts when the end moves", () => {
+    expect(retimeResetFields(b, b)).toEqual({});
+    expect(Object.keys(retimeResetFields(b, { ...b, startTime: "10:30" }))).toEqual(["startedAt", "startNudgedAt"]);
+    expect(Object.keys(retimeResetFields(b, { ...b, endTime: "11:30" }))).toEqual(["transitionNotifiedAt", "overrunNotifiedAt"]);
+    expect(Object.keys(retimeResetFields(b, { ...b, date: "2026-12-05" }))).toHaveLength(4);
   });
 });
 

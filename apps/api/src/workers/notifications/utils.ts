@@ -131,6 +131,73 @@ export function buildEndReminder(input: {
   };
 }
 
+/** The block began 5+ minutes ago and its timer is still off. */
+export function buildStartNudge(input: {
+  blockId: string;
+  taskId: string;
+  title: string;
+  firstStep?: string | null;
+}): PushNotificationPayload {
+  const step = input.firstStep?.trim();
+  return {
+    title: "아직 시작 전이에요. 5분만 할까요?",
+    body: step ? `${input.title} — ${startNudgeLine(step)}` : input.title,
+    icon: ICON,
+    badge: BADGE,
+    tag: `task-start-${input.blockId}`,
+    data: {
+      type: "start-nudge",
+      taskId: input.taskId,
+      timeBlockId: input.blockId,
+      url: startFiveUrl(input.taskId),
+    },
+  };
+}
+
+/** Five minutes before a running block ends. */
+export function buildTransitionAlert(input: {
+  blockId: string;
+  taskId: string;
+  title: string;
+}): PushNotificationPayload {
+  return {
+    title: "5분 남았어요. 마무리하세요",
+    body: input.title,
+    icon: ICON,
+    badge: BADGE,
+    tag: `task-transition-${input.blockId}`,
+    data: {
+      type: "transition",
+      taskId: input.taskId,
+      timeBlockId: input.blockId,
+      url: taskUrl(input.taskId),
+    },
+  };
+}
+
+/** The timer ran past the block end and the next plan is pushed back. */
+export function buildOverrunAlert(input: {
+  blockId: string;
+  taskId: string;
+  title: string;
+  nextTitle: string;
+}): PushNotificationPayload {
+  return {
+    title: `다음 일정 '${input.nextTitle}'이 밀려요`,
+    body: `${input.title} 타이머가 아직 돌고 있어요`,
+    icon: ICON,
+    badge: BADGE,
+    // Same tag as "끝났나요?": one end-of-block notification at a time.
+    tag: `task-end-${input.blockId}`,
+    data: {
+      type: "overrun",
+      taskId: input.taskId,
+      timeBlockId: input.blockId,
+      url: taskUrl(input.taskId),
+    },
+  };
+}
+
 export interface StaleCounts {
   /** Distinct tasks matching either rule. */
   total: number;

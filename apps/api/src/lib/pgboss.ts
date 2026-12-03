@@ -203,6 +203,8 @@ export const JOBS = {
   TASK_END_CHECK: "task-end-check",
   /** Runs every minute; at 09:00 local time queues the stale-task digest */
   STALE_TASK_CHECK: "stale-task-check",
+  /** Start nudge, transition and overrun pushes for running blocks */
+  BLOCK_CHECK: "block-check",
   /** Delivers one prepared web push notification to all of a user's devices */
   SEND_PUSH: "send-push",
   /** Runs every 5 minutes to check for calendar accounts needing sync */

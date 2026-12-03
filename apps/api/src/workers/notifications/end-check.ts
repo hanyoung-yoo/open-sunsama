@@ -1,7 +1,8 @@
 /**
  * Task end check handler
  * Runs every minute; pushes "끝났나요?" for time blocks that just ended while
- * their linked task is still open. Blocks without a task are skipped.
+ * their linked task is still open. Blocks without a task are skipped, and so
+ * are blocks whose timer is still running when overrun warnings are on.
  */
 import type PgBoss from "pg-boss";
 import { getDb, eq, and, or, isNull } from "@open-sunsama/database";
@@ -23,7 +24,11 @@ export async function processTaskEndCheck(
   const now = new Date();
 
   const recipients = await db
-    .select({ userId: users.id, timezone: users.timezone })
+    .select({
+      userId: users.id,
+      timezone: users.timezone,
+      overrunAlertsEnabled: notificationPreferences.overrunAlertsEnabled,
+    })
     .from(users)
     .innerJoin(
       notificationPreferences,
@@ -38,7 +43,7 @@ export async function processTaskEndCheck(
 
   let queued = 0;
 
-  for (const { userId, timezone } of recipients) {
+  for (const { userId, timezone, overrunAlertsEnabled } of recipients) {
     try {
       const window = minuteWindow(now, timezone || "UTC", 0);
 
@@ -49,6 +54,7 @@ export async function processTaskEndCheck(
           taskTitle: tasks.title,
           date: timeBlocks.date,
           endTime: timeBlocks.endTime,
+          timerStartedAt: tasks.timerStartedAt,
         })
         .from(timeBlocks)
         .innerJoin(tasks, eq(tasks.id, timeBlocks.taskId))
@@ -67,6 +73,8 @@ export async function processTaskEndCheck(
         );
 
       for (const block of endedBlocks) {
+        // Still working: the overrun warning (block-check) speaks instead.
+        if (block.timerStartedAt && overrunAlertsEnabled) continue;
         await enqueuePush(
           {
             userId,
