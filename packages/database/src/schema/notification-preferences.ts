@@ -22,6 +22,10 @@ export const notificationPreferences = pgTable('notification_preferences', {
   
   // Browser push notification settings
   pushNotificationsEnabled: boolean('push_notifications_enabled').default(false).notNull(),
+  // Push when a time block with an unfinished task ends ("끝났나요?")
+  taskEndRemindersEnabled: boolean('task_end_reminders_enabled').default(true).notNull(),
+  // Daily 09:00 digest of stale backlog / repeatedly rolled-over tasks
+  staleTaskAlertsEnabled: boolean('stale_task_alerts_enabled').default(true).notNull(),
   
   // Task rollover settings
   rolloverDestination: varchar('rollover_destination', { length: 20 }).default('backlog').notNull(),
@@ -57,6 +61,8 @@ export const updateNotificationPreferencesSchema = z.object({
   emailNotificationsEnabled: z.boolean().optional(),
   dailySummaryEnabled: z.boolean().optional(),
   pushNotificationsEnabled: z.boolean().optional(),
+  taskEndRemindersEnabled: z.boolean().optional(),
+  staleTaskAlertsEnabled: z.boolean().optional(),
   rolloverDestination: rolloverDestinationEnum.optional(),
   rolloverPosition: rolloverPositionEnum.optional(),
 });

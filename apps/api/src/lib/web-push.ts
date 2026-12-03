@@ -153,33 +153,5 @@ export async function sendPushToUser(
   return { sent, failed, errors };
 }
 
-/**
- * Send a task reminder notification
- */
-export async function sendTaskReminderPush(
-  userId: string,
-  task: { id: string; title: string; scheduledTime?: string | null }
-): Promise<void> {
-  const payload: PushNotificationPayload = {
-    title: 'Task Reminder',
-    body: task.title,
-    icon: '/android-chrome-192x192.png',
-    badge: '/favicon-32x32.png',
-    tag: `task-reminder-${task.id}`,
-    data: {
-      type: 'task-reminder',
-      taskId: task.id,
-      url: `/tasks?task=${task.id}`,
-    },
-    actions: [
-      { action: 'complete', title: 'Mark Complete' },
-      { action: 'snooze', title: 'Snooze 15min' },
-    ],
-    requireInteraction: true,
-  };
-
-  await sendPushToUser(userId, payload);
-}
-
 // Auto-initialize on module load
 initWebPush();

@@ -38,6 +38,12 @@ export interface NotificationPreferences {
   /** Whether browser push notifications are enabled */
   pushNotificationsEnabled: boolean;
 
+  /** Push when a time block ends and its task is still unfinished */
+  taskEndRemindersEnabled: boolean;
+
+  /** Daily 09:00 push about stale backlog / repeatedly rolled-over tasks */
+  staleTaskAlertsEnabled: boolean;
+
   /** Where incomplete tasks should be moved during rollover */
   rolloverDestination: RolloverDestination;
 
@@ -70,6 +76,12 @@ export interface UpdateNotificationPreferencesInput {
 
   /** Enable/disable browser push notifications */
   pushNotificationsEnabled?: boolean;
+
+  /** Enable/disable end-of-block "끝났나요?" push */
+  taskEndRemindersEnabled?: boolean;
+
+  /** Enable/disable the daily stale-task push */
+  staleTaskAlertsEnabled?: boolean;
 
   /** Where incomplete tasks should be moved during rollover */
   rolloverDestination?: RolloverDestination;

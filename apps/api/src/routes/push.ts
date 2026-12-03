@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { getDb, eq, and, pushSubscriptions } from '@open-sunsama/database';
 import { InternalError } from '@open-sunsama/utils';
 import { auth, type AuthVariables } from '../middleware/auth.js';
-import { getVapidPublicKey, isWebPushConfigured } from '../lib/web-push.js';
+import { getVapidPublicKey, isWebPushConfigured, sendPushToUser } from '../lib/web-push.js';
 
 const pushRouter = new Hono<{ Variables: AuthVariables }>();
 
@@ -239,6 +239,36 @@ pushRouter.get('/subscriptions', async (c) => {
     success: true,
     data: subscriptions,
   });
+});
+
+/**
+ * POST /push/test
+ * Send one test notification to every device the authenticated user subscribed.
+ */
+pushRouter.post('/test', async (c) => {
+  const userId = c.get('userId');
+
+  if (!isWebPushConfigured()) {
+    return c.json({
+      success: false,
+      error: {
+        code: 'PUSH_NOT_CONFIGURED',
+        message: 'Push notifications are not configured on this server',
+        statusCode: 503,
+      },
+    }, 503);
+  }
+
+  const result = await sendPushToUser(userId, {
+    title: '테스트 알림',
+    body: 'HyCalendar 알림이 잘 도착했어요.',
+    icon: '/android-chrome-192x192.png',
+    badge: '/favicon-32x32.png',
+    tag: 'push-test',
+    data: { type: 'test', url: '/app/settings' },
+  });
+
+  return c.json({ success: true, data: result });
 });
 
 export { pushRouter };

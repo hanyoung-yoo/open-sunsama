@@ -30,6 +30,8 @@ const updatePreferencesSchema = z.object({
   emailNotificationsEnabled: z.boolean().optional(),
   dailySummaryEnabled: z.boolean().optional(),
   pushNotificationsEnabled: z.boolean().optional(),
+  taskEndRemindersEnabled: z.boolean().optional(),
+  staleTaskAlertsEnabled: z.boolean().optional(),
   rolloverDestination: z.enum(['next_day', 'backlog']).optional(),
   rolloverPosition: z.enum(['top', 'bottom']).optional(),
 });
@@ -46,6 +48,8 @@ function formatPreferences(prefs: typeof notificationPreferences.$inferSelect): 
     emailNotificationsEnabled: prefs.emailNotificationsEnabled,
     dailySummaryEnabled: prefs.dailySummaryEnabled,
     pushNotificationsEnabled: prefs.pushNotificationsEnabled,
+    taskEndRemindersEnabled: prefs.taskEndRemindersEnabled,
+    staleTaskAlertsEnabled: prefs.staleTaskAlertsEnabled,
     rolloverDestination: prefs.rolloverDestination as RolloverDestination,
     rolloverPosition: prefs.rolloverPosition as RolloverPosition,
     createdAt: prefs.createdAt,
@@ -64,6 +68,8 @@ function getDefaultPreferences(userId: string): Omit<NotificationPreferences, 'i
     emailNotificationsEnabled: false,
     dailySummaryEnabled: false,
     pushNotificationsEnabled: false,
+    taskEndRemindersEnabled: true,
+    staleTaskAlertsEnabled: true,
     rolloverDestination: 'backlog',
     rolloverPosition: 'top',
   };
@@ -177,6 +183,12 @@ notificationsRouter.put('/preferences', zValidator('json', updatePreferencesSche
     }
     if (updates.pushNotificationsEnabled !== undefined) {
       updateData.pushNotificationsEnabled = updates.pushNotificationsEnabled;
+    }
+    if (updates.taskEndRemindersEnabled !== undefined) {
+      updateData.taskEndRemindersEnabled = updates.taskEndRemindersEnabled;
+    }
+    if (updates.staleTaskAlertsEnabled !== undefined) {
+      updateData.staleTaskAlertsEnabled = updates.staleTaskAlertsEnabled;
     }
     if (updates.rolloverDestination !== undefined) {
       updateData.rolloverDestination = updates.rolloverDestination;

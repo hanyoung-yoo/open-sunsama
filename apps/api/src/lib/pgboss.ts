@@ -199,6 +199,12 @@ export const JOBS = {
   TASK_REMINDER_CHECK: "task-reminder-check",
   /** Sends task reminder email for a specific time block */
   SEND_TASK_REMINDER: "send-task-reminder",
+  /** Runs every minute to find time blocks that just ended with an unfinished task */
+  TASK_END_CHECK: "task-end-check",
+  /** Runs every minute; at 09:00 local time queues the stale-task digest */
+  STALE_TASK_CHECK: "stale-task-check",
+  /** Delivers one prepared web push notification to all of a user's devices */
+  SEND_PUSH: "send-push",
   /** Runs every 5 minutes to check for calendar accounts needing sync */
   CALENDAR_SYNC_CHECK: "calendar-sync-check",
   /** Syncs events for a single calendar account */

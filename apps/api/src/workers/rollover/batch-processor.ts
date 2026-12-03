@@ -209,6 +209,7 @@ export async function processUserBatchRollover(
               .set({
                 scheduledDate: newScheduledDate,
                 position: basePosition + index * POSITION_GAP,
+                rolloverCount: sql`${tasks.rolloverCount} + 1`,
                 updatedAt: new Date(),
               })
               .where(eq(tasks.id, taskId))
