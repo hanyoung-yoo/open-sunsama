@@ -2,6 +2,7 @@ import * as React from "react";
 import { Coffee, Play, SkipForward, Square } from "lucide-react";
 import type { Task } from "@open-sunsama/types";
 import { usePomodoro } from "@/hooks/usePomodoro";
+import { initialFocusTab, rememberFocusTab } from "@/lib/focus-tab";
 import { formatCountdown } from "@/lib/pomodoro";
 import { cn } from "@/lib/utils";
 
@@ -15,7 +16,7 @@ export function PomodoroPanel({
   children: React.ReactNode;
 }) {
   const pomo = usePomodoro(task);
-  const [tab, setTab] = React.useState<"focus" | "pomodoro">(pomo.state ? "pomodoro" : "focus");
+  const [tab, setTab] = React.useState(() => initialFocusTab(Boolean(pomo.state)));
   const onBreak = pomo.state?.phase === "break";
 
   return (
@@ -27,7 +28,10 @@ export function PomodoroPanel({
             role="tab"
             type="button"
             aria-selected={tab === t}
-            onClick={() => setTab(t)}
+            onClick={() => {
+              setTab(t);
+              rememberFocusTab(t);
+            }}
             className={cn(
               "rounded px-3 py-1 font-medium capitalize transition-colors",
               tab === t ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground"
