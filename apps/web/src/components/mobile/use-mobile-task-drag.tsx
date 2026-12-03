@@ -93,54 +93,16 @@ export function useMobileTaskDrag(options: MobileTaskDragOptions) {
   }, []);
   React.useEffect(() => cancelPending, [cancelPending]);
 
-  const handleTouchStart = React.useCallback(
-    (task: Task, e: React.TouchEvent) => {
-      const touch = e.touches[0];
-      cancelPending();
-      if (!touch || e.touches.length > 1) return;
-      const pending: Pending = {
-        task,
-        x: touch.clientX,
-        y: touch.clientY,
-        timer: setTimeout(() => {
-          if (pendingRef.current !== pending) return;
-          pendingRef.current = null;
-          haptic("select");
-          const next = { task, x: pending.x, y: pending.y, slot: null };
-          dragRef.current = next;
-          setDrag(next);
-          optionsRef.current.onLift();
-        }, LONG_PRESS_MS),
-      };
-      pendingRef.current = pending;
-    },
-    [cancelPending]
-  );
+  // Document listeners of the drag in progress; removed when it ends.
+  const stopListeningRef = React.useRef<(() => void) | null>(null);
 
-  // Before the long press: a finger that wanders is scrolling the list.
-  const handleTouchMove = React.useCallback(
-    (e: React.TouchEvent) => {
-      const pending = pendingRef.current;
-      const touch = e.touches[0];
-      if (!pending || !touch) return;
-      const dx = touch.clientX - pending.x;
-      const dy = touch.clientY - pending.y;
-      if (dx * dx + dy * dy > SCROLL_ABORT_PX * SCROLL_ABORT_PX) cancelPending();
-    },
-    [cancelPending]
-  );
-
-  const handleTouchEnd = cancelPending;
-
-  /** True for the click that ends a drag (and during one). */
-  const shouldSuppressClick = React.useCallback(
-    () => dragRef.current !== null || Date.now() < suppressClickUntilRef.current,
-    []
-  );
-
-  const isDragging = drag !== null;
-  React.useEffect(() => {
-    if (!isDragging) return;
+  /**
+   * Follows the lifted task until the finger lets go. Attached in the same
+   * task as the lift, not in an effect after the render: a finger lifted
+   * in between would otherwise never end the drag, and its ghost card
+   * stayed on screen over the header (the blurred title in the PWA).
+   */
+  const listen = React.useCallback((touchId: number) => {
     let frame = 0;
     let last: { x: number; y: number } | null = null;
 
@@ -179,14 +141,45 @@ export function useMobileTaskDrag(options: MobileTaskDragOptions) {
     };
     frame = requestAnimationFrame(tick);
 
+    const ours = (list: TouchList) =>
+      Array.from(list).find((t) => t.identifier === touchId);
     const onMove = (e: TouchEvent) => {
-      const touch = e.touches[0];
-      if (!touch) return;
+      const touch = ours(e.touches);
+      if (!touch) {
+        // Our finger is gone and its touchend never reached us.
+        finish(false);
+        return;
+      }
       if (e.cancelable) e.preventDefault();
       last = { x: touch.clientX, y: touch.clientY };
       place(touch.clientX, touch.clientY);
     };
-    const finish = (commit: boolean) => {
+    const onEnd = (e: TouchEvent) => {
+      if (ours(e.changedTouches) || !ours(e.touches)) finish(true);
+    };
+    const onCancel = () => finish(false);
+    // A new touch without ours down means its release was lost: iOS sends
+    // a touch's events to the element it began on, and if that element
+    // left the page they reach nobody.
+    const onStart = (e: TouchEvent) => {
+      if (!ours(e.touches)) finish(false);
+    };
+    const onHide = () => finish(false);
+
+    function stop() {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("touchmove", onMove);
+      document.removeEventListener("touchend", onEnd);
+      document.removeEventListener("touchcancel", onCancel);
+      document.removeEventListener("touchstart", onStart, true);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("blur", onHide);
+      stopListeningRef.current = null;
+    }
+
+    function finish(commit: boolean) {
+      stop();
       const current = dragRef.current;
       dragRef.current = null;
       setDrag(null);
@@ -198,20 +191,73 @@ export function useMobileTaskDrag(options: MobileTaskDragOptions) {
       } else {
         optionsRef.current.onCancel();
       }
-    };
-    const onEnd = () => finish(true);
-    const onCancel = () => finish(false);
+    }
 
     document.addEventListener("touchmove", onMove, { passive: false });
     document.addEventListener("touchend", onEnd);
     document.addEventListener("touchcancel", onCancel);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("touchmove", onMove);
-      document.removeEventListener("touchend", onEnd);
-      document.removeEventListener("touchcancel", onCancel);
-    };
-  }, [isDragging]);
+    document.addEventListener("touchstart", onStart, true);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+    window.addEventListener("blur", onHide);
+    stopListeningRef.current = stop;
+  }, []);
+
+  // Leaving the calendar mid-drag drops nothing and leaves no ghost.
+  React.useEffect(
+    () => () => {
+      stopListeningRef.current?.();
+      dragRef.current = null;
+    },
+    []
+  );
+
+  const handleTouchStart = React.useCallback(
+    (task: Task, e: React.TouchEvent) => {
+      const touch = e.touches[0];
+      cancelPending();
+      if (!touch || e.touches.length > 1 || dragRef.current) return;
+      const touchId = touch.identifier;
+      const pending: Pending = {
+        task,
+        x: touch.clientX,
+        y: touch.clientY,
+        timer: setTimeout(() => {
+          if (pendingRef.current !== pending) return;
+          pendingRef.current = null;
+          haptic("select");
+          const next = { task, x: pending.x, y: pending.y, slot: null };
+          dragRef.current = next;
+          setDrag(next);
+          listen(touchId);
+          optionsRef.current.onLift();
+        }, LONG_PRESS_MS),
+      };
+      pendingRef.current = pending;
+    },
+    [cancelPending, listen]
+  );
+
+  // Before the long press: a finger that wanders is scrolling the list.
+  const handleTouchMove = React.useCallback(
+    (e: React.TouchEvent) => {
+      const pending = pendingRef.current;
+      const touch = e.touches[0];
+      if (!pending || !touch) return;
+      const dx = touch.clientX - pending.x;
+      const dy = touch.clientY - pending.y;
+      if (dx * dx + dy * dy > SCROLL_ABORT_PX * SCROLL_ABORT_PX) cancelPending();
+    },
+    [cancelPending]
+  );
+
+  const handleTouchEnd = cancelPending;
+
+  /** True for the click that ends a drag (and during one). */
+  const shouldSuppressClick = React.useCallback(
+    () => dragRef.current !== null || Date.now() < suppressClickUntilRef.current,
+    []
+  );
 
   return {
     drag,
@@ -278,7 +324,7 @@ export function TaskDragLayer({ drag }: { drag: TaskDragState | null }) {
         </div>
       )}
       <div
-        className="absolute w-48 -translate-x-1/2 rounded-md border bg-background/95 px-3 py-2 shadow-xl"
+        className="absolute w-48 -translate-x-1/2 rounded-md border bg-popover px-3 py-2 shadow-lg"
         // Well above the finger, clear of the preview's time label.
         style={{ left: drag.x, top: drag.y - 110 }}
       >

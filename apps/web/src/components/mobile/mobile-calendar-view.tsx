@@ -36,10 +36,8 @@ import { toast } from "@/hooks/use-toast";
 import { OFFLINE_SAVE_MESSAGE } from "@/lib/offline";
 import { TaskDragLayer, useMobileTaskDrag } from "./use-mobile-task-drag";
 import {
-  useCalendarEvents,
   useCalendars,
   useCalendarAccounts,
-  useUpdateCalendarEvent,
 } from "@/hooks/useCalendars";
 import { CalendarZoomControls } from "@/components/calendar/calendar-zoom-controls";
 import {
@@ -58,8 +56,14 @@ import {
   SELECTED_BLOCK_CLASS,
   useBlockActions,
   useBlockSelection,
+  useEventActions,
 } from "./mobile-block-edit";
 import { actionBarPlacement } from "@/lib/block-edit";
+import {
+  eventEditTools,
+  eventSelectionId,
+  selectedEventId,
+} from "@/lib/event-edit";
 import { shiftDateBySwipe } from "@/lib/swipe-nav";
 import { navDirection } from "@/lib/swipe-pager";
 import { useSwipePager } from "./use-swipe-pager";
@@ -100,7 +104,7 @@ import {
 import { MobileMultiDayView } from "./mobile-multi-day-view";
 import { UnscheduledTasksDrawer } from "./mobile-unscheduled-drawer";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
-import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { useVisibleCalendarEvents } from "@/hooks/useVisibleCalendarEvents";
 import { eventColor } from "@/lib/block-color";
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
@@ -261,12 +265,11 @@ export function MobileCalendarView({
     useTimeBlocksForDate(dateString);
 
   // External calendar events
-  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
-  // A confirmed block's own calendar event comes back through sync. Drawn
-  // too, it covers the block and a long press grabs the event instead.
-  const calendarEvents = React.useMemo(
-    () => withoutMirroredEvents(fetchedEvents, timeBlocks),
-    [fetchedEvents, timeBlocks]
+  // Without the events a block mirrors (see useVisibleCalendarEvents).
+  const { data: calendarEvents } = useVisibleCalendarEvents(
+    fromDate,
+    toDate,
+    timeBlocks
   );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
@@ -296,11 +299,22 @@ export function MobileCalendarView({
     return m;
   }, [calendarsList, accountProviderById]);
 
+  // What the action bar may do to an event, from its calendar's rights.
+  const eventTools = React.useCallback(
+    (event: CalendarEvent) =>
+      eventEditTools({
+        readOnly: calendarReadOnlyById.get(event.calendarId) ?? true,
+        provider: calendarProviderById.get(event.calendarId),
+        event,
+      }),
+    [calendarReadOnlyById, calendarProviderById]
+  );
+
   // Long-press-to-drag for external events and time blocks (drafts
   // included). Events use the desktop's write-back path —
   // useUpdateCalendarEvent handles optimistic update + rollback +
   // cross-range invalidation; blocks save like a desktop block move.
-  const updateCalendarEvent = useUpdateCalendarEvent();
+  const eventActions = useEventActions(fromDate, toDate);
   const commitBlockMove = useMobileBlockMove();
   // A handle's new start or end saves like a desktop resize: the server
   // pushes later confirmed blocks down, never drafts.
@@ -310,11 +324,14 @@ export function MobileCalendarView({
   const selection = useBlockSelection();
   const blockActions = useBlockActions();
   const touchDrag = useMobileTouchDrag({
+    // A long press selects a block or an event alike: lifted, with its
+    // handles (where its calendar can be written) and action bar.
     onLongPress: (eventId) => {
-      if (!eventId.startsWith(BLOCK_DRAG_PREFIX)) return;
       selection.dispatch({
         type: "long-press",
-        blockId: eventId.slice(BLOCK_DRAG_PREFIX.length),
+        blockId: eventId.startsWith(BLOCK_DRAG_PREFIX)
+          ? eventId.slice(BLOCK_DRAG_PREFIX.length)
+          : eventSelectionId(eventId),
       });
     },
     onCommit: (eventId, startTime, endTime, mode) => {
@@ -326,16 +343,7 @@ export function MobileCalendarView({
         else cascadeResize.mutate({ id: block.id, startTime, endTime });
         return;
       }
-      updateCalendarEvent.mutate({
-        id: eventId,
-        rangeFrom: fromDate,
-        rangeTo: toDate,
-        patch: {
-          startTime,
-          endTime,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        },
-      });
+      eventActions.retime(eventId, startTime, endTime);
     },
   });
 
@@ -373,6 +381,27 @@ export function MobileCalendarView({
   const selectedBlock = selection.selectedId
     ? dayBlocks.find((b) => b.id === selection.selectedId)
     : undefined;
+  const selectedEvent = React.useMemo(() => {
+    const id = selectedEventId(selection.selectedId);
+    return id ? timedEvents.find((e) => e.id === id) : undefined;
+  }, [selection.selectedId, timedEvents]);
+  const selectedEventTools = selectedEvent ? eventTools(selectedEvent) : null;
+  // What the handles resize: the selected block, or an event they can save.
+  const handleTarget = selectedBlock
+    ? {
+        dragId: `${BLOCK_DRAG_PREFIX}${selectedBlock.id}`,
+        layoutKey: `block:${selectedBlock.id}`,
+        startTime: new Date(selectedBlock.startTime),
+        endTime: new Date(selectedBlock.endTime),
+      }
+    : selectedEvent && selectedEventTools?.edit
+      ? {
+          dragId: selectedEvent.id,
+          layoutKey: `event:${selectedEvent.id}`,
+          startTime: new Date(selectedEvent.startTime),
+          endTime: new Date(selectedEvent.endTime),
+        }
+      : null;
 
   const daySessions = React.useMemo(
     () => sessionsOnDay(workSessions, selectedDate),
@@ -621,6 +650,7 @@ export function MobileCalendarView({
             changeDayCount(1);
           }}
           onEventClick={handleExternalEventClick}
+          eventTools={eventTools}
           onBlockClick={(block) => {
             onBlockClick?.(block);
           }}
@@ -755,41 +785,53 @@ export function MobileCalendarView({
                 chip's root avoids the wrapper entirely. */}
                 {!isLoading &&
                   timedEvents.map((event) => {
-                    const canEdit =
-                      !(calendarReadOnlyById.get(event.calendarId) ?? true) &&
-                      !event.isAllDay;
+                    const canEdit = eventTools(event).edit;
+                    const isSelected =
+                      selection.selectedId === eventSelectionId(event.id);
                     const isThisDragging =
                       touchDrag.dragState?.eventId === event.id;
+                    // Long press selects any event; only an editable one
+                    // drags (at first touch once selected).
                     return (
-                      <ExternalEvent
+                      <div
                         key={event.id}
-                        event={event}
-                        displayDate={selectedDate}
-                        layout={
-                          itemLayouts.get(`event:${event.id}`) ?? DEFAULT_LAYOUT
-                        }
-                        onClick={() => handleExternalEventClick(event)}
-                        justEndedDrag={touchDrag.justEndedDrag}
-                        isTouchDragging={isThisDragging}
-                        onTouchStart={
-                          canEdit
-                            ? (e) =>
-                                touchDrag.handleTouchStart(
-                                  event.id,
-                                  selectedDate,
-                                  new Date(event.startTime),
-                                  new Date(event.endTime),
-                                  e
-                                )
-                            : undefined
-                        }
-                        onTouchMove={
-                          canEdit ? touchDrag.handleTouchMove : undefined
-                        }
-                        onTouchEnd={
-                          canEdit ? touchDrag.handleTouchEnd : undefined
-                        }
-                      />
+                        className="contents"
+                        {...(isSelected ? { [KEEP_SELECTION_ATTR]: "" } : {})}
+                      >
+                        <ExternalEvent
+                          event={event}
+                          displayDate={selectedDate}
+                          layout={
+                            itemLayouts.get(`event:${event.id}`) ?? DEFAULT_LAYOUT
+                          }
+                          className={isSelected ? SELECTED_BLOCK_CLASS : undefined}
+                          onClick={() => {
+                            if (touchDrag.shouldSuppressClick()) return;
+                            if (selection.tapSwallowed()) return;
+                            const open = selection.dispatch({
+                              type: "tap-block",
+                              blockId: eventSelectionId(event.id),
+                            });
+                            if (open) handleExternalEventClick(event);
+                          }}
+                          justEndedDrag={touchDrag.justEndedDrag}
+                          isTouchDragging={isThisDragging}
+                          onTouchStart={(e) =>
+                            touchDrag.handleTouchStart(
+                              event.id,
+                              selectedDate,
+                              new Date(event.startTime),
+                              new Date(event.endTime),
+                              e,
+                              canEdit
+                                ? { immediate: isSelected }
+                                : { pressOnly: true }
+                            )
+                          }
+                          onTouchMove={touchDrag.handleTouchMove}
+                          onTouchEnd={touchDrag.handleTouchEnd}
+                        />
+                      </div>
                     );
                   })}
 
@@ -883,25 +925,25 @@ export function MobileCalendarView({
                     );
                   })}
 
-                {/* The selected block's handles follow it while it drags. */}
-                {selectedBlock && (() => {
-                  const dragId = `${BLOCK_DRAG_PREFIX}${selectedBlock.id}`;
+                {/* The selected item's handles follow it while it drags. */}
+                {handleTarget && (() => {
+                  const { dragId } = handleTarget;
                   const ds =
                     touchDrag.dragState?.eventId === dragId
                       ? touchDrag.dragState
                       : null;
-                  const start = ds?.previewStart ?? new Date(selectedBlock.startTime);
-                  const end = ds?.previewEnd ?? new Date(selectedBlock.endTime);
+                  const start = ds?.previewStart ?? handleTarget.startTime;
+                  const end = ds?.previewEnd ?? handleTarget.endTime;
                   const layout =
-                    itemLayouts.get(`block:${selectedBlock.id}`) ?? DEFAULT_LAYOUT;
+                    itemLayouts.get(handleTarget.layoutKey) ?? DEFAULT_LAYOUT;
                   const gutter = layout.lane === 0 ? "4px" : "1px";
                   const height = ((end.getTime() - start.getTime()) / 3_600_000) * hourHeight;
                   const onHandle = (edge: "start" | "end", e: React.TouchEvent) =>
                     touchDrag.handleTouchStart(
                       dragId,
                       selectedDate,
-                      new Date(selectedBlock.startTime),
-                      new Date(selectedBlock.endTime),
+                      handleTarget.startTime,
+                      handleTarget.endTime,
                       e,
                       {
                         immediate: true,
@@ -910,7 +952,8 @@ export function MobileCalendarView({
                     );
                   return (
                     <BlockHandles
-                      // Same box as TimeBlock: 2px margin, 20px minimum.
+                      // Same box as TimeBlock and ExternalEvent: 2px
+                      // margin, 20px minimum.
                       top={calculateYFromTime(start, hourHeight) + 2}
                       height={Math.max(height - 4, 20)}
                       left={`calc(${(100 / layout.columnCount) * layout.lane}% + ${gutter})`}
@@ -961,6 +1004,55 @@ export function MobileCalendarView({
                       onDetail={() => {
                         done();
                         onBlockClick?.(selectedBlock);
+                      }}
+                    />
+                  );
+                })()}
+
+                {/* The selected event's action bar, hidden while it drags. */}
+                {selectedEvent && selectedEventTools && !touchDrag.isDragging && (() => {
+                  const start = new Date(selectedEvent.startTime);
+                  const end = new Date(selectedEvent.endTime);
+                  const top = calculateYFromTime(start, hourHeight);
+                  const height =
+                    ((end.getTime() - start.getTime()) / 3_600_000) * hourHeight;
+                  const viewport = scrollAreaRef.current?.querySelector<HTMLElement>(
+                    "[data-radix-scroll-area-viewport]"
+                  );
+                  const bar = actionBarPlacement({
+                    blockTop: top,
+                    blockBottom: top + height,
+                    scrollTop: viewport?.scrollTop ?? 0,
+                    viewportHeight: viewport?.clientHeight ?? 0,
+                  });
+                  const done = () => selection.dispatch({ type: "action-done" });
+                  return (
+                    <BlockActionBar
+                      key={selectedEvent.id}
+                      block={{ title: selectedEvent.title }}
+                      top={bar.top}
+                      onDuplicate={
+                        selectedEventTools.duplicate
+                          ? () => {
+                              eventActions.duplicate(selectedEvent, [
+                                ...timedEvents.filter((e) => e.id !== selectedEvent.id),
+                                ...dayBlocks,
+                              ]);
+                              done();
+                            }
+                          : undefined
+                      }
+                      onDelete={
+                        selectedEventTools.remove
+                          ? () => {
+                              eventActions.remove(selectedEvent);
+                              done();
+                            }
+                          : undefined
+                      }
+                      onDetail={() => {
+                        done();
+                        handleExternalEventClick(selectedEvent);
                       }}
                     />
                   );

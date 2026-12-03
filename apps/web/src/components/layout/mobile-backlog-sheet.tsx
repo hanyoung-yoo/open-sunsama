@@ -76,9 +76,9 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
         // Position - bottom left, above the nav
         "fixed bottom-20 left-4 z-40",
         "lg:hidden", // Only show on mobile
-        // Linear-style: subtle pill with glassmorphism
+        // A solid pill: no backdrop blur on fixed elements on mobile.
         "flex items-center gap-2 px-3 py-2 rounded-full",
-        "bg-background/80 backdrop-blur-xs border border-border/50",
+        "bg-background border border-border/50",
         "shadow-xs hover:shadow-md",
         "text-sm font-medium text-foreground/80",
         "active:scale-[0.98] transition-all duration-150",

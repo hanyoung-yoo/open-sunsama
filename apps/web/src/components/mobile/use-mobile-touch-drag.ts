@@ -88,6 +88,11 @@ export interface MobileTouchStartOptions {
   /** Start dragging at once instead of after a long press. */
   immediate?: boolean;
   mode?: MobileDragMode;
+  /**
+   * A long press only selects (`onLongPress`), nothing drags: an event of
+   * a read-only calendar, whose action bar offers only its detail.
+   */
+  pressOnly?: boolean;
 }
 
 interface PendingPress {
@@ -98,6 +103,7 @@ interface PendingPress {
   timelineEl: HTMLElement;
   crossDay: boolean;
   mode: MobileDragMode;
+  pressOnly: boolean;
   startX: number;
   startY: number;
   timer: ReturnType<typeof setTimeout>;
@@ -168,6 +174,8 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
   optionsRef.current = options;
 
   const pendingRef = React.useRef<PendingPress | null>(null);
+  /** A press-only long press fired and its finger is still down. */
+  const pressHeldRef = React.useRef(false);
 
   const cancelPending = React.useCallback(() => {
     if (pendingRef.current) {
@@ -238,6 +246,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         timelineEl,
         crossDay: opts?.crossDay ?? false,
         mode: opts?.mode ?? "move",
+        pressOnly: opts?.pressOnly ?? false,
         startX: touch.clientX,
         startY: touch.clientY,
       };
@@ -252,6 +261,12 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
           if (!pending) return;
           pendingRef.current = null;
           haptic("select");
+          if (pending.pressOnly) {
+            // The finger is still down: its click comes at touchend.
+            pressHeldRef.current = true;
+            optionsRef.current.onLongPress?.(pending.eventId);
+            return;
+          }
           beginDrag(pending, false);
           optionsRef.current.onLongPress?.(pending.eventId);
         }, LONG_PRESS_MS),
@@ -281,6 +296,11 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
 
   const handleTouchEnd = React.useCallback(() => {
     cancelPending();
+    // A long press that only selected must not also open the detail.
+    if (pressHeldRef.current) {
+      pressHeldRef.current = false;
+      suppressClickUntilRef.current = Date.now() + CLICK_SUPPRESS_MS;
+    }
   }, [cancelPending]);
 
   /** True while a tap should be ignored: during a drag and just after one. */

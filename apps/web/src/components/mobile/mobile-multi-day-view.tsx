@@ -23,14 +23,16 @@ import {
   useCalendarPinchZoom,
   shouldShowHourLabel,
 } from "@/hooks/calendar-zoom";
-import { useCalendarEvents } from "@/hooks/useCalendars";
+import { useVisibleCalendarEvents } from "@/hooks/useVisibleCalendarEvents";
 import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
 import { useWorkSessions } from "@/hooks/useWorkSessions";
 import {
   WorkSessionBlock,
+  sessionLayoutItem,
   sessionsOnDay,
 } from "@/components/calendar/work-session-block";
-import type { LayoutResult } from "@/components/calendar/event-layout";
+import type { LayoutItem, LayoutResult } from "@/components/calendar/event-layout";
+import { laneBox, layoutWithOverflow, maxLanesFor } from "@/lib/column-lanes";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
 import { dayKey } from "@/lib/mobile-drag";
 import {
@@ -48,10 +50,15 @@ import {
   KEEP_SELECTION_ATTR,
   SELECTED_BLOCK_CLASS,
   useBlockActions,
+  useEventActions,
   type useBlockSelection,
 } from "./mobile-block-edit";
+import {
+  eventSelectionId,
+  selectedEventId,
+  type EventEditTools,
+} from "@/lib/event-edit";
 import { actionBarPlacement, showsResizeHandles } from "@/lib/block-edit";
-import { withoutMirroredEvents } from "@/lib/mirror-events";
 import {
   blockColor,
   blockSurface,
@@ -61,11 +68,8 @@ import {
 } from "@/lib/block-color";
 import { TaskCheckCircle } from "@/components/calendar/task-check-circle";
 
-/**
- * Chips here aren't packed into lanes, so actual time always takes the right
- * half of the column and the planned block under it stays readable.
- */
-const ACTUAL_TIME_LANE: LayoutResult = { lane: 1, columnCount: 2 };
+/** Full width, for an item the lane layout has no entry for. */
+const FULL_LANE: LayoutResult = { lane: 0, columnCount: 1 };
 
 interface MobileMultiDayViewProps {
   /** Days to show side by side (3 for the 3-day view, 7 for the week). */
@@ -73,6 +77,8 @@ interface MobileMultiDayViewProps {
   /** Tap a column header to drop into the single-day timeline for that date. */
   onSelectDate: (date: Date) => void;
   onEventClick: (event: CalendarEvent) => void;
+  /** What a long-pressed event's action bar may do, from its calendar. */
+  eventTools: (event: CalendarEvent) => EventEditTools;
   onBlockClick: (block: TimeBlock) => void;
   /** Reports a block drag starting and ending, so swipes can stand down. */
   onDraggingChange?: (dragging: boolean) => void;
@@ -102,6 +108,25 @@ function chipStyle(day: Date, start: Date, end: Date, hourHeight: number) {
 }
 
 /**
+ * An item's slot for the lane layout: clipped to the day and at least as
+ * tall as its chip is drawn, so a short chip doesn't overlap the next.
+ */
+function laneItem(
+  id: string,
+  day: Date,
+  start: Date,
+  end: Date,
+  hourHeight: number
+): LayoutItem {
+  const dayStart = startOfDay(day);
+  const dayEnd = endOfDay(day);
+  const s = start < dayStart ? dayStart : start;
+  const e = end > dayEnd ? dayEnd : end;
+  const minEnd = new Date(s.getTime() + (16 / hourHeight) * 3_600_000);
+  return { id, start: s, end: e > minEnd ? e : minEnd };
+}
+
+/**
  * The 3-day and week modes of the mobile calendar.
  *
  * Standard phone-calendar treatment: one shared hour gutter, a narrow column
@@ -114,6 +139,7 @@ export function MobileMultiDayView({
   days,
   onSelectDate,
   onEventClick,
+  eventTools,
   onBlockClick,
   onDraggingChange,
   selection,
@@ -135,20 +161,14 @@ export function MobileMultiDayView({
   const rangeStart = days[0] ?? new Date();
   const rangeEnd = days[days.length - 1] ?? rangeStart;
 
-  const { data: fetchedEvents = [] } = useCalendarEvents(
-    startOfDay(rangeStart).toISOString(),
-    endOfDay(rangeEnd).toISOString()
-  );
   const { data: blocks = [] } = useTimeBlocksForDateRange(
     startOfDay(rangeStart),
     endOfDay(rangeEnd)
   );
-  // A confirmed block's own calendar event comes back through sync. Drawn
-  // too, it covers the block and a long press grabs the event instead.
-  const events = React.useMemo(
-    () => withoutMirroredEvents(fetchedEvents, blocks),
-    [fetchedEvents, blocks]
-  );
+  // Without the events a block mirrors (see useVisibleCalendarEvents).
+  const rangeFrom = startOfDay(rangeStart).toISOString();
+  const rangeTo = endOfDay(rangeEnd).toISOString();
+  const { data: events } = useVisibleCalendarEvents(rangeFrom, rangeTo, blocks);
   const { data: sessions = [] } = useWorkSessions(
     startOfDay(rangeStart).toISOString(),
     endOfDay(rangeEnd).toISOString()
@@ -157,13 +177,21 @@ export function MobileMultiDayView({
   const commitBlockMove = useMobileBlockMove();
   const cascadeResize = useCascadeResizeTimeBlock();
   const blockActions = useBlockActions();
+  const eventActions = useEventActions(rangeFrom, rangeTo);
+  // Blocks drag as `block:<id>`, events by their own id.
   const touchDrag = useMobileTouchDrag({
     onLongPress: (dragId) =>
       selection.dispatch({
         type: "long-press",
-        blockId: dragId.slice(BLOCK_DRAG_PREFIX.length),
+        blockId: dragId.startsWith(BLOCK_DRAG_PREFIX)
+          ? dragId.slice(BLOCK_DRAG_PREFIX.length)
+          : eventSelectionId(dragId),
       }),
     onCommit: (dragId, startTime, endTime, mode) => {
+      if (!dragId.startsWith(BLOCK_DRAG_PREFIX)) {
+        eventActions.retime(dragId, startTime, endTime);
+        return;
+      }
       const blockId = dragId.slice(BLOCK_DRAG_PREFIX.length);
       const block = blocks.find((b) => b.id === blockId);
       if (!block) return;
@@ -179,13 +207,40 @@ export function MobileMultiDayView({
   const dragBlock = drag
     ? blocks.find((b) => `${BLOCK_DRAG_PREFIX}${b.id}` === drag.eventId)
     : undefined;
+  const dragEvent =
+    drag && !dragBlock ? events.find((e) => e.id === drag.eventId) : undefined;
+  const dragTitle = dragBlock?.title ?? dragEvent?.title;
   const selectedBlock = selection.selectedId
     ? blocks.find((b) => b.id === selection.selectedId)
     : undefined;
+  const selectedEventKey = selectedEventId(selection.selectedId);
+  const selectedEvent = selectedEventKey
+    ? events.find((e) => e.id === selectedEventKey)
+    : undefined;
+  const selectedEventTools = selectedEvent ? eventTools(selectedEvent) : null;
+  // What the handles (or the week's 길이 조절) resize.
+  const handleTarget = selectedBlock
+    ? {
+        dragId: `${BLOCK_DRAG_PREFIX}${selectedBlock.id}`,
+        layoutKey: `block:${selectedBlock.id}`,
+        startTime: new Date(selectedBlock.startTime),
+        endTime: new Date(selectedBlock.endTime),
+      }
+    : selectedEvent && selectedEventTools?.edit
+      ? {
+          dragId: selectedEvent.id,
+          layoutKey: `event:${selectedEvent.id}`,
+          startTime: new Date(selectedEvent.startTime),
+          endTime: new Date(selectedEvent.endTime),
+        }
+      : null;
   // Columns narrower than a handle pair (the week) offer the day view instead.
   const columnWidth =
     ((scrollRef.current?.clientWidth ?? window.innerWidth) - 40) / days.length;
   const withHandles = showsResizeHandles(columnWidth);
+  // Items at the same time sit side by side, as on the desktop; a narrow
+  // column gives up after a few lanes and shows `+N`.
+  const maxLanes = maxLanesFor(columnWidth);
 
   // Scroll to the working day (08:00) on mount, like the day view does.
   React.useEffect(() => {
@@ -256,6 +311,34 @@ export function MobileMultiDayView({
             const dayBlocks = blocks.filter((block) =>
               isSameDay(new Date(block.startTime), day)
             );
+            const daySessions = sessionsOnDay(sessions, day);
+            const { lanes, overflows } = layoutWithOverflow(
+              [
+                ...dayEvents.map((event) =>
+                  laneItem(
+                    `event:${event.id}`,
+                    day,
+                    new Date(event.startTime),
+                    new Date(event.endTime),
+                    hourHeight
+                  )
+                ),
+                ...dayBlocks.map((block) =>
+                  laneItem(
+                    `block:${block.id}`,
+                    day,
+                    new Date(block.startTime),
+                    new Date(block.endTime),
+                    hourHeight
+                  )
+                ),
+                ...daySessions.map((session) => {
+                  const slot = sessionLayoutItem(session, day);
+                  return laneItem(slot.id, day, slot.start, slot.end, hourHeight);
+                }),
+              ],
+              maxLanes
+            );
             const nowTop = isToday(day)
               ? (minutesFromTop(day, new Date()) / 60) * hourHeight
               : null;
@@ -280,6 +363,9 @@ export function MobileMultiDayView({
                 ))}
 
                 {dayBlocks.map((block) => {
+                  const lane = lanes.get(`block:${block.id}`);
+                  if (!lane && selection.selectedId !== block.id) return null;
+                  const box = laneBox(lane ?? FULL_LANE);
                   const { top, height } = chipStyle(
                     day,
                     new Date(block.startTime),
@@ -319,11 +405,11 @@ export function MobileMultiDayView({
                       // Same tint and edge as the day view's TimeBlock.
                       style={{
                         ...blockSurface(block),
-                        ...(block.isDraft ? {} : { top, height }),
+                        ...(block.isDraft ? {} : { top, height, ...box }),
                       }}
                       className={cn(
-                        "absolute inset-x-0.5 z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
-                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5"),
+                        "absolute z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
+                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-0 pr-5"),
                         isSelected && SELECTED_BLOCK_CLASS,
                         drag?.eventId === dragId && "opacity-40"
                       )}
@@ -362,8 +448,8 @@ export function MobileMultiDayView({
                   return (
                     <div
                       key={block.id}
-                      className={cn("absolute inset-x-0 z-10", isSelected && "z-40")}
-                      style={{ top, height }}
+                      className={cn("absolute z-10", isSelected && "z-40")}
+                      style={{ top, height, ...box }}
                     >
                       {chip}
                       {!isSelected && (
@@ -378,22 +464,60 @@ export function MobileMultiDayView({
                 })}
 
                 {dayEvents.map((event) => {
+                  const lane = lanes.get(`event:${event.id}`);
+                  const isSelected =
+                    selection.selectedId === eventSelectionId(event.id);
+                  if (!lane && !isSelected) return null;
                   const { top, height } = chipStyle(
                     day,
                     new Date(event.startTime),
                     new Date(event.endTime),
                     hourHeight
                   );
+                  const canEdit = eventTools(event).edit;
                   return (
                     <button
                       key={event.id}
-                      onClick={() => onEventClick(event)}
+                      {...(isSelected ? { [KEEP_SELECTION_ATTR]: "" } : {})}
+                      // Long press selects; an editable event then drags
+                      // like a block, across days too.
+                      onTouchStart={(e) =>
+                        touchDrag.handleTouchStart(
+                          event.id,
+                          day,
+                          new Date(event.startTime),
+                          new Date(event.endTime),
+                          e,
+                          canEdit
+                            ? { crossDay: true, immediate: isSelected }
+                            : { pressOnly: true }
+                        )
+                      }
+                      onTouchMove={touchDrag.handleTouchMove}
+                      onTouchEnd={touchDrag.handleTouchEnd}
+                      onTouchCancel={touchDrag.handleTouchEnd}
+                      onClick={() => {
+                        if (touchDrag.shouldSuppressClick()) return;
+                        if (selection.tapSwallowed()) return;
+                        const open = selection.dispatch({
+                          type: "tap-block",
+                          blockId: eventSelectionId(event.id),
+                        });
+                        if (open) onEventClick(event);
+                      }}
                       // The calendar's color, as in the day view; an
                       // unanswered invitation is drawn hollow.
-                      style={{ top, height, ...eventChipSurface(event) }}
+                      style={{
+                        top,
+                        height,
+                        ...laneBox(lane ?? FULL_LANE),
+                        ...eventChipSurface(event),
+                      }}
                       className={cn(
-                        "absolute inset-x-0.5 z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[10px] leading-tight text-foreground active:brightness-95",
-                        declinedEventClass(event)
+                        "absolute z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
+                        declinedEventClass(event),
+                        isSelected && SELECTED_BLOCK_CLASS,
+                        drag?.eventId === event.id && "opacity-40"
                       )}
                     >
                       <span className="line-clamp-2">{event.title}</span>
@@ -401,40 +525,69 @@ export function MobileMultiDayView({
                   );
                 })}
 
-                {sessionsOnDay(sessions, day).map((session) => (
-                  <WorkSessionBlock
-                    key={session.id}
-                    session={session}
-                    displayDate={day}
-                    blocks={blocks}
-                    layout={ACTUAL_TIME_LANE}
-                  />
-                ))}
+                {daySessions.map((session) => {
+                  const lane = lanes.get(`session:${session.id}`);
+                  if (!lane) return null;
+                  return (
+                    <WorkSessionBlock
+                      key={session.id}
+                      session={session}
+                      displayDate={day}
+                      blocks={blocks}
+                      layout={lane}
+                    />
+                  );
+                })}
+
+                {/* What the column had no lane for; the day view shows all. */}
+                {overflows.map((overflow) => {
+                  const { top } = chipStyle(
+                    day,
+                    overflow.start,
+                    overflow.start,
+                    hourHeight
+                  );
+                  return (
+                    <button
+                      key={overflow.hiddenIds[0]}
+                      type="button"
+                      onClick={() => onSelectDate(day)}
+                      aria-label={`겹친 항목 ${overflow.hiddenIds.length}개 더 보기`}
+                      className="absolute right-0.5 z-20 rounded-full bg-foreground/80 px-1 text-[9px] font-semibold leading-4 text-background tabular-nums active:bg-foreground"
+                      style={{ top: top + 1 }}
+                    >
+                      +{overflow.hiddenIds.length}
+                    </button>
+                  );
+                })}
 
                 {/* The selected block's handles, following it while it drags. */}
-                {selectedBlock && withHandles && (() => {
-                  const dragId = `${BLOCK_DRAG_PREFIX}${selectedBlock.id}`;
+                {handleTarget && withHandles && (() => {
+                  const { dragId } = handleTarget;
                   const ds = drag?.eventId === dragId ? drag : null;
-                  const shownDay = ds ? ds.dayDate : new Date(selectedBlock.startTime);
+                  const shownDay = ds ? ds.dayDate : handleTarget.startTime;
                   if (!isSameDay(shownDay, day)) return null;
                   const { top, height } = chipStyle(
                     day,
-                    ds?.previewStart ?? new Date(selectedBlock.startTime),
-                    ds?.previewEnd ?? new Date(selectedBlock.endTime),
+                    ds?.previewStart ?? handleTarget.startTime,
+                    ds?.previewEnd ?? handleTarget.endTime,
                     hourHeight
+                  );
+                  const box = laneBox(
+                    (!ds && lanes.get(handleTarget.layoutKey)) || FULL_LANE
                   );
                   return (
                     <BlockHandles
                       top={top}
                       height={height}
-                      left="2px"
-                      width="calc(100% - 4px)"
+                      left={box.left}
+                      width={box.width}
                       onHandleTouchStart={(edge, e) =>
                         touchDrag.handleTouchStart(
                           dragId,
-                          startOfDay(new Date(selectedBlock.startTime)),
-                          new Date(selectedBlock.startTime),
-                          new Date(selectedBlock.endTime),
+                          startOfDay(handleTarget.startTime),
+                          handleTarget.startTime,
+                          handleTarget.endTime,
                           e,
                           {
                             immediate: true,
@@ -447,7 +600,7 @@ export function MobileMultiDayView({
                 })()}
 
                 {/* Where the dragged block lands, with its new time. */}
-                {drag && dragBlock && isSameDay(drag.dayDate, day) && (() => {
+                {drag && dragTitle && isSameDay(drag.dayDate, day) && (() => {
                   const { top, height } = chipStyle(
                     day,
                     drag.previewStart,
@@ -462,7 +615,7 @@ export function MobileMultiDayView({
                       <span className="block font-semibold tabular-nums text-primary">
                         {format(drag.previewStart, timePattern())}
                       </span>
-                      <span className="line-clamp-1">{dragBlock.title}</span>
+                      <span className="line-clamp-1">{dragTitle}</span>
                     </div>
                   );
                 })()}
@@ -481,7 +634,7 @@ export function MobileMultiDayView({
           })}
 
           {/* The dragged block's time, centered over its column. */}
-          {drag && dragBlock && (() => {
+          {drag && dragTitle && (() => {
             const index = days.findIndex((d) => isSameDay(d, drag.dayDate));
             if (index < 0) return null;
             const { top, height } = chipStyle(
@@ -501,6 +654,68 @@ export function MobileMultiDayView({
                   drag.mode === "resize-end"
                     ? top + height + 6
                     : top - DRAG_LABEL_OFFSET
+                }
+              />
+            );
+          })()}
+
+          {/* The selected event's action bar, hidden while it drags. */}
+          {selectedEvent && selectedEventTools && !isDragging && (() => {
+            const day = startOfDay(new Date(selectedEvent.startTime));
+            if (!days.some((d) => isSameDay(d, day))) return null;
+            const { top, height } = chipStyle(
+              day,
+              new Date(selectedEvent.startTime),
+              new Date(selectedEvent.endTime),
+              hourHeight
+            );
+            const viewport = scrollRef.current?.querySelector<HTMLElement>(
+              "[data-radix-scroll-area-viewport]"
+            );
+            const bar = actionBarPlacement({
+              blockTop: top,
+              blockBottom: top + height,
+              scrollTop: viewport?.scrollTop ?? 0,
+              viewportHeight: viewport?.clientHeight ?? 0,
+            });
+            const done = () => selection.dispatch({ type: "action-done" });
+            const onDay = <T extends { startTime: Date | string }>(items: T[]) =>
+              items.filter((item) => isSameDay(new Date(item.startTime), day));
+            return (
+              <BlockActionBar
+                key={selectedEvent.id}
+                block={{ title: selectedEvent.title }}
+                top={bar.top}
+                onDuplicate={
+                  selectedEventTools.duplicate
+                    ? () => {
+                        eventActions.duplicate(selectedEvent, [
+                          ...onDay(events).filter(
+                            (e) => !e.isAllDay && e.id !== selectedEvent.id
+                          ),
+                          ...onDay(blocks),
+                        ]);
+                        done();
+                      }
+                    : undefined
+                }
+                onDelete={
+                  selectedEventTools.remove
+                    ? () => {
+                        eventActions.remove(selectedEvent);
+                        done();
+                      }
+                    : undefined
+                }
+                onDetail={() => {
+                  done();
+                  onEventClick(selectedEvent);
+                }}
+                // Keeps the selection: the day view opens with it.
+                onResizeInDayView={
+                  withHandles || !selectedEventTools.edit
+                    ? undefined
+                    : () => onOpenDay(day)
                 }
               />
             );
