@@ -1,8 +1,11 @@
 /**
  * Task end check handler
  * Runs every minute; pushes "끝났나요?" for time blocks that just ended while
- * their linked task is still open. Blocks without a task are skipped, and so
- * are blocks whose timer is still running when overrun warnings are on.
+ * their linked task is still open. Blocks without a task are skipped. When
+ * the overrun warning will speak for the block instead (timer still running,
+ * overrun warnings on, a next plan to push back), "끝났나요?" stays quiet so
+ * the user gets one end-of-block push, not two. In every other case, such as
+ * a running timer with nothing planned next, "끝났나요?" goes out as before.
  */
 import type PgBoss from "pg-boss";
 import { getDb, eq, and, or, isNull } from "@open-sunsama/database";
@@ -13,7 +16,10 @@ import {
   notificationPreferences,
 } from "@open-sunsama/database/schema";
 import { enqueuePush } from "./send-push.js";
-import { buildEndReminder, minuteWindow } from "./utils.js";
+import { buildEndReminder, localDate, minuteWindow } from "./utils.js";
+import { dayIntervals, hhmmToMin } from "./block-check.js";
+import { nextPlanAfter } from "../../services/block-alerts.js";
+import { NEXT_PLAN_WITHIN_MINS, OVERRUN_AFTER_MINS } from "../../services/block-start.js";
 
 export type TaskEndCheckPayload = Record<string, never>;
 
@@ -55,6 +61,7 @@ export async function processTaskEndCheck(
           date: timeBlocks.date,
           endTime: timeBlocks.endTime,
           timerStartedAt: tasks.timerStartedAt,
+          overrunNotifiedAt: timeBlocks.overrunNotifiedAt,
         })
         .from(timeBlocks)
         .innerJoin(tasks, eq(tasks.id, timeBlocks.taskId))
@@ -72,9 +79,25 @@ export async function processTaskEndCheck(
           )
         );
 
+      const tz = timezone || "UTC";
+      // block-check looks at today's blocks only: a block whose overrun
+      // moment falls on the next local day never gets the warning.
+      const overrunDay = localDate(new Date(now.getTime() + OVERRUN_AFTER_MINS * 60_000), tz);
+      const intervalsByDate = new Map<string, Awaited<ReturnType<typeof dayIntervals>>>();
+      const overrunWillSpeak = async (block: (typeof endedBlocks)[number]) => {
+        if (!block.timerStartedAt || !overrunAlertsEnabled || block.overrunNotifiedAt) return false;
+        if (block.date !== overrunDay) return false;
+        let intervals = intervalsByDate.get(block.date);
+        if (!intervals) {
+          intervals = await dayIntervals(db, userId, block.date, tz);
+          intervalsByDate.set(block.date, intervals);
+        }
+        return nextPlanAfter(block.id, hhmmToMin(block.endTime), intervals, NEXT_PLAN_WITHIN_MINS) !== null;
+      };
+
       for (const block of endedBlocks) {
-        // Still working: the overrun warning (block-check) speaks instead.
-        if (block.timerStartedAt && overrunAlertsEnabled) continue;
+        // Still working into the next plan: the overrun warning speaks instead.
+        if (await overrunWillSpeak(block)) continue;
         await enqueuePush(
           {
             userId,

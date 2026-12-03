@@ -22,7 +22,7 @@ import { localDayWindow } from "../../lib/calendar-day-window.js";
 
 export type BlockCheckPayload = Record<string, never>;
 
-const hhmmToMin = (t: string) => {
+export const hhmmToMin = (t: string) => {
   const [h, m] = t.split(":").map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 };
@@ -44,7 +44,7 @@ async function claim(db: Db, blockId: string, column: Column, key: "startNudgedA
 }
 
 /** Calendar events and confirmed blocks of a local day, as busy intervals. */
-async function dayIntervals(db: Db, userId: string, date: string, timezone: string) {
+export async function dayIntervals(db: Db, userId: string, date: string, timezone: string) {
   const window = localDayWindow(date, date, timezone);
   const enabled = await db
     .select({ id: calendars.id })

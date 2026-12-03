@@ -295,23 +295,68 @@ describe("processTaskEndCheck", () => {
     expect(state.push[0]!.payload.notification.title).toBe("끝났나요?");
   });
 
-  it("leaves a still-running block to the overrun warning", async () => {
+  describe("with a running timer", () => {
     const running = new Date("2026-12-03T04:00:00Z");
-    const ended = { taskId: "t1", taskTitle: "기획서", date: "2026-12-03", endTime: "14:30" };
-    state.results = [
-      [{ userId: "u1", timezone: "Asia/Seoul", overrunAlertsEnabled: true }],
-      [{ id: "b1", ...ended, timerStartedAt: running }, { id: "b2", ...ended, timerStartedAt: null }],
-    ];
-    await processTaskEndCheck(job);
-    expect(state.push.map((p) => p.payload.notification.data.timeBlockId)).toEqual(["b2"]);
+    const ended = { taskId: "t1", taskTitle: "기획서", date: "2026-12-03", endTime: "14:30", overrunNotifiedAt: null };
+    const prefs = (overrunAlertsEnabled: boolean) => [{ userId: "u1", timezone: "Asia/Seoul", overrunAlertsEnabled }];
+    // dayIntervals: enabled calendars (none), then the day's blocks.
+    const nextBlock = { id: "b9", title: "주간 회의", startTime: "15:00", endTime: "16:00", isDraft: false, externalEventId: null };
+    const sentTo = () => state.push.map((p) => p.payload.notification.data.timeBlockId);
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-03T05:30:05Z")); // 14:30 Seoul
+    });
+    afterEach(() => vi.useRealTimers());
 
-    state.push = [];
-    state.results = [
-      [{ userId: "u1", timezone: "Asia/Seoul", overrunAlertsEnabled: false }],
-      [{ id: "b1", ...ended, timerStartedAt: running }],
-    ];
-    await processTaskEndCheck(job);
-    expect(state.push).toHaveLength(1);
+    it("leaves the block to the overrun warning when a next plan is pushed back", async () => {
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, timerStartedAt: running }, { id: "b2", ...ended, timerStartedAt: null }],
+        [],
+        [nextBlock],
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b2"]);
+    });
+
+    it("still asks '끝났나요?' when nothing is planned next (no overrun warning can go out)", async () => {
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, timerStartedAt: running }],
+        [],
+        [{ ...nextBlock, startTime: "16:00", endTime: "17:00" }], // beyond the next-plan window
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+      expect(state.push[0]!.payload.notification.title).toBe("끝났나요?");
+    });
+
+    it("still asks when overrun warnings are off", async () => {
+      state.results = [prefs(false), [{ id: "b1", ...ended, timerStartedAt: running }]];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+    });
+
+    it("still asks when the overrun warning was already used for this block", async () => {
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, timerStartedAt: running, overrunNotifiedAt: new Date("2026-12-03T05:00:00Z") }],
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+    });
+
+    it("still asks for a block ending just before midnight (the overrun check never sees it)", async () => {
+      vi.setSystemTime(new Date("2026-12-03T14:59:05Z")); // 23:59 Seoul
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, endTime: "23:59", timerStartedAt: running }],
+        [],
+        [{ ...nextBlock, startTime: "23:59", endTime: "23:59" }],
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+    });
   });
 
   it("only selects push users with the end toggle on", async () => {
