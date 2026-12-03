@@ -4,7 +4,9 @@
  * their linked task is still open. Blocks without a task are skipped. When
  * the overrun warning will speak for the block instead (timer still running,
  * overrun warnings on, a next plan to push back), "끝났나요?" stays quiet so
- * the user gets one end-of-block push, not two. In every other case, such as
+ * the user gets one end-of-block push, not two. If the timer stops before
+ * that warning goes out, block-check asks "끝났나요?" instead with the same
+ * key. In every other case, such as
  * a running timer with nothing planned next, "끝났나요?" goes out as before.
  */
 import type PgBoss from "pg-boss";
