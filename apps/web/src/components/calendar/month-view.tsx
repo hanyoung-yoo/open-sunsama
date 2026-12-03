@@ -17,6 +17,7 @@ import type { CalendarEvent, TimeBlock } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import { declinedEventClass } from "@/lib/declined-event";
 import { eventSurface } from "@/lib/event-response";
+import { blockColor, eventColor } from "@/lib/block-color";
 
 interface MonthViewProps {
   /** The "current" month — anchors which days the grid renders */
@@ -158,7 +159,7 @@ export function MonthView({
                 kind: "block" as const,
                 id: b.id,
                 title: b.title,
-                color: b.color ?? "#3B82F6",
+                color: blockColor(b),
                 onClick: onBlockClick ? () => onBlockClick(b) : undefined,
               })),
               ...events
@@ -167,7 +168,7 @@ export function MonthView({
                   kind: "event" as const,
                   id: e.id,
                   title: e.title,
-                  color: e.calendar?.color ?? "#6B7280",
+                  color: eventColor(e),
                   className: declinedEventClass(e),
                   responseStatus: e.responseStatus,
                   onClick: onExternalEventClick

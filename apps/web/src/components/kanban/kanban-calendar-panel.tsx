@@ -67,6 +67,7 @@ import {
 import { formatHourLabel, timePattern } from "@/lib/time-format";
 import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
 import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { eventColor } from "@/lib/block-color";
 
 /** The list endpoint sends each block's task along with it. */
 function blockTask(b: TimeBlockType) {
@@ -600,7 +601,7 @@ export function KanbanCalendarPanel({
       {allDayEvents.length > 0 && (
         <div className="shrink-0 border-b bg-muted/30 px-2 py-1 space-y-0.5">
           {allDayEvents.map((event) => {
-            const color = event.calendar?.color ?? "#6B7280";
+            const color = eventColor(event);
             return (
               <button
                 key={event.id}

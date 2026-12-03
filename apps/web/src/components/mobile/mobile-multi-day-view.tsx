@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { DraftConfirmButton } from "@/components/calendar/draft-confirm-button";
 import { DRAFT_BLOCK_CLASS, DraftTag } from "@/components/calendar/draft-block";
 import { declinedEventClass } from "@/lib/declined-event";
-import { isNotReplied } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
 import {
   TIMELINE_START_HOUR,
@@ -53,6 +52,7 @@ import {
 } from "./mobile-block-edit";
 import { actionBarPlacement, showsResizeHandles } from "@/lib/block-edit";
 import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { blockSurface, eventChipSurface } from "@/lib/block-color";
 
 /**
  * Chips here aren't packed into lanes, so actual time always takes the right
@@ -309,9 +309,13 @@ export function MobileMultiDayView({
                         });
                         if (open) onBlockClick(block);
                       }}
-                      style={block.isDraft ? undefined : { top, height }}
+                      // Same tint and edge as the day view's TimeBlock.
+                      style={{
+                        ...blockSurface(block),
+                        ...(block.isDraft ? {} : { top, height }),
+                      }}
                       className={cn(
-                        "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
+                        "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-[3px] px-1 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
                         block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5"),
                         isSelected && SELECTED_BLOCK_CLASS,
                         drag?.eventId === dragId && "opacity-40"
@@ -355,11 +359,11 @@ export function MobileMultiDayView({
                     <button
                       key={event.id}
                       onClick={() => onEventClick(event)}
-                      style={{ top, height }}
+                      // The calendar's color, as in the day view; an
+                      // unanswered invitation is drawn hollow.
+                      style={{ top, height, ...eventChipSurface(event) }}
                       className={cn(
-                        "absolute inset-x-0.5 z-9 overflow-hidden rounded border-l-2 border-muted-foreground/40 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95",
-                        // Not replied: an outline instead of the fill.
-                        isNotReplied(event) ? "bg-background ring-1 ring-inset ring-muted-foreground/40" : "bg-muted/70",
+                        "absolute inset-x-0.5 z-9 overflow-hidden rounded border-l-2 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95",
                         declinedEventClass(event)
                       )}
                     >

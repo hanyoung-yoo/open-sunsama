@@ -22,6 +22,7 @@ import {
 } from "@/components/ui";
 import type { LayoutResult } from "./event-layout";
 import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
+import { eventColor } from "@/lib/block-color";
 
 const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping events
 
@@ -96,7 +97,7 @@ function hexToRgba(hex: string, alpha: number): string {
  * Get color from calendar or default
  */
 function getEventColor(event: CalendarEvent): string {
-  return event.calendar?.color || "#6B7280"; // Default gray if no calendar color
+  return eventColor(event);
 }
 
 /**

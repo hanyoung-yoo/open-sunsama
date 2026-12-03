@@ -96,6 +96,7 @@ import { MobileMultiDayView } from "./mobile-multi-day-view";
 import { UnscheduledTasksDrawer } from "./mobile-unscheduled-drawer";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
 import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { eventColor } from "@/lib/block-color";
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
 // Imported from the central source so adding a new provider is a
@@ -602,7 +603,7 @@ export function MobileCalendarView({
           {allDayEvents.length > 0 && (
             <div className="shrink-0 border-b bg-muted/30 px-2 py-1 space-y-0.5">
               {allDayEvents.map((event) => {
-                const color = event.calendar?.color ?? "#6B7280";
+                const color = eventColor(event);
                 return (
                   <button
                     key={event.id}

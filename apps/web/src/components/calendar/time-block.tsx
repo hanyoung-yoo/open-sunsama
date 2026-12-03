@@ -16,6 +16,7 @@ const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping items
 
 import { DraftConfirmButton } from "./draft-confirm-button";
 import { DRAFT_BLOCK_CLASS, DRAFT_LABEL, DraftTag, REPLAN_LABEL, replanHint } from "./draft-block";
+import { blockSurface } from "@/lib/block-color";
 
 interface TimeBlockProps {
   block: TimeBlockType;
@@ -69,12 +70,10 @@ function getBlockColors(block: TimeBlockType): {
   text: string;
   textMuted: string;
 } {
-  // Default blue color
-  const baseColor = block.color || "#3B82F6";
-  
+  const surface = blockSurface(block);
   return {
-    bg: hexToRgba(baseColor, 0.15),
-    border: hexToRgba(baseColor, 0.6),
+    bg: surface.backgroundColor,
+    border: surface.borderColor,
     text: "inherit", // Use foreground color
     textMuted: "inherit", // Use muted-foreground via class
   };
