@@ -89,6 +89,8 @@ export const taskFilterSchema = z.object({
     .optional(),
   /** Only archived tasks ("true") or everything incl. archived ("all"). Default hides archived. */
   archived: z.enum(['true', 'false', 'all']).optional(),
+  /** Only won't-do tasks ("true") or everything ("all"). Default hides won't-do. */
+  wontDo: z.enum(['true', 'false', 'all']).optional(),
   /** Backlog folder id, or "none" for tasks outside any folder. */
   backlogFolderId: z.union([uuidSchema, z.literal('none')]).optional(),
   timeHorizon: timeHorizonSchema.optional(),

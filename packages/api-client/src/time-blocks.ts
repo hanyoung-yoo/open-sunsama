@@ -52,6 +52,7 @@ interface RawTimeBlock {
   durationMins: number;
   color: string | null;
   position: number;
+  isDraft?: boolean;
   createdAt: string;
   updatedAt: string;
   task?: unknown;
@@ -76,6 +77,7 @@ function transformTimeBlock(raw: RawTimeBlock): TimeBlock {
     endTime: new Date(endDateTime),
     color: raw.color,
     notes: raw.description ?? null,
+    isDraft: raw.isDraft ?? false,
     createdAt: new Date(raw.createdAt),
     updatedAt: new Date(raw.updatedAt),
   };

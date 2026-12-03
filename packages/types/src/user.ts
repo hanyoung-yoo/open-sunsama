@@ -111,6 +111,9 @@ export interface UserPreferences {
 
   /** When to nudge for the daily shutdown, "HH:mm" */
   shutdownTime?: string;
+
+  /** The user's own reason chips, offered after the built-in ones */
+  reasonChips?: string[];
 }
 
 /**

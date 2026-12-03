@@ -78,6 +78,9 @@ tasksRouter.get(
     // Archived tasks stay out of every list unless asked for.
     if (filters.archived === "true") conditions.push(isNotNull(tasks.archivedAt));
     else if (filters.archived !== "all") conditions.push(isNull(tasks.archivedAt));
+    // Won't-do tasks are closed on purpose; like archived ones they need asking for.
+    if (filters.wontDo === "true") conditions.push(isNotNull(tasks.wontDoAt));
+    else if (filters.wontDo !== "all") conditions.push(isNull(tasks.wontDoAt));
     if (filters.channelIds) {
       const wantsNone = filters.channelIds.includes("none");
       const ids = filters.channelIds.filter((x) => x !== "none");
@@ -430,6 +433,8 @@ tasksRouter.patch(
         if (existing.timerStartedAt) updateData.timerStartedAt = new Date();
       }
       if (updates.completedAt) {
+        // Done and won't-do are exclusive: finishing it after all reopens it.
+        updateData.wontDoAt = null;
         // Completing a task stops its timers, as POST /complete does.
         await stopSubtaskTimers(db, userId, { taskId: id });
         if (existing.timerStartedAt) {
@@ -588,6 +593,7 @@ tasksRouter.post(
       // Auto-stop timer if running
       const updateData: Record<string, unknown> = {
         completedAt: new Date(),
+        wontDoAt: null,
         updatedAt: new Date(),
       };
 
@@ -883,6 +889,7 @@ tasksRouter.post("/rollover", requireScopes("tasks:write"), async (c) => {
         eq(tasks.userId, userId),
         lt(tasks.scheduledDate, todayInTz),
         isNull(tasks.completedAt),
+        isNull(tasks.wontDoAt),
         isNotNull(tasks.scheduledDate)
       )
     );

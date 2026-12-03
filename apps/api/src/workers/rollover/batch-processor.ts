@@ -164,6 +164,8 @@ export async function processUserBatchRollover(
             inArray(tasks.userId, groupUserIds),
             lt(tasks.scheduledDate, targetDate),
             isNull(tasks.completedAt),
+            // Won't-do tasks are closed; they stay on the day they were dropped.
+            isNull(tasks.wontDoAt),
             isNotNull(tasks.scheduledDate) // Don't touch backlog tasks (null scheduledDate)
           )
         );

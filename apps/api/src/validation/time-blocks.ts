@@ -27,6 +27,8 @@ export const createTimeBlockSchema = z.object({
   position: z.number().int().nonnegative().optional(),
   calendarId: uuidSchema.optional().nullable(),
   externalEventId: uuidSchema.optional().nullable(),
+  /** A proposed block: never mirrored to a calendar or reminded about until confirmed. */
+  isDraft: z.boolean().optional(),
 }).refine(
   (data) => {
     const startMinutes = parseTimeToMinutes(data.startTime);
@@ -50,6 +52,8 @@ export const updateTimeBlockSchema = z.object({
   position: z.number().int().nonnegative().optional(),
   calendarId: uuidSchema.optional().nullable(),
   externalEventId: uuidSchema.optional().nullable(),
+  /** A proposed block: never mirrored to a calendar or reminded about until confirmed. */
+  isDraft: z.boolean().optional(),
 }).refine(
   (data) => {
     // Only validate if both times are provided
@@ -71,9 +75,14 @@ export const timeBlockFilterSchema = z.object({
   from: dateSchema.optional(),
   to: dateSchema.optional(),
   taskId: uuidSchema.optional(),
+  /** "true" = drafts only, "false" = confirmed only; default both. */
+  draft: z.enum(['true', 'false']).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(500).default(50),
 });
+
+/** A single local day, for the draft and busy endpoints. */
+export const dayQuerySchema = z.object({ date: dateSchema });
 
 /**
  * Calculate duration in minutes from start and end times

@@ -55,12 +55,14 @@ export async function processTaskEndCheck(
         .where(
           and(
             eq(timeBlocks.userId, userId),
+            eq(timeBlocks.isDraft, false),
             or(
               ...window.map((m) =>
                 and(eq(timeBlocks.date, m.date), eq(timeBlocks.endTime, m.time))
               )
             ),
-            isNull(tasks.completedAt)
+            isNull(tasks.completedAt),
+            isNull(tasks.wontDoAt)
           )
         );
 

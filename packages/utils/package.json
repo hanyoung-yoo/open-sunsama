@@ -24,6 +24,10 @@
       "import": "./src/api-key.ts",
       "types": "./src/api-key.ts"
     },
+    "./metacognition": {
+      "import": "./src/metacognition.ts",
+      "types": "./src/metacognition.ts"
+    },
     "./constants": {
       "import": "./src/constants.ts",
       "types": "./src/constants.ts"

@@ -94,3 +94,17 @@ export {
   verifyApiKey,
   type GeneratedApiKey,
 } from './api-key.js';
+
+// Metacognition: reason chips and estimate error
+export {
+  DEFAULT_REASON_CHIPS,
+  TASK_REASON_KINDS,
+  MAX_REASON_CHIPS,
+  MAX_REASON_CHIP_LENGTH,
+  normalizeChips,
+  estimateDelta,
+  formatEstimateDelta,
+  estimateErrorRatio,
+  isLateCompletion,
+  type TaskReasonKind,
+} from './metacognition.js';

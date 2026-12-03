@@ -91,13 +91,18 @@ export async function processTaskReminderCheck(
         .where(
           and(
             eq(timeBlocks.userId, userId),
+            // Drafts are proposals, not plans: no reminders until confirmed.
+            eq(timeBlocks.isDraft, false),
             or(
               ...window.map((m) =>
                 and(eq(timeBlocks.date, m.date), eq(timeBlocks.startTime, m.time))
               )
             ),
             // Finished work needs no reminder; blocks without a task still do.
-            or(isNull(timeBlocks.taskId), isNull(tasks.completedAt))
+            or(
+              isNull(timeBlocks.taskId),
+              and(isNull(tasks.completedAt), isNull(tasks.wontDoAt))
+            )
           )
         );
 

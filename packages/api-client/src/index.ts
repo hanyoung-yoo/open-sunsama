@@ -67,6 +67,10 @@ export { createSubtasksApi, type SubtasksApi };
 import { createTimeBlocksApi, type TimeBlocksApi } from "./time-blocks.js";
 export { createTimeBlocksApi, type TimeBlocksApi };
 
+// Metacognition API (won't-do, reasons, insights, draft blocks)
+import { createMetacognitionApi, type MetacognitionApi } from "./metacognition.js";
+export { createMetacognitionApi, type MetacognitionApi };
+
 // API Keys API
 import { createApiKeysApi, type ApiKeysApi } from "./api-keys.js";
 export { createApiKeysApi, type ApiKeysApi };
@@ -251,6 +255,8 @@ export function createApi(config: ApiClientConfig) {
     rituals: createRitualsApi(client),
     /** Pomodoro focus and break sessions */
     focusSessions: createFocusSessionsApi(client),
+    /** Won't-do, reasons, weekly insights and draft blocks */
+    metacognition: createMetacognitionApi(client),
     /**
      * Update the authentication token
      */

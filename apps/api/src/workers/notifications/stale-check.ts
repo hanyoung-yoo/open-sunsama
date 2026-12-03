@@ -77,6 +77,7 @@ export async function processStaleTaskCheck(
             eq(tasks.userId, userId),
             isNull(tasks.completedAt),
             isNull(tasks.archivedAt),
+            isNull(tasks.wontDoAt),
             or(isStaleBacklog, isRolled)
           )
         );

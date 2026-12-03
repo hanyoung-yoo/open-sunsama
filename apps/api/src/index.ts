@@ -15,6 +15,7 @@ import { errorHandler, notFoundHandler } from "./middleware/error.js";
 import { authRouter } from "./routes/auth.js";
 import { tasksRouter } from "./routes/tasks.js";
 import { subtasksRouter } from "./routes/subtasks.js";
+import { taskReasonsRouter, insightsRouter } from "./routes/metacognition.js";
 import { timeBlocksRouter } from "./routes/time-blocks.js";
 import { workSessionsRouter } from "./routes/work-sessions.js";
 import { channelsRouter } from "./routes/channels.js";
@@ -191,6 +192,8 @@ app.get("/", (c) => {
 app.route("/auth", authRouter);
 app.route("/tasks", tasksRouter);
 app.route("/tasks", subtasksRouter); // Subtask routes under /tasks/:taskId/subtasks
+app.route("/tasks", taskReasonsRouter); // Won't-do, carry-over and reasons under /tasks/:id
+app.route("/insights", insightsRouter);
 app.route("/time-blocks", timeBlocksRouter);
 app.route("/work-sessions", workSessionsRouter);
 app.route("/channels", channelsRouter);

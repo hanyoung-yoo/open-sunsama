@@ -25,6 +25,8 @@ export interface UserPreferences {
   pomodoro?: { focusMins: number; breakMins: number };
   dailyPlanningTime?: string;
   shutdownTime?: string;
+  /** The user's own reason chips, offered after the built-in ones. */
+  reasonChips?: string[];
 }
 
 export const users = pgTable('users', {
