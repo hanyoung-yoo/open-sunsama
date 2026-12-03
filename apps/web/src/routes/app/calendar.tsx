@@ -101,10 +101,9 @@ export default function CalendarPage() {
   };
 
   if (isMobile) {
-    // Wire the same handlers the desktop branch uses so the mobile
-    // FAB, time-block taps, and drawer-task taps actually open the
-    // right sheets / dialogs. Without these props the mobile surface
-    // is read-only by accident — every tap is a no-op.
+    // Wire the same handlers the desktop branch uses so time-block taps
+    // and drawer-task taps open the right sheets. New events and tasks
+    // (the + button, a long-press drag) use the view's own create sheet.
     return (
       <>
         <MobileCalendarView
@@ -112,7 +111,6 @@ export default function CalendarPage() {
           onTaskClick={handleTaskClick}
           onBlockClick={handleBlockClick}
           onViewTask={handleViewTask}
-          onTimeSlotClick={handleTimeSlotClick}
         />
         <TaskModal
           task={selectedTask}
@@ -123,14 +121,6 @@ export default function CalendarPage() {
           timeBlock={selectedTimeBlock}
           open={timeBlockSheetOpen}
           onOpenChange={handleTimeBlockSheetOpenChange}
-        />
-        <CreateTimeBlockDialog
-        anchor={createAnchor}
-          open={createDialogOpen}
-          onOpenChange={setCreateDialogOpen}
-          date={createDialogDate}
-          startTime={createDialogStartTime}
-          endTime={createDialogEndTime}
         />
       </>
     );

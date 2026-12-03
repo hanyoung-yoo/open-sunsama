@@ -27,9 +27,13 @@ describe("shiftDateBySwipe", () => {
     expect(ymd(shiftDateBySwipe(thu, 1, 1))).toBe("2026-12-04");
     expect(ymd(shiftDateBySwipe(thu, 1, -1))).toBe("2026-12-02");
   });
-  it("slides the 3-day window one day at a time", () => {
-    expect(swipeStepDays(3)).toBe(1);
-    expect(ymd(shiftDateBySwipe(new Date(2026, 11, 3), 3, 1))).toBe("2026-12-04");
+  it("moves the 3-day view a whole page (3~5 becomes 6~8)", () => {
+    expect(swipeStepDays(3)).toBe(3);
+    expect(ymd(shiftDateBySwipe(new Date(2026, 11, 3), 3, 1))).toBe("2026-12-06");
+    expect(ymd(shiftDateBySwipe(new Date(2026, 11, 6), 3, -1))).toBe("2026-12-03");
+  });
+  it("keeps the day view at one day", () => {
+    expect(swipeStepDays(1)).toBe(1);
   });
   it("moves a week in week view, across month boundaries", () => {
     expect(ymd(shiftDateBySwipe(new Date(2026, 11, 30), 7, 1))).toBe("2027-01-06");

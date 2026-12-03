@@ -87,6 +87,42 @@ export function pagerMotion(reducedMotion: boolean): {
     : { followFinger: true, durationMs: SLIDE_DURATION_MS };
 }
 
+export interface TouchLike {
+  identifier: number;
+}
+
+/** The touch with `id` in a TouchList (or array), if it's there. */
+export function touchById<T extends TouchLike>(
+  list: ArrayLike<T>,
+  id: number
+): T | undefined {
+  for (let i = 0; i < list.length; i++) {
+    if (list[i]!.identifier === id) return list[i];
+  }
+  return undefined;
+}
+
+/**
+ * The new touch that may swipe the pager. Normally the only finger down;
+ * while finger `carryId` holds a dragged block, any other finger, so a
+ * second finger can page with the block in hand. Undefined when no touch
+ * qualifies (two new fingers at once with nothing carried, or only the
+ * carrying finger).
+ */
+export function pagerTouch<T extends TouchLike>(
+  changed: ArrayLike<T>,
+  allDown: number,
+  carryId: number | null
+): T | undefined {
+  if (carryId === null) {
+    return allDown === 1 && changed.length === 1 ? changed[0] : undefined;
+  }
+  for (let i = 0; i < changed.length; i++) {
+    if (changed[i]!.identifier !== carryId) return changed[i];
+  }
+  return undefined;
+}
+
 /** Slide direction for jumping from one date to another (‹ ›, 오늘). */
 export function navDirection(from: Date, to: Date): SwipeDirection {
   const a = startOfDay(from).getTime();

@@ -16,13 +16,15 @@ import { TaskCardContent } from "@/components/kanban/task-card-content";
 import { TaskContextMenu } from "@/components/kanban/task-context-menu";
 import { NO_TOUCH_CALLOUT_STYLE, suppressTouchContextMenu } from "./use-mobile-touch-drag";
 import type { MobileTaskDrag } from "./use-mobile-task-drag";
+import { drawerTaskCount, type DrawerSection } from "@/lib/drawer-tasks";
 
 // ============================================================================
 // 미배정 할 일 Drawer
 // ============================================================================
 
 interface UnscheduledTasksDrawerProps {
-  tasks: Task[];
+  /** One section per day on screen, then 날짜 없음 (see lib/drawer-tasks). */
+  sections: DrawerSection[];
   isLoading: boolean;
   onTaskClick?: (task: Task) => void;
   /** Long press a task to drag it onto the calendar. */
@@ -30,11 +32,12 @@ interface UnscheduledTasksDrawerProps {
 }
 
 export function UnscheduledTasksDrawer({
-  tasks,
+  sections,
   isLoading,
   onTaskClick,
   taskDrag,
 }: UnscheduledTasksDrawerProps) {
+  const count = drawerTaskCount(sections);
   const [newTaskTitle, setNewTaskTitle] = React.useState("");
   const [isAddingTask, setIsAddingTask] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -75,7 +78,7 @@ export function UnscheduledTasksDrawer({
           <div className="min-w-0">
             <SheetTitle className="text-lg">미배정 할 일</SheetTitle>
             <p className="text-sm text-muted-foreground">
-              {tasks.length}개
+              {count}개
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -141,28 +144,42 @@ export function UnscheduledTasksDrawer({
                 <Skeleton key={i} className="h-20 w-full rounded-lg" />
               ))}
             </div>
-          ) : tasks.length === 0 ? (
+          ) : count === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
               <div className="mb-4 rounded-full bg-muted p-4">
                 <Check className="h-8 w-8 text-muted-foreground" />
               </div>
               <p className="text-base font-medium">모두 배정했어요!</p>
               <p className="text-sm text-muted-foreground mt-1">
-                오늘 미배정 할 일이 없어요
+                화면에 보이는 날짜와 날짜 없는 할 일 중 미배정이 없어요
               </p>
             </div>
           ) : (
-            <div className="space-y-2">
-              {tasks.map((task) => (
-                <MobileUnscheduledTaskCard
-                  key={task.id}
-                  task={task}
-                  onTaskClick={onTaskClick}
-                  taskDrag={taskDrag}
-                  onToggleComplete={(completed) =>
-                    completeTask.mutate({ id: task.id, completed })
-                  }
-                />
+            <div className="space-y-4">
+              {sections.map((section) => (
+                <section key={section.date ?? "undated"} aria-label={section.label}>
+                  <h3 className="mb-1.5 flex items-baseline gap-1.5 whitespace-nowrap px-1 text-xs font-semibold text-muted-foreground">
+                    {section.label}
+                    <span className="font-normal tabular-nums">{section.tasks.length}</span>
+                  </h3>
+                  {section.tasks.length === 0 ? (
+                    <p className="px-1 text-xs text-muted-foreground/70">미배정 할 일 없음</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {section.tasks.map((task) => (
+                        <MobileUnscheduledTaskCard
+                          key={task.id}
+                          task={task}
+                          onTaskClick={onTaskClick}
+                          taskDrag={taskDrag}
+                          onToggleComplete={(completed) =>
+                            completeTask.mutate({ id: task.id, completed })
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </section>
               ))}
             </div>
           )}
@@ -170,7 +187,7 @@ export function UnscheduledTasksDrawer({
       </ScrollArea>
 
       {/* Footer hint */}
-      {!isLoading && tasks.length > 0 && (
+      {!isLoading && count > 0 && (
         <div className="border-t p-3 shrink-0">
           <p className="text-xs text-center text-muted-foreground">
             {taskDrag
