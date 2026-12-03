@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Pencil, Eye, Unlink, Trash2 } from "lucide-react";
+import { Pencil, Eye, Unlink, Trash2, Check } from "lucide-react";
+import { useConfirmDraft } from "@/hooks/useMetacognition";
 import type { TimeBlock } from "@open-sunsama/types";
 import {
   ContextMenu,
@@ -29,6 +30,7 @@ export function TimeBlockContextMenu({
 }: TimeBlockContextMenuProps) {
   const deleteTimeBlock = useDeleteTimeBlock();
   const updateTimeBlock = useUpdateTimeBlock();
+  const confirmDraft = useConfirmDraft();
 
   const hasLinkedTask = timeBlock.taskId !== null;
 
@@ -75,6 +77,15 @@ export function TimeBlockContextMenu({
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-48">
+        {timeBlock.isDraft && (
+          <>
+            <ContextMenuItem onClick={() => confirmDraft.mutate(timeBlock.id)}>
+              <Check className="mr-2 h-4 w-4" />
+              초안 확정
+            </ContextMenuItem>
+            <ContextMenuSeparator />
+          </>
+        )}
         {/* 할 일 열기 - for linked blocks, or Edit for standalone */}
         <ContextMenuItem onClick={hasLinkedTask ? handleViewTask : handleEdit}>
           {hasLinkedTask ? (

@@ -8,6 +8,7 @@ import {
 } from "date-fns";
 import type { CalendarEvent, TimeBlock } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
+import { DRAFT_BLOCK_CLASS, DraftTag } from "@/components/calendar/draft-block";
 import { declinedEventClass } from "@/lib/declined-event";
 import { isNotReplied } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
@@ -205,9 +206,15 @@ export function MobileMultiDayView({
                       key={block.id}
                       onClick={() => onBlockClick(block)}
                       style={{ top, height }}
-                      className="absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95"
+                      className={cn(
+                        "absolute inset-x-0.5 z-10 overflow-hidden rounded border-l-2 border-primary bg-primary/15 px-1 text-left text-[10px] leading-tight text-foreground active:brightness-95",
+                        block.isDraft && DRAFT_BLOCK_CLASS
+                      )}
                     >
-                      <span className="line-clamp-2">{block.title}</span>
+                      <span className="line-clamp-2">
+                        {block.isDraft && <DraftTag />}
+                        {block.title}
+                      </span>
                     </button>
                   );
                 })}

@@ -12,6 +12,7 @@ import {
 } from "date-fns";
 import type { CalendarEvent, TimeBlock, WorkSession } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
+import { DRAFT_BLOCK_CLASS, DraftTag } from "./draft-block";
 import { declinedEventClass } from "@/lib/declined-event";
 import { eventSurface } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
@@ -346,6 +347,7 @@ function MultiDayBlock({
       data-time-block
       className={cn(
         "absolute z-10 my-0.5 rounded hover:brightness-90 hover:z-20 transition-all overflow-hidden px-1 py-0.5",
+        block.isDraft && DRAFT_BLOCK_CLASS,
         isDragging
           ? "cursor-grabbing opacity-50"
           : onMouseDownDrag
@@ -395,6 +397,7 @@ function MultiDayBlock({
         />
       )}
       <p className="truncate text-[10px] font-semibold leading-tight">
+        {block.isDraft && <DraftTag />}
         {block.title}
       </p>
       {height >= 28 && (
