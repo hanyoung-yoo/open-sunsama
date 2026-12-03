@@ -1,7 +1,13 @@
 import * as React from "react";
-import type { TimeBlock } from "@open-sunsama/types";
+import type { CalendarEvent, TimeBlock } from "@open-sunsama/types";
 import { useCreateTimeBlock, useDeleteTimeBlock } from "@/hooks";
 import { useConfirmDraft } from "@/hooks/useMetacognition";
+import {
+  useCreateCalendarEvent,
+  useDeleteCalendarEvent,
+  useUpdateCalendarEvent,
+} from "@/hooks/useCalendars";
+import { duplicateEventTimes, eventTimePatch } from "@/lib/event-edit";
 import { toast } from "@/hooks/use-toast";
 import {
   ACTION_BAR_HEIGHT,
@@ -134,22 +140,83 @@ export function useBlockActions() {
   };
 }
 
+/**
+ * What the action bar does to a synced calendar event, through the same
+ * write-back hooks as the detail sheet (optimistic, rolled back on error).
+ * `rangeFrom` / `rangeTo` name the view's event query.
+ */
+export function useEventActions(rangeFrom: string, rangeTo: string) {
+  const createEvent = useCreateCalendarEvent();
+  const updateEvent = useUpdateCalendarEvent();
+  const deleteEvent = useDeleteCalendarEvent();
+
+  /** Saves a drag of the event's body or one of its handles. */
+  const retime = React.useCallback(
+    (eventId: string, startTime: Date, endTime: Date) =>
+      updateEvent.mutate({
+        id: eventId,
+        rangeFrom,
+        rangeTo,
+        patch: eventTimePatch(startTime, endTime),
+      }),
+    [updateEvent, rangeFrom, rangeTo]
+  );
+
+  const duplicate = React.useCallback(
+    (
+      event: CalendarEvent,
+      dayItems: ReadonlyArray<{ startTime: Date | string; endTime: Date | string }>
+    ) => {
+      const times = duplicateEventTimes(event, dayItems);
+      if (!times) {
+        toast({ title: "그날 뒤쪽에 복제할 빈 시간이 없어요" });
+        return;
+      }
+      createEvent.mutate({
+        calendarId: event.calendarId,
+        rangeFrom,
+        rangeTo,
+        payload: {
+          title: event.title,
+          ...times,
+          ...(event.description ? { description: event.description } : {}),
+          ...(event.location ? { location: event.location } : {}),
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        },
+      });
+    },
+    [createEvent, rangeFrom, rangeTo]
+  );
+
+  const remove = React.useCallback(
+    (event: CalendarEvent) =>
+      deleteEvent.mutate({ id: event.id, rangeFrom, rangeTo }),
+    [deleteEvent, rangeFrom, rangeTo]
+  );
+
+  return { retime, duplicate, remove };
+}
+
 interface ActionBarProps {
-  block: TimeBlock;
+  /** The selected block, or a calendar event's title and nothing else. */
+  block: Pick<TimeBlock, "title"> & { isDraft?: boolean };
   /** px from the top of the positioned timeline content. */
   top: number;
-  onConfirm: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
+  onConfirm?: () => void;
+  /** Left out where the item can't be copied (a read-only calendar). */
+  onDuplicate?: () => void;
+  /** Left out where the item can't be deleted. */
+  onDelete?: () => void;
   onDetail: () => void;
   /** Set where the column is too narrow for handles: resize in the day view. */
   onResizeInDayView?: () => void;
 }
 
 /**
- * The floating bar over a selected block, Apple Calendar style:
- * `확정 · 복제 · 삭제 · 상세` for a draft, `복제 · 삭제 · 상세` for a
- * confirmed block. Delete asks first, with the detail sheet's words.
+ * The floating bar over a selected block or calendar event, Apple
+ * Calendar style: `확정 · 복제 · 삭제 · 상세` for a draft, `복제 · 삭제 ·
+ * 상세` for a confirmed block or an editable event, `상세` alone for a
+ * read-only one. Delete asks first, with the detail sheet's words.
  */
 export function BlockActionBar({
   block,
@@ -164,17 +231,21 @@ export function BlockActionBar({
   const actions: { label: string; onClick: () => void; destructive?: boolean }[] =
     confirmingDelete
       ? [
-          { label: "예", onClick: onDelete, destructive: true },
+          { label: "예", onClick: () => onDelete?.(), destructive: true },
           { label: "아니요", onClick: () => setConfirmingDelete(false) },
         ]
       : [
-          ...(block.isDraft ? [{ label: "확정", onClick: onConfirm }] : []),
-          { label: "복제", onClick: onDuplicate },
-          {
-            label: "삭제",
-            onClick: () => setConfirmingDelete(true),
-            destructive: true,
-          },
+          ...(block.isDraft && onConfirm ? [{ label: "확정", onClick: onConfirm }] : []),
+          ...(onDuplicate ? [{ label: "복제", onClick: onDuplicate }] : []),
+          ...(onDelete
+            ? [
+                {
+                  label: "삭제",
+                  onClick: () => setConfirmingDelete(true),
+                  destructive: true,
+                },
+              ]
+            : []),
           ...(onResizeInDayView
             ? [{ label: "길이 조절", onClick: onResizeInDayView }]
             : []),
