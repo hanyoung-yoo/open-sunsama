@@ -1,3 +1,4 @@
+import { resyncTaskBlocks } from "@/lib/calendar-mirror";
 import {
   useQuery,
   useMutation,
@@ -410,7 +411,10 @@ export function useUpdateTask() {
       data: UpdateTaskInput;
     }): Promise<Task> => {
       const api = getApi();
-      return await api.tasks.update(id, data);
+      const updated = await api.tasks.update(id, data);
+      // A new channel can mean a different calendar for the task's timeboxes.
+      if (data.channelId !== undefined) void resyncTaskBlocks(id);
+      return updated;
     },
     onMutate: async ({ id, data }) => {
       await queryClient.cancelQueries({ queryKey: taskKeys.lists() });

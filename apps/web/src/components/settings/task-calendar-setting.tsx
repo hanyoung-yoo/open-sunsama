@@ -22,7 +22,9 @@ export function TaskCalendarSetting() {
       <p className="text-sm font-medium">타임블록을 캘린더에 쓰기</p>
       <p className="mb-2 text-xs text-muted-foreground">
         새 타임블록이 일정으로도 나타나고, 옮기거나 삭제하면 함께 따라가요.
+        채널과 연결된 캘린더가 있으면 그 캘린더에 먼저 씁니다.
       </p>
+      <p className="mb-1 text-xs font-medium">기본값(연결 없는 채널용)</p>
       <select
         value={value}
         onChange={(e) => save(e.target.value || null)}

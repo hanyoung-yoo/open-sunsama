@@ -6,8 +6,7 @@ import type {
   QuickScheduleInput,
   AutoScheduleInput,
 } from "@open-sunsama/types";
-import { type MirrorBlock, mirrorCreate, mirrorUpdate, mirrorDelete } from "@/lib/calendar-mirror";
-import { getTaskCalendarId } from "@/lib/task-calendar";
+import { type MirrorBlock, mirrorSync, mirrorDelete } from "@/lib/calendar-mirror";
 import { getApi } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { timeBlockKeys } from "@/lib/query-keys";
@@ -23,9 +22,8 @@ export function useCreateTimeBlock() {
     mutationFn: async (data: CreateTimeBlockInput): Promise<TimeBlock> => {
       const api = getApi();
       const created = await api.timeBlocks.create(data);
-      // With a task calendar set in settings, the timebox is also written there as an event.
-      const calendarId = getTaskCalendarId();
-      if (calendarId && !created.externalEventId) void mirrorCreate(created as unknown as MirrorBlock, calendarId);
+      // The timebox is also written as an event to its channel's calendar, or the default from settings.
+      if (!created.externalEventId) void mirrorSync(created as unknown as MirrorBlock);
       return created;
     },
     onSuccess: (newTimeBlock) => {
@@ -70,7 +68,7 @@ export function useUpdateTimeBlock() {
     }): Promise<TimeBlock> => {
       const api = getApi();
       const updated = await api.timeBlocks.update(id, data);
-      void mirrorUpdate(updated as unknown as MirrorBlock);
+      void mirrorSync(updated as unknown as MirrorBlock);
       return updated;
     },
     onSuccess: (updatedTimeBlock) => {

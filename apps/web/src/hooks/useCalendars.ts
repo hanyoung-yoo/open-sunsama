@@ -95,21 +95,23 @@ interface CalendarsApiResponse {
 /**
  * Fetch all calendars (flattened from grouped response)
  */
+export async function fetchCalendars(): Promise<Calendar[]> {
+  const client = getApiClient();
+  const response = await client.get<CalendarsApiResponse>("calendars");
+
+  // Flatten the nested structure and add accountId to each calendar
+  return response.data.flatMap((account) =>
+    account.calendars.map((cal) => ({
+      ...cal,
+      accountId: account.id,
+    }))
+  );
+}
+
 export function useCalendars() {
   return useQuery({
     queryKey: calendarKeys.calendars(),
-    queryFn: async (): Promise<Calendar[]> => {
-      const client = getApiClient();
-      const response = await client.get<CalendarsApiResponse>("calendars");
-      
-      // Flatten the nested structure and add accountId to each calendar
-      return response.data.flatMap((account) =>
-        account.calendars.map((cal) => ({
-          ...cal,
-          accountId: account.id,
-        }))
-      );
-    },
+    queryFn: fetchCalendars,
     // Always fetch fresh data - important for OAuth redirect flow
     staleTime: 0,
   });
