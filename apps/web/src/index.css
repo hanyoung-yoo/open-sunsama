@@ -262,6 +262,23 @@ html.font-jetbrains body {
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* iOS Safari zooms the page in when a focused field's font is under 16px and
+     never zooms back out, so the page then pans both ways and the fixed bottom
+     tab bar looks detached. Keep fields at 16px on touch devices. */
+  @media (pointer: coarse) {
+    input,
+    textarea,
+    select,
+    [contenteditable="true"] {
+      font-size: 16px !important;
+    }
+  }
+
+  html,
+  body {
+    overscroll-behavior-x: none;
+  }
+
   /* Subtle focus styles - prevent cut-off rings and reduce visual noise */
   *:focus {
     outline: none;
