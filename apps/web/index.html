@@ -59,18 +59,10 @@
     <!-- DNS Prefetch for API -->
     <link rel="dns-prefetch" href="https://api.opensunsama.com" />
     
-    <!-- DataFast Analytics. The queue stub buffers goals fired before the script loads. -->
+    <!-- Personal fork: upstream DataFast analytics removed (it reported usage to opensunsama.com).
+         The no-op stub keeps window.datafast?.() calls in src/lib/analytics.ts harmless. -->
     <script id="datafast-queue">
-      window.datafast = window.datafast || function () {
-        window.datafast.q = window.datafast.q || [];
-        window.datafast.q.push(arguments);
-      };
-    </script>
-    <script
-      defer
-      data-website-id="dfid_jPL5UjXncdpECKfScGiHQ"
-      data-domain="opensunsama.com"
-      src="https://datafa.st/js/script.js">
+      window.datafast = window.datafast || function () {};
     </script>
     
     <!-- Font imports -->
