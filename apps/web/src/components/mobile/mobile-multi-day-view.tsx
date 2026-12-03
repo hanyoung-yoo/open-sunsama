@@ -67,6 +67,8 @@ import {
   showsCheckCircle,
 } from "@/lib/block-color";
 import { TaskCheckCircle } from "@/components/calendar/task-check-circle";
+import { EMPTY_SLOT_ATTR, type MobileCreateDrag } from "./use-mobile-create-drag";
+import { CreateDraftPreview } from "./create-draft-preview";
 
 /** Full width, for an item the lane layout has no entry for. */
 const FULL_LANE: LayoutResult = { lane: 0, columnCount: 1 };
@@ -82,6 +84,13 @@ interface MobileMultiDayViewProps {
   onBlockClick: (block: TimeBlock) => void;
   /** Reports a block drag starting and ending, so swipes can stand down. */
   onDraggingChange?: (dragging: boolean) => void;
+  /**
+   * Set to a getter for the finger holding a block a second finger may
+   * carry to the next or previous period (see useSwipePager).
+   */
+  carryTouchIdRef?: React.MutableRefObject<() => number | null>;
+  /** Long-press empty space and drag to make a new block. */
+  createDrag?: MobileCreateDrag;
   /** The calendar's block selection, kept when switching to the day view. */
   selection: ReturnType<typeof useBlockSelection>;
   /** Opens the 1-day timeline on `day`, where narrow columns' blocks resize. */
@@ -142,13 +151,18 @@ export function MobileMultiDayView({
   eventTools,
   onBlockClick,
   onDraggingChange,
+  carryTouchIdRef,
+  createDrag,
   selection,
   onOpenDay,
   className,
 }: MobileMultiDayViewProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const hourHeight = useHourHeight("mobile");
-  useCalendarPinchZoom(scrollRef, "mobile");
+  // While a block or a new block is dragged, a second finger pages; it
+  // never zooms.
+  const pinchSuspendedRef = React.useRef(false);
+  useCalendarPinchZoom(scrollRef, "mobile", 0, () => pinchSuspendedRef.current);
   const hours = React.useMemo(
     () =>
       Array.from(
@@ -178,6 +192,9 @@ export function MobileMultiDayView({
   const cascadeResize = useCascadeResizeTimeBlock();
   const blockActions = useBlockActions();
   const eventActions = useEventActions(rangeFrom, rangeTo);
+  // The dragged block and its column, kept while a second finger pages to
+  // a period that doesn't load it (see `carried` below).
+  const carriedRef = React.useRef<{ block: TimeBlock; column: number } | null>(null);
   // Blocks drag as `block:<id>`, events by their own id.
   const touchDrag = useMobileTouchDrag({
     onLongPress: (dragId) =>
@@ -193,7 +210,9 @@ export function MobileMultiDayView({
         return;
       }
       const blockId = dragId.slice(BLOCK_DRAG_PREFIX.length);
-      const block = blocks.find((b) => b.id === blockId);
+      const block =
+        blocks.find((b) => b.id === blockId) ??
+        (carriedRef.current?.block.id === blockId ? carriedRef.current.block : undefined);
       if (!block) return;
       if (mode === "move") commitBlockMove(block, startTime, endTime);
       else cascadeResize.mutate({ id: block.id, startTime, endTime });
@@ -201,11 +220,47 @@ export function MobileMultiDayView({
   });
   const drag = touchDrag.dragState;
   const isDragging = touchDrag.isDragging;
+  pinchSuspendedRef.current = isDragging || createDrag?.draft?.dragging === true;
   React.useEffect(() => {
     onDraggingChange?.(isDragging);
   }, [isDragging, onDraggingChange]);
+  const { carryTouchId, reposition } = touchDrag;
+  React.useEffect(() => {
+    if (!carryTouchIdRef) return;
+    carryTouchIdRef.current = () => carryTouchId(BLOCK_DRAG_PREFIX);
+    return () => {
+      carryTouchIdRef.current = () => null;
+    };
+  }, [carryTouchIdRef, carryTouchId]);
+  // The days changed under a carried block: re-place it on the new page.
+  const firstDayKey = dayKey(rangeStart);
+  React.useEffect(() => {
+    reposition();
+  }, [firstDayKey, reposition]);
+
+  // The dragged block stays rendered (hidden) in the column it started in
+  // when the page no longer loads it: iOS sends a touch's events to the
+  // element it began on, and a removed one's never reach the drag's
+  // document listeners. Columns are keyed by position, so paging by whole
+  // pages keeps that element where it was.
+  const dragBlockId = drag?.eventId.startsWith(BLOCK_DRAG_PREFIX)
+    ? drag.eventId.slice(BLOCK_DRAG_PREFIX.length)
+    : null;
+  const liveDragBlock = dragBlockId ? blocks.find((b) => b.id === dragBlockId) : undefined;
+  const [carried, setCarried] = React.useState<{ block: TimeBlock; column: number } | null>(
+    null
+  );
+  if (!dragBlockId && carried) setCarried(null);
+  if (liveDragBlock && liveDragBlock !== carried?.block) {
+    const column = days.findIndex((d) => isSameDay(d, new Date(liveDragBlock.startTime)));
+    if (column >= 0) setCarried({ block: liveDragBlock, column });
+  }
+  carriedRef.current = dragBlockId ? carried : null;
   const dragBlock = drag
-    ? blocks.find((b) => `${BLOCK_DRAG_PREFIX}${b.id}` === drag.eventId)
+    ? (blocks.find((b) => `${BLOCK_DRAG_PREFIX}${b.id}` === drag.eventId) ??
+      (carried && `${BLOCK_DRAG_PREFIX}${carried.block.id}` === drag.eventId
+        ? carried.block
+        : undefined))
     : undefined;
   const dragEvent =
     drag && !dragBlock ? events.find((e) => e.id === drag.eventId) : undefined;
@@ -303,7 +358,7 @@ export function MobileMultiDayView({
           </div>
 
           {/* One column per day */}
-          {days.map((day) => {
+          {days.map((day, columnIndex) => {
             const dayEvents = events.filter(
               (event) =>
                 !event.isAllDay && isSameDay(new Date(event.startTime), day)
@@ -311,6 +366,14 @@ export function MobileMultiDayView({
             const dayBlocks = blocks.filter((block) =>
               isSameDay(new Date(block.startTime), day)
             );
+            // The carried block, kept (hidden) in the column it began in.
+            const renderedBlocks =
+              carried &&
+              dragBlockId === carried.block.id &&
+              carried.column === columnIndex &&
+              !dayBlocks.some((b) => b.id === carried.block.id)
+                ? [...dayBlocks, carried.block]
+                : dayBlocks;
             const daySessions = sessionsOnDay(sessions, day);
             const { lanes, overflows } = layoutWithOverflow(
               [
@@ -345,7 +408,9 @@ export function MobileMultiDayView({
 
             return (
               <div
-                key={day.toISOString()}
+                // By position, not date: a block carried to another page by
+                // a second finger keeps its (hidden) element in this column.
+                key={columnIndex}
                 // The touch drag finds day columns by these attributes.
                 data-mobile-timeline
                 data-day={dayKey(day)}
@@ -353,18 +418,28 @@ export function MobileMultiDayView({
                   "relative min-w-0 flex-1 touch-pan-y border-r border-border/40 last:border-r-0",
                   isToday(day) && "bg-primary/3"
                 )}
+                onTouchStart={createDrag?.handleTouchStart}
+                onTouchMove={createDrag?.handleTouchMove}
+                onTouchEnd={createDrag?.handleTouchEnd}
+                onTouchCancel={createDrag?.handleTouchEnd}
               >
                 {hours.map((hour) => (
                   <div
                     key={hour}
+                    {...{ [EMPTY_SLOT_ATTR]: "" }}
                     className="border-b border-border/30"
                     style={{ height: hourHeight }}
                   />
                 ))}
 
-                {dayBlocks.map((block) => {
+                {createDrag?.draft?.day === dayKey(day) && (
+                  <CreateDraftPreview draft={createDrag.draft} compact />
+                )}
+
+                {renderedBlocks.map((block) => {
+                  const carriedAway = !isSameDay(new Date(block.startTime), day);
                   const lane = lanes.get(`block:${block.id}`);
-                  if (!lane && selection.selectedId !== block.id) return null;
+                  if (!lane && selection.selectedId !== block.id && !carriedAway) return null;
                   const box = laneBox(lane ?? FULL_LANE);
                   const { top, height } = chipStyle(
                     day,
@@ -411,7 +486,8 @@ export function MobileMultiDayView({
                         "absolute z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
                         block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-0 pr-5"),
                         isSelected && SELECTED_BLOCK_CLASS,
-                        drag?.eventId === dragId && "opacity-40"
+                        drag?.eventId === dragId && "opacity-40",
+                        carriedAway && "invisible pointer-events-none"
                       )}
                     >
                       <span
@@ -452,7 +528,7 @@ export function MobileMultiDayView({
                       style={{ top, height, ...box }}
                     >
                       {chip}
-                      {!isSelected && (
+                      {!isSelected && !carriedAway && (
                         <DraftConfirmButton
                           blockId={block.id}
                           touch

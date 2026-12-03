@@ -12,6 +12,12 @@ import {
   subDays,
   startOfWeek,
 } from "date-fns";
+import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
+import { dayKey } from "@/lib/mobile-drag";
+import { drawerSections } from "@/lib/drawer-tasks";
+import { EMPTY_SLOT_ATTR, useMobileCreateDrag } from "./use-mobile-create-drag";
+import { CreateDraftPreview } from "./create-draft-preview";
+import { MobileCreateSheet } from "./mobile-create-sheet";
 import {
   Menu,
   Plus,
@@ -118,8 +124,6 @@ interface MobileCalendarViewProps {
   onBlockClick?: (block: TimeBlockType) => void;
   /** Callback to view task details */
   onViewTask?: (taskId: string) => void;
-  /** Callback when tapping empty slot to create time block */
-  onTimeSlotClick?: (date: Date, startTime: Date, endTime: Date) => void;
   /** Custom className */
   className?: string;
 }
@@ -156,7 +160,6 @@ export function MobileCalendarView({
   onTaskClick,
   onBlockClick,
   onViewTask,
-  onTimeSlotClick,
   className,
 }: MobileCalendarViewProps) {
   const [selectedDate, setSelectedDate] = React.useState<Date>(() =>
@@ -198,7 +201,10 @@ export function MobileCalendarView({
   }, []);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
   const hourHeight = useHourHeight("mobile");
-  useCalendarPinchZoom(scrollAreaRef, "mobile");
+  // A second finger while a block or a new block is being dragged pages
+  // the calendar (or does nothing); it never zooms.
+  const pinchSuspendedRef = React.useRef(false);
+  useCalendarPinchZoom(scrollAreaRef, "mobile", 0, () => pinchSuspendedRef.current);
   const timelineRef = React.useRef<HTMLDivElement>(null);
 
   // Tick every minute so the now-line moves and the day-flip happens
@@ -249,11 +255,28 @@ export function MobileCalendarView({
   const fromDate = dayStart.toISOString();
   const toDate = dayEnd.toISOString();
 
-  // Fetch tasks for selected date
-  const { data: allTasks = [], isLoading: isLoadingTasks } = useTasks({
-    scheduledDate: dateString,
-    limit: 200,
+  // The drawer lists every day on screen plus the undated tasks
+  // (lib/drawer-tasks). It used to fetch `selectedDate` only, which in the
+  // 3-day / week views is just one of the days shown.
+  const firstVisibleKey = dayKey(visibleDays[0]!);
+  const lastVisibleKey = dayKey(visibleDays[visibleDays.length - 1]!);
+  const { data: visibleTasks = [], isLoading: isLoadingTasks } = useTasks(
+    dayCount === 1
+      ? { scheduledDate: dateString, limit: 200 }
+      : {
+          scheduledDateFrom: firstVisibleKey,
+          scheduledDateTo: lastVisibleKey,
+          limit: 500,
+        }
+  );
+  const { data: undatedTasks = [], isLoading: isLoadingUndated } = useTasks({
+    backlog: true,
+    limit: 500,
   });
+  const { data: visibleBlocks = [] } = useTimeBlocksForDateRange(
+    startOfDay(visibleDays[0]!),
+    endOfDay(visibleDays[visibleDays.length - 1]!)
+  );
 
   // Fetch time blocks for selected date
   const { data: timeBlocks = [], isLoading: isLoadingBlocks } =
@@ -318,6 +341,9 @@ export function MobileCalendarView({
   // week view so a block stays selected across the switch to this view.
   const selection = useBlockSelection();
   const blockActions = useBlockActions();
+  // The block a finger is dragging, kept while a second finger pages to
+  // another period where it isn't in the loaded list (see the pager).
+  const carriedBlockRef = React.useRef<TimeBlockType | null>(null);
   const touchDrag = useMobileTouchDrag({
     // A long press selects a block or an event alike: lifted, with its
     // handles (where its calendar can be written) and action bar.
@@ -332,7 +358,9 @@ export function MobileCalendarView({
     onCommit: (eventId, startTime, endTime, mode) => {
       if (eventId.startsWith(BLOCK_DRAG_PREFIX)) {
         const blockId = eventId.slice(BLOCK_DRAG_PREFIX.length);
-        const block = timeBlocks.find((b) => b.id === blockId);
+        const block =
+          timeBlocks.find((b) => b.id === blockId) ??
+          (carriedBlockRef.current?.id === blockId ? carriedBlockRef.current : undefined);
         if (!block) return;
         if (mode === "move") commitBlockMove(block, startTime, endTime);
         else cascadeResize.mutate({ id: block.id, startTime, endTime });
@@ -340,6 +368,19 @@ export function MobileCalendarView({
       }
       eventActions.retime(eventId, startTime, endTime);
     },
+  });
+  const dragBlockId = touchDrag.dragState?.eventId.startsWith(BLOCK_DRAG_PREFIX)
+    ? touchDrag.dragState.eventId.slice(BLOCK_DRAG_PREFIX.length)
+    : null;
+
+  // Long-press empty timeline and drag: a new block, then the create sheet.
+  const [createSheet, setCreateSheet] = React.useState(() => ({
+    open: false,
+    start: new Date(),
+    end: new Date(),
+  }));
+  const createDrag = useMobileCreateDrag({
+    onCreate: (start, end) => setCreateSheet({ open: true, start, end }),
   });
 
   // Bucket events into timed (drawn on timeline) and all-day (banner).
@@ -373,8 +414,27 @@ export function MobileCalendarView({
     );
   }, [timeBlocks, selectedDate]);
 
+  // Remember the dragged block while it's in the list; once a second
+  // finger pages away from its day it isn't, and it must stay rendered
+  // (hidden): iOS sends a touch's events to the element it began on, and a
+  // removed element's events never reach the drag's document listeners.
+  const liveDragBlock = dragBlockId
+    ? timeBlocks.find((b) => b.id === dragBlockId)
+    : undefined;
+  const [carriedBlock, setCarriedBlock] = React.useState<TimeBlockType | null>(null);
+  if (!dragBlockId && carriedBlock) setCarriedBlock(null);
+  if (liveDragBlock && liveDragBlock !== carriedBlock) setCarriedBlock(liveDragBlock);
+  carriedBlockRef.current = dragBlockId ? carriedBlock : null;
+  const renderedBlocks = React.useMemo(
+    () =>
+      carriedBlock && dragBlockId && !dayBlocks.some((b) => b.id === carriedBlock.id)
+        ? [...dayBlocks, carriedBlock]
+        : dayBlocks,
+    [dayBlocks, carriedBlock, dragBlockId]
+  );
+
   const selectedBlock = selection.selectedId
-    ? dayBlocks.find((b) => b.id === selection.selectedId)
+    ? renderedBlocks.find((b) => b.id === selection.selectedId)
     : undefined;
   const selectedEvent = React.useMemo(() => {
     const id = selectedEventId(selection.selectedId);
@@ -429,15 +489,19 @@ export function MobileCalendarView({
     return layoutOverlappingItems(items);
   }, [timedEvents, dayBlocks, daySessions, selectedDate, dayStart, dayEnd]);
 
-  // Filter tasks that don't have a time block on this day
-  const unscheduledTasks = React.useMemo(() => {
-    const blockedTaskIds = new Set(
-      timeBlocks.filter((b) => b.taskId).map((b) => b.taskId)
-    );
-    return allTasks.filter(
-      (task) => !task.completedAt && !blockedTaskIds.has(task.id)
-    );
-  }, [allTasks, timeBlocks]);
+  // Open tasks without a time block: per day on screen, then undated.
+  const drawerTaskSections = React.useMemo(() => {
+    const blockedTaskIds = new Set<string>();
+    for (const b of [...timeBlocks, ...visibleBlocks]) {
+      if (b.taskId) blockedTaskIds.add(b.taskId);
+    }
+    return drawerSections({
+      days: visibleDays.map(dayKey),
+      datedTasks: visibleTasks,
+      undatedTasks,
+      blockedTaskIds,
+    });
+  }, [visibleDays, visibleTasks, undatedTasks, timeBlocks, visibleBlocks]);
 
   const hours = React.useMemo(() => generateHours(), []);
   const isToday = isSameDay(selectedDate, now);
@@ -448,9 +512,14 @@ export function MobileCalendarView({
     return calculateYFromTime(now, hourHeight);
   }, [isToday, now, hourHeight]);
 
-  // Auto-scroll to current time on mount AND on date change.
+  // Auto-scroll to current time on mount AND on date change. Not while a
+  // block is carried to this day by a two-finger page: the view stays put
+  // under the finger.
+  const dayDraggingRef = React.useRef(false);
+  dayDraggingRef.current = touchDrag.dragState !== null;
+  pinchSuspendedRef.current = dayDraggingRef.current || createDrag.draft?.dragging === true;
   React.useEffect(() => {
-    if (!scrollAreaRef.current) return;
+    if (!scrollAreaRef.current || dayDraggingRef.current) return;
     const targetHour = isToday ? Math.max(0, now.getHours() - 1) : 8;
     const scrollPosition = targetHour * getHourHeight("mobile");
     const viewport = scrollAreaRef.current.querySelector(
@@ -459,7 +528,8 @@ export function MobileCalendarView({
     if (viewport) viewport.scrollTop = scrollPosition;
   }, [dateString]);
 
-  const isLoading = isLoadingTasks || isLoadingBlocks;
+  const isLoading = isLoadingBlocks;
+  const isDrawerLoading = isLoadingTasks || isLoadingUndated;
 
   // External-event detail sheet — same component the desktop uses, so
   // mobile users get full edit/delete with a Radix Sheet that's already
@@ -486,17 +556,30 @@ export function MobileCalendarView({
   // current period leaves the way the finger went and the next one comes
   // in from the other side. Swipes stand down while an event or block is
   // being dragged, here or in the 3-day / week view.
+  // While one finger holds a block, a second finger's swipe still pages,
+  // and the block follows its own finger into the new period.
   const multiDayDraggingRef = React.useRef(false);
   const handleMultiDayDragging = React.useCallback((dragging: boolean) => {
     multiDayDraggingRef.current = dragging;
   }, []);
-  const dayDraggingRef = React.useRef(false);
-  dayDraggingRef.current = touchDrag.dragState !== null;
+  const multiDayCarryRef = React.useRef<() => number | null>(() => null);
   const pager = useSwipePager({
     onSwipe: (direction) =>
       setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction)),
-    isBlocked: () => dayDraggingRef.current || multiDayDraggingRef.current,
+    isBlocked: () =>
+      dayDraggingRef.current ||
+      multiDayDraggingRef.current ||
+      createDrag.isDragging(),
+    carryTouchId: () =>
+      dayCount === 1
+        ? touchDrag.carryTouchId(BLOCK_DRAG_PREFIX)
+        : multiDayCarryRef.current(),
   });
+  // A page change under a carried block: re-place it on the new day.
+  const { reposition } = touchDrag;
+  React.useEffect(() => {
+    if (dayDraggingRef.current) reposition();
+  }, [dateString, reposition]);
 
   const goToPrevDay = () =>
     void pager.slide(-1, () => setSelectedDate((d) => subDays(d, dayCount)));
@@ -526,7 +609,15 @@ export function MobileCalendarView({
       {/* Header */}
       <header className="flex shrink-0 flex-col gap-2 border-b bg-background px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
         <div className="flex items-center gap-2">
-          <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <Sheet
+            open={drawerOpen}
+            onOpenChange={(open) => {
+              // Never reopen slid aside: a drag that lost its end would
+              // otherwise leave the drawer off screen (empty-looking).
+              if (open) setDrawerAside(false);
+              setDrawerOpen(open);
+            }}
+          >
             <SheetTrigger asChild>
               <button
                 className={cn(
@@ -551,8 +642,8 @@ export function MobileCalendarView({
               )}
             >
               <UnscheduledTasksDrawer
-                tasks={unscheduledTasks}
-                isLoading={isLoading}
+                sections={drawerTaskSections}
+                isLoading={isDrawerLoading}
                 taskDrag={taskDrag}
                 onTaskClick={(task) => {
                   onTaskClick?.(task);
@@ -650,6 +741,8 @@ export function MobileCalendarView({
             onBlockClick?.(block);
           }}
           onDraggingChange={handleMultiDayDragging}
+          carryTouchIdRef={multiDayCarryRef}
+          createDrag={createDrag}
           selection={selection}
           onOpenDay={(day) => {
             setSelectedDate(startOfDay(day));
@@ -725,15 +818,18 @@ export function MobileCalendarView({
                   isToday && "bg-accent/5"
                 )}
                 style={NO_TOUCH_CALLOUT_STYLE}
+                // Long-press empty space and drag to make a new block.
+                onTouchStart={createDrag.handleTouchStart}
+                onTouchMove={createDrag.handleTouchMove}
+                onTouchEnd={createDrag.handleTouchEnd}
+                onTouchCancel={createDrag.handleTouchEnd}
               >
                 {/* Hour grid lines */}
                 {hours.map((hour) => (
                   <div
                     key={hour}
-                    className={cn(
-                      "border-b border-border/30",
-                      "active:bg-accent/30 transition-colors"
-                    )}
+                    {...{ [EMPTY_SLOT_ATTR]: "" }}
+                    className="border-b border-border/30"
                     style={{ height: hourHeight }}
                   />
                 ))}
@@ -742,6 +838,7 @@ export function MobileCalendarView({
                 {hours.map((hour) => (
                   <div
                     key={`${hour}-half`}
+                    {...{ [EMPTY_SLOT_ATTR]: "" }}
                     className="absolute left-0 right-0 border-b border-border/15"
                     style={{
                       top:
@@ -760,6 +857,11 @@ export function MobileCalendarView({
                     <div className="h-3 w-3 rounded-full bg-red-500 -ml-1.5 shadow-xs" />
                     <div className="h-0.5 flex-1 bg-red-500 shadow-xs" />
                   </div>
+                )}
+
+                {/* The block a long-press create-drag is making. */}
+                {createDrag.draft?.day === dateString && (
+                  <CreateDraftPreview draft={createDrag.draft} />
                 )}
 
                 {/* Loading skeleton */}
@@ -870,10 +972,14 @@ export function MobileCalendarView({
                 wrapper adds no box (`contents`), it only carries the touch
                 handlers so TimeBlock stays the desktop component. The ✓ on
                 a draft stops its own touches, so pressing it never drags. */}
-                {!isLoading &&
-                  dayBlocks.map((block) => {
+                {/* Not hidden while a new day loads: a block carried there
+                    by a two-finger page must keep its element. */}
+                {renderedBlocks.map((block) => {
                     const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
                     const isSelected = selection.selectedId === block.id;
+                    // Carried here from another day by a two-finger page:
+                    // kept mounted for its touch, but not drawn.
+                    const carriedAway = !isSameDay(new Date(block.startTime), selectedDate);
                     return (
                       <div
                         key={block.id}
@@ -903,7 +1009,10 @@ export function MobileCalendarView({
                             DEFAULT_LAYOUT
                           }
                           isDragging={touchDrag.dragState?.eventId === dragId}
-                          className={isSelected ? SELECTED_BLOCK_CLASS : undefined}
+                          className={cn(
+                            isSelected && SELECTED_BLOCK_CLASS,
+                            carriedAway && "invisible pointer-events-none"
+                          )}
                           hideDraftConfirm={isSelected}
                           onClick={() => {
                             if (touchDrag.shouldSuppressClick()) return;
@@ -1075,10 +1184,8 @@ export function MobileCalendarView({
       )}
       </div>
 
-      {/* FAB for creating time blocks — 1-day only; the multi-day overview
-          has no slot to anchor a new block to. */}
-      {dayCount === 1 && (
-        <button
+      {/* + opens the same create sheet as a long-press drag. */}
+      <button
           onClick={() => {
             // Default-time logic: when viewing today, anchor at the
             // next hour from now (clamped to ≤22:00 so the +1h end
@@ -1092,9 +1199,7 @@ export function MobileCalendarView({
               baseHour
             );
             const defaultEnd = addMinutes(defaultStart, 60);
-            if (onTimeSlotClick) {
-              onTimeSlotClick(selectedDate, defaultStart, defaultEnd);
-            }
+            setCreateSheet({ open: true, start: defaultStart, end: defaultEnd });
           }}
           className={cn(
             "fab-above-nav fixed right-4 z-40",
@@ -1107,7 +1212,17 @@ export function MobileCalendarView({
         >
           <Plus className="h-6 w-6" />
         </button>
-      )}
+
+      <MobileCreateSheet
+        open={createSheet.open}
+        start={createSheet.start}
+        end={createSheet.end}
+        onOpenChange={(open) => {
+          setCreateSheet((s) => ({ ...s, open }));
+          // Closed (saved or not): the drawn draft goes away.
+          if (!open) createDrag.clear();
+        }}
+      />
 
       {/* External event detail sheet — read + edit + delete on tap. */}
       <TaskDragLayer drag={taskDrag.drag} />
