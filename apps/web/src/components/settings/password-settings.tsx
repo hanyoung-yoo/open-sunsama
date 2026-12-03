@@ -127,7 +127,6 @@ export function PasswordSettings() {
       
       toast({
         title: "비밀번호를 바꿨어요",
-        description: "비밀번호를 바꿨어요.",
       });
       
       reset();

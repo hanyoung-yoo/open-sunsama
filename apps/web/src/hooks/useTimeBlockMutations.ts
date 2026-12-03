@@ -101,7 +101,6 @@ export function useDeleteTimeBlock() {
 
       toast({
         title: "타임블록을 삭제했어요",
-        description: "타임블록을 삭제했어요.",
       });
     },
     onError: (error) => {

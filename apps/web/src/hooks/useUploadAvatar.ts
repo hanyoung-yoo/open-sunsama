@@ -100,7 +100,6 @@ export function useUploadAvatar() {
 
       toast({
         title: "프로필 사진을 바꿨어요",
-        description: "프로필 사진을 바꿨어요.",
       });
     },
     onError: (error) => {

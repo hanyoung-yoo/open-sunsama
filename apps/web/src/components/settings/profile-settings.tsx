@@ -105,7 +105,6 @@ export function ProfileSettings() {
       });
       toast({
         title: "프로필을 저장했어요",
-        description: "프로필을 저장했어요.",
       });
     } catch (error) {
       toast({
