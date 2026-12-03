@@ -6,7 +6,11 @@ import type {
   QuickScheduleInput,
   AutoScheduleInput,
 } from "@open-sunsama/types";
-import { type MirrorBlock, mirrorSync, mirrorDelete } from "@/lib/calendar-mirror";
+import {
+  createTimeBlockWithMirror,
+  deleteTimeBlockWithMirror,
+  updateTimeBlockWithMirror,
+} from "@/lib/time-block-writes";
 import { getApi } from "@/lib/api";
 import { toast } from "@/hooks/use-toast";
 import { timeBlockKeys } from "@/lib/query-keys";
@@ -19,13 +23,7 @@ export function useCreateTimeBlock() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (data: CreateTimeBlockInput): Promise<TimeBlock> => {
-      const api = getApi();
-      const created = await api.timeBlocks.create(data);
-      // The timebox is also written as an event to its channel's calendar, or the default from settings.
-      if (!created.externalEventId) void mirrorSync(created as unknown as MirrorBlock);
-      return created;
-    },
+    mutationFn: (data: CreateTimeBlockInput): Promise<TimeBlock> => createTimeBlockWithMirror(data),
     onSuccess: (newTimeBlock) => {
       trackGoal("create_time_block");
       // Invalidate and refetch time block lists
@@ -65,12 +63,7 @@ export function useUpdateTimeBlock() {
     }: {
       id: string;
       data: UpdateTimeBlockInput;
-    }): Promise<TimeBlock> => {
-      const api = getApi();
-      const updated = await api.timeBlocks.update(id, data);
-      void mirrorSync(updated as unknown as MirrorBlock);
-      return updated;
-    },
+    }): Promise<TimeBlock> => updateTimeBlockWithMirror(id, data),
     onSuccess: (updatedTimeBlock) => {
       // Update the time block in cache
       queryClient.setQueryData(
@@ -98,13 +91,7 @@ export function useDeleteTimeBlock() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (id: string): Promise<string> => {
-      const api = getApi();
-      const existing = await api.timeBlocks.get(id).catch(() => null);
-      await api.timeBlocks.delete(id);
-      void mirrorDelete(existing?.externalEventId);
-      return id;
-    },
+    mutationFn: (id: string): Promise<string> => deleteTimeBlockWithMirror(id),
     onSuccess: (deletedId) => {
       // Remove from cache
       queryClient.removeQueries({ queryKey: timeBlockKeys.detail(deletedId) });

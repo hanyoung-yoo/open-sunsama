@@ -8,14 +8,27 @@ export type MirrorBlock = Pick<TimeBlock, "id" | "title" | "calendarId" | "exter
   taskId?: string | null;
   /** Drafts stay off the calendar until confirmed. */
   isDraft?: boolean;
-  date: string | Date;
+  /** Optional: blocks without it fall back to the start time's local date. */
+  date?: string | Date;
   startTime: string | Date;
   endTime: string | Date;
 };
 
+function localDay(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The timebox never waits on its event, but a failed mirror must leave a trace. */
+function logMirrorFailure(action: string, err: unknown): void {
+  console.warn(`[calendar-mirror] ${action} failed`, err);
+}
+
 /** A block's local date + HH:MM as real instants, in the browser's time zone. */
 export function blockInterval(block: Pick<MirrorBlock, "date" | "startTime" | "endTime">): { start: Date; end: Date } {
-  const day = typeof block.date === "string" ? block.date.slice(0, 10) : block.date.toISOString().slice(0, 10);
+  const day =
+    typeof block.date === "string"
+      ? block.date.slice(0, 10)
+      : localDay(block.date instanceof Date ? block.date : new Date(block.startTime));
   const at = (t: string | Date) => {
     const hhmm = typeof t === "string" ? t.slice(-5) : `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
     const [y, m, d] = day.split("-").map(Number);
@@ -39,8 +52,9 @@ export async function mirrorCreate(block: MirrorBlock, calendarId: string): Prom
       endTime: end.toISOString(),
     });
     await getApi().timeBlocks.update(block.id, { calendarId, externalEventId: res.data.id });
-  } catch {
+  } catch (err) {
     // Read-only or out-of-sync calendars land here; the timebox still exists.
+    logMirrorFailure("create", err);
   }
 }
 
@@ -53,8 +67,8 @@ export async function mirrorUpdate(block: MirrorBlock): Promise<void> {
       startTime: start.toISOString(),
       endTime: end.toISOString(),
     });
-  } catch {
-    // See mirrorCreate.
+  } catch (err) {
+    logMirrorFailure("update", err);
   }
 }
 
@@ -62,8 +76,8 @@ export async function mirrorDelete(externalEventId: string | null | undefined): 
   if (!externalEventId) return;
   try {
     await getApiClient().delete(`calendar-events/${externalEventId}`);
-  } catch {
-    // See mirrorCreate.
+  } catch (err) {
+    logMirrorFailure("delete", err);
   }
 }
 
@@ -113,9 +127,9 @@ export async function resyncTaskBlocks(taskId: string): Promise<void> {
   try {
     const blocks = await getApi().timeBlocks.list({ taskId });
     for (const block of blocks) {
-      if (block.externalEventId) await mirrorSync(block as unknown as MirrorBlock);
+      if (block.externalEventId) await mirrorSync(block);
     }
-  } catch {
-    // See mirrorCreate.
+  } catch (err) {
+    logMirrorFailure("resync", err);
   }
 }

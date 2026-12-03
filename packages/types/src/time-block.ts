@@ -25,6 +25,9 @@ export interface TimeBlock {
   /** Local id of the mirrored calendar event */
   externalEventId?: string | null;
 
+  /** Local calendar date of the block (YYYY-MM-DD), as the API stores it */
+  date?: string;
+
   /** A proposed block: not mirrored or reminded about until confirmed */
   isDraft?: boolean;
 

@@ -40,7 +40,7 @@ function formatDateForApi(time: Date | string): string {
 /**
  * Raw time block from API (with date and time as separate strings)
  */
-interface RawTimeBlock {
+export interface RawTimeBlock {
   id: string;
   userId: string;
   taskId: string | null;
@@ -52,6 +52,8 @@ interface RawTimeBlock {
   durationMins: number;
   color: string | null;
   position: number;
+  calendarId?: string | null;
+  externalEventId?: string | null;
   isDraft?: boolean;
   createdAt: string;
   updatedAt: string;
@@ -62,7 +64,7 @@ interface RawTimeBlock {
  * Transform raw API response to TimeBlock with proper Date fields
  * Combines date + startTime/endTime into full ISO datetime strings
  */
-function transformTimeBlock(raw: RawTimeBlock): TimeBlock {
+export function transformTimeBlock(raw: RawTimeBlock): TimeBlock {
   // Combine date (YYYY-MM-DD) with time (HH:mm) to create full datetime
   // Use local time interpretation (not UTC)
   const startDateTime = `${raw.date}T${raw.startTime}:00`;
@@ -72,6 +74,10 @@ function transformTimeBlock(raw: RawTimeBlock): TimeBlock {
     id: raw.id,
     userId: raw.userId,
     taskId: raw.taskId,
+    // Calendar mirroring reads these; dropping them made it fail silently.
+    date: raw.date,
+    calendarId: raw.calendarId ?? null,
+    externalEventId: raw.externalEventId ?? null,
     title: raw.title,
     startTime: new Date(startDateTime),
     endTime: new Date(endDateTime),
@@ -86,7 +92,7 @@ function transformTimeBlock(raw: RawTimeBlock): TimeBlock {
 /**
  * Transform raw API response to TimeBlockWithTask
  */
-function transformTimeBlockWithTask(raw: RawTimeBlock & { task?: unknown }): TimeBlockWithTask {
+export function transformTimeBlockWithTask(raw: RawTimeBlock & { task?: unknown }): TimeBlockWithTask {
   const timeBlock = transformTimeBlock(raw);
   return {
     ...timeBlock,
