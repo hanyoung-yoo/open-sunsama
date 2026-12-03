@@ -129,3 +129,16 @@ export function calculateCascadeShifts(
 
   return { updatedBlocks: updates };
 }
+
+/**
+ * Blocks a resize may push. A draft is a proposal: resizing one changes
+ * only that draft, and resizing a confirmed block never pushes drafts
+ * (they belong to a plan the user hasn't accepted yet).
+ */
+export function blocksToCascade<T extends { isDraft: boolean }>(
+  resized: { isDraft: boolean },
+  sameDayBlocks: T[],
+): T[] {
+  if (resized.isDraft) return [];
+  return sameDayBlocks.filter((b) => !b.isDraft);
+}

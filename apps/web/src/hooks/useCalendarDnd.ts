@@ -1,6 +1,7 @@
 import { useState, useCallback, useRef } from "react";
 import type { Task, TimeBlock, CalendarEvent } from "@open-sunsama/types";
 import type { DragState, DropPreview, CalendarDndOptions } from "./calendar-dnd-types";
+import { swallowNextClick } from "@/lib/swallow-click";
 import {
   calculateTimeFromY,
   calculateYFromTime,
@@ -278,6 +279,7 @@ export function useCalendarDnd(
       // This is needed because mouseup fires before click, so by the time
       // click handler runs, dragState is already null
       setJustEndedDrag(true);
+      swallowNextClick();
       // Clear the flag after a short delay (after click event would have fired)
       setTimeout(() => setJustEndedDrag(false), 0);
 

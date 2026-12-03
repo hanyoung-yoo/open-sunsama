@@ -13,6 +13,7 @@ import {
   movedBlockStartMinutes,
   movedBlockTopPx,
 } from "@/lib/calendar-drag";
+import { swallowNextClick } from "@/lib/swallow-click";
 
 const TIMELINE_END_MINUTE = (TIMELINE_END_HOUR + 1) * 60; // 24*60 = 1440
 const DRAG_THRESHOLD_PX = 4;
@@ -394,6 +395,9 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
       // threshold. A pure click should fall through to the event's
       // onClick (which opens the detail sheet).
       if (ds.moved) {
+        // The click that follows would land on the day column and open
+        // the "새 일정" dialog, since the state below is already cleared.
+        swallowNextClick();
         optionsRef.current.onCommit(
           ds.eventId,
           ds.previewStart,

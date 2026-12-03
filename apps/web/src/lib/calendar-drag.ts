@@ -53,3 +53,13 @@ export function movedBlockStartMinutes(
 export function atDayMinutes(day: Date, minutes: number): Date {
   return new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
 }
+
+/**
+ * Height in px of each resize edge on a week/3-day block that is
+ * `blockHeightPx` tall. A quarter-hour block is about 16px, so a 4px
+ * edge was too thin to catch; edges grow with the block, up to 8px,
+ * and always leave at least a third of it in the middle for moving.
+ */
+export function resizeEdgePx(blockHeightPx: number): number {
+  return Math.min(8, Math.max(4, Math.round(blockHeightPx * 0.3)));
+}

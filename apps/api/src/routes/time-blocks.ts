@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { getDb, eq, and, asc, inArray, gte, lte, timeBlocks, tasks, users, calendars, calendarEvents, sql } from '@open-sunsama/database';
 import { ConflictError, NotFoundError, ValidationError, uuidSchema } from '@open-sunsama/utils';
 import { auth, requireScopes, type AuthVariables } from '../middleware/auth.js';
-import { calculateCascadeShifts } from '../services/time-block-cascade.js';
+import { blocksToCascade, calculateCascadeShifts } from '../services/time-block-cascade.js';
 import {
   createTimeBlockSchema, updateTimeBlockSchema, timeBlockFilterSchema, calculateDuration,
   quickScheduleSchema, calculateEndTime, cascadeResizeSchema, autoScheduleSchema,
@@ -634,7 +634,8 @@ timeBlocksRouter.patch('/:id/cascade-resize', requireScopes('time-blocks:write')
     .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, targetBlock.date)));
 
   // Only blocks the resized one now overlaps get pushed later; blocks
-  // further down the day keep their times.
+  // further down the day keep their times. Drafts are never pushed, and
+  // resizing a draft changes only that draft.
   const { updatedBlocks: shifts } = calculateCascadeShifts(
     {
       id: targetBlock.id,
@@ -643,7 +644,7 @@ timeBlocksRouter.patch('/:id/cascade-resize', requireScopes('time-blocks:write')
       originalStartTime: targetBlock.startTime,
       originalEndTime: targetBlock.endTime,
     },
-    allBlocks.map((b) => ({ id: b.id, startTime: b.startTime, endTime: b.endTime }))
+    blocksToCascade(targetBlock, allBlocks).map((b) => ({ id: b.id, startTime: b.startTime, endTime: b.endTime }))
   );
   const updates = shifts.map((u) => ({
     ...u,
