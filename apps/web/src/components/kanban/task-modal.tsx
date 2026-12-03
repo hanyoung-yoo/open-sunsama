@@ -27,6 +27,7 @@ import {
   Ban,
 } from "lucide-react";
 import { openReasonPrompt } from "@/lib/reason-prompt";
+import { EstimateDeltaBadge } from "@/components/metacognition/estimate-delta-badge";
 import { useNavigate } from "@tanstack/react-router";
 import type {
   Task,
@@ -829,6 +830,9 @@ export function TaskModal({
     <div className="flex shrink-0 items-center gap-4">
       {actualColumn}
       {plannedColumn}
+      {!isCompose && !isTimerRunning && (
+        <EstimateDeltaBadge estimatedMins={plannedMins} actualMins={actualMins} />
+      )}
       {timerButton}
     </div>
   );
