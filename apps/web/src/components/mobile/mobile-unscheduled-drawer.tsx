@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Plus, Check } from "lucide-react";
+import { Plus, Check, X } from "lucide-react";
 import type { Task } from "@open-sunsama/types";
 import { useCreateTask, useCompleteTask } from "@/hooks";
 import {
@@ -7,6 +7,7 @@ import {
   Input,
   ScrollArea,
   Skeleton,
+  SheetClose,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui";
@@ -63,23 +64,31 @@ export function UnscheduledTasksDrawer({
   return (
     <>
       {/* Header */}
-      <SheetHeader className="border-b p-4 shrink-0">
-        <div className="flex items-center justify-between">
-          <div>
+      <SheetHeader className="border-b py-3 pl-4 pr-2 shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
             <SheetTitle className="text-lg">미배정 할 일</SheetTitle>
             <p className="text-sm text-muted-foreground">
               {tasks.length}개
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-10 w-10"
-            onClick={() => setIsAddingTask(true)}
-          >
-            <Plus className="h-5 w-5" />
-            <span className="sr-only">할 일 추가</span>
-          </Button>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11"
+              onClick={() => setIsAddingTask(true)}
+            >
+              <Plus className="h-5 w-5" />
+              <span className="sr-only">할 일 추가</span>
+            </Button>
+            <SheetClose asChild>
+              <Button variant="ghost" size="icon" className="h-11 w-11">
+                <X className="h-5 w-5" />
+                <span className="sr-only">닫기</span>
+              </Button>
+            </SheetClose>
+          </div>
         </div>
       </SheetHeader>
 

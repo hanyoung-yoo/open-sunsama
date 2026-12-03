@@ -392,7 +392,8 @@ export function MobileCalendarView({
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="w-full max-w-sm p-0 flex flex-col"
+              hideClose
+              className="w-[70vw] min-w-[260px] max-w-sm p-0 flex flex-col"
             >
               <UnscheduledTasksDrawer
                 tasks={unscheduledTasks}
