@@ -122,9 +122,9 @@ function generateHours(): number[] {
  * shows time blocks AND external Google/Outlook events on the same
  * timeline, with prev/next/today navigation, an "all-day" banner above
  * the timeline, and click-to-edit via the same detail sheet the
- * desktop uses (Radix Sheet renders fine on phones). Drag-to-
- * reschedule on touch is deferred — the long-press / scroll-conflict
- * handling is a separate problem from the desktop mouse-drag path.
+ * desktop uses (Radix Sheet renders fine on phones). Long-press drags
+ * events and blocks (`useMobileTouchDrag`); sideways swipes slide to the
+ * next or previous period (`useSwipePager`).
  */
 export function MobileCalendarView({
   initialDate = new Date(),
@@ -527,11 +527,11 @@ export function MobileCalendarView({
         </div>
       </header>
 
-      {/* 3-day / week: compact multi-column overview. Tapping a day header
-          drops back into this same view at 1 day, where the editing gestures
-          (drag to reschedule, tap an empty slot) live. */}
       {/* The page the swipe pager slides sideways. */}
       <div ref={pager.pageRef} className="flex min-h-0 flex-1 flex-col">
+      {/* 3-day / week: compact multi-column overview with long-press block
+          drag across days. Tapping a day header drops back into this same
+          view at 1 day, where tapping an empty slot creates a block. */}
       {dayCount > 1 && (
         <MobileMultiDayView
           days={visibleDays}
@@ -736,7 +736,6 @@ export function MobileCalendarView({
                     );
                   })()}
 
-                {/* Time blocks */}
                 {/* Time blocks. Long-press drags them like events; the
                 wrapper adds no box (`contents`), it only carries the touch
                 handlers so TimeBlock stays the desktop component. The ✓ on
