@@ -43,7 +43,15 @@ import type {
   useMultiDayEventDrag,
 } from "./multi-day-event-drag";
 import { formatHourLabel, timePattern, timePatternNoPeriod } from "@/lib/time-format";
-import { blockSurface, eventChipSurface, eventColor } from "@/lib/block-color";
+import {
+  blockColor,
+  blockSurface,
+  blockTaskDone,
+  eventChipSurface,
+  eventColor,
+  showsCheckCircle,
+} from "@/lib/block-color";
+import { TaskCheckCircle } from "./task-check-circle";
 
 /** Drag controller shared with the parent so tasks can be dragged in. */
 export type MultiDayDrag = ReturnType<typeof useMultiDayEventDrag>;
@@ -342,6 +350,7 @@ function MultiDayBlock({
 
   const widthPct = 100 / layout.columnCount - COLUMN_GAP_PCT;
   const leftPct = (100 / layout.columnCount) * layout.lane;
+  const done = blockTaskDone(block);
   const continuesAcrossDay = startTime < dayStart || endTime > dayEnd;
   const showResizeHandles = !!onMouseDownResize && !continuesAcrossDay;
   const edgePx = resizeEdgePx(Math.max(height - 2, 16));
@@ -412,12 +421,18 @@ function MultiDayBlock({
       )}
       <p
         className={cn(
-          "truncate text-[10px] font-semibold leading-tight",
-          block.isDraft && "pr-4"
+          "flex min-w-0 items-center gap-1 text-[10px] font-semibold leading-tight",
+          block.isDraft && "pr-4",
+          done && "opacity-60"
         )}
       >
-        {block.isDraft && <DraftTag />}
-        {block.title}
+        {showsCheckCircle(block) && block.taskId && (
+          <TaskCheckCircle taskId={block.taskId} done={done} color={blockColor(block)} size={12} />
+        )}
+        <span className={cn("truncate", done && "line-through")}>
+          {block.isDraft && <DraftTag />}
+          {block.title}
+        </span>
       </p>
       {height >= 28 && (
         <p className="truncate text-[9px] text-muted-foreground">

@@ -16,7 +16,8 @@ const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping items
 
 import { DraftConfirmButton } from "./draft-confirm-button";
 import { DRAFT_BLOCK_CLASS, DRAFT_LABEL, DraftTag, REPLAN_LABEL, replanHint } from "./draft-block";
-import { blockSurface } from "@/lib/block-color";
+import { blockColor, blockSurface, blockTaskDone, showsCheckCircle } from "@/lib/block-color";
+import { TaskCheckCircle } from "./task-check-circle";
 
 interface TimeBlockProps {
   block: TimeBlockType;
@@ -61,25 +62,6 @@ export function blockTooltip(title: string, start: Date, end: Date): string {
 }
 
 /**
- * Get color classes based on task status or custom color
- * Returns semi-transparent backgrounds for a clean Sunsama-like look
- */
-function getBlockColors(block: TimeBlockType): {
-  bg: string;
-  border: string;
-  text: string;
-  textMuted: string;
-} {
-  const surface = blockSurface(block);
-  return {
-    bg: surface.backgroundColor,
-    border: surface.borderColor,
-    text: "inherit", // Use foreground color
-    textMuted: "inherit", // Use muted-foreground via class
-  };
-}
-
-/**
  * TimeBlock component for displaying scheduled time blocks on the timeline
  */
 export function TimeBlock({
@@ -105,8 +87,8 @@ export function TimeBlock({
   const durationMins = differenceInMinutes(endTime, startTime);
   const height = (durationMins / 60) * hourHeight;
 
-  // Get colors
-  const colors = getBlockColors(block);
+  const surface = blockSurface(block);
+  const done = blockTaskDone(block);
 
   // Determine if block is too short to show full content
   const isCompact = height < 48;
@@ -166,8 +148,7 @@ export function TimeBlock({
           // overlap is happening.
           left: `calc(${(100 / layout.columnCount) * layout.lane}% + ${layout.lane === 0 ? "4px" : "1px"})`,
           width: `calc(${100 / layout.columnCount - COLUMN_GAP_PCT}% - ${layout.lane === 0 ? "4px" : "1px"})`,
-          backgroundColor: colors.bg,
-          borderColor: colors.border,
+          ...surface,
         }}
         onClick={onClick}
         onMouseDown={handleMouseDown}
@@ -213,12 +194,23 @@ export function TimeBlock({
         >
           {/* Title - dark text for readability */}
           <p className={cn(
-            "truncate font-medium text-foreground",
+            "flex min-w-0 items-center gap-1.5 font-medium text-foreground",
             isCompact ? "text-xs" : "text-sm",
-            block.isDraft && "pr-5"
+            block.isDraft && "pr-5",
+            done && "opacity-60"
           )}>
-            {block.isDraft && <DraftTag replaces={!!block.replacesBlockId} />}
-            <span className={cn(replacedBy && "line-through")}>{block.title}</span>
+            {showsCheckCircle(block) && block.taskId && (
+              <TaskCheckCircle
+                taskId={block.taskId}
+                done={done}
+                color={blockColor(block)}
+                size={isCompact ? 12 : 14}
+              />
+            )}
+            <span className="truncate">
+              {block.isDraft && <DraftTag replaces={!!block.replacesBlockId} />}
+              <span className={cn((replacedBy || done) && "line-through")}>{block.title}</span>
+            </span>
           </p>
 
           {/* Time range - muted text, hide if too compact */}

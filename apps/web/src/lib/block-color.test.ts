@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   blockColor,
   blockSurface,
+  blockTaskDone,
+  showsCheckCircle,
   eventChipSurface,
   eventColor,
   hexToRgba,
@@ -18,11 +20,28 @@ describe("block colors", () => {
     expect(blockColor({ color: "" })).toBe("#3B82F6");
   });
 
-  it("tints the fill and edge", () => {
-    expect(blockSurface({ color: "#06B6D4" })).toEqual({
+  it("fills a block solidly and a draft palely", () => {
+    expect(blockSurface({ color: "#06B6D4", isDraft: false })).toEqual({
+      backgroundColor: "color-mix(in srgb, #06B6D4 32%, hsl(var(--background)))",
+      border: "1px solid rgba(6, 182, 212, 0.45)",
+    });
+    // A draft keeps its classes' dashed border; only the color is set.
+    expect(blockSurface({ color: "#06B6D4", isDraft: true })).toEqual({
       backgroundColor: "rgba(6, 182, 212, 0.15)",
       borderColor: "rgba(6, 182, 212, 0.6)",
     });
+  });
+
+  it("puts the ◯ only on a confirmed task block", () => {
+    expect(showsCheckCircle({ taskId: "t", isDraft: false })).toBe(true);
+    expect(showsCheckCircle({ taskId: null, isDraft: false })).toBe(false);
+    expect(showsCheckCircle({ taskId: "t", isDraft: true })).toBe(false);
+  });
+
+  it("reads the task's completion off the block", () => {
+    expect(blockTaskDone({ task: { completedAt: "2026-12-03T09:00:00Z" } })).toBe(true);
+    expect(blockTaskDone({ task: { completedAt: null } })).toBe(false);
+    expect(blockTaskDone({})).toBe(false);
   });
 });
 
@@ -35,11 +54,13 @@ describe("event colors", () => {
   it("draws replied events filled and invitations hollow", () => {
     const calendar = { color: "#fbe983" } as never;
     expect(eventChipSurface({ calendar, responseStatus: "accepted" })).toEqual({
-      backgroundColor: "rgba(251, 233, 131, 0.2)",
-      borderColor: "#fbe983",
+      backgroundColor: "rgba(251, 233, 131, 0.12)",
+      border: "none",
+      borderLeft: "3px solid #fbe983",
     });
     expect(eventChipSurface({ calendar, responseStatus: "needsAction" })).toMatchObject({
       boxShadow: "inset 0 0 0 1px #fbe983",
+      borderLeft: "3px solid #fbe983",
     });
   });
 });
