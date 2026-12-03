@@ -28,9 +28,11 @@ import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
 import { useWorkSessions } from "@/hooks/useWorkSessions";
 import {
   WorkSessionBlock,
+  sessionLayoutItem,
   sessionsOnDay,
 } from "@/components/calendar/work-session-block";
-import type { LayoutResult } from "@/components/calendar/event-layout";
+import type { LayoutItem, LayoutResult } from "@/components/calendar/event-layout";
+import { laneBox, layoutWithOverflow, maxLanesFor } from "@/lib/column-lanes";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
 import { dayKey } from "@/lib/mobile-drag";
 import {
@@ -60,11 +62,8 @@ import {
 } from "@/lib/block-color";
 import { TaskCheckCircle } from "@/components/calendar/task-check-circle";
 
-/**
- * Chips here aren't packed into lanes, so actual time always takes the right
- * half of the column and the planned block under it stays readable.
- */
-const ACTUAL_TIME_LANE: LayoutResult = { lane: 1, columnCount: 2 };
+/** Full width, for an item the lane layout has no entry for. */
+const FULL_LANE: LayoutResult = { lane: 0, columnCount: 1 };
 
 interface MobileMultiDayViewProps {
   /** Days to show side by side (3 for the 3-day view, 7 for the week). */
@@ -98,6 +97,25 @@ function chipStyle(day: Date, start: Date, end: Date, hourHeight: number) {
   );
   const height = Math.max(((endMins - topMins) / 60) * hourHeight, 16);
   return { top: (topMins / 60) * hourHeight, height };
+}
+
+/**
+ * An item's slot for the lane layout: clipped to the day and at least as
+ * tall as its chip is drawn, so a short chip doesn't overlap the next.
+ */
+function laneItem(
+  id: string,
+  day: Date,
+  start: Date,
+  end: Date,
+  hourHeight: number
+): LayoutItem {
+  const dayStart = startOfDay(day);
+  const dayEnd = endOfDay(day);
+  const s = start < dayStart ? dayStart : start;
+  const e = end > dayEnd ? dayEnd : end;
+  const minEnd = new Date(s.getTime() + (16 / hourHeight) * 3_600_000);
+  return { id, start: s, end: e > minEnd ? e : minEnd };
 }
 
 /**
@@ -181,6 +199,9 @@ export function MobileMultiDayView({
   const columnWidth =
     ((scrollRef.current?.clientWidth ?? window.innerWidth) - 40) / days.length;
   const withHandles = showsResizeHandles(columnWidth);
+  // Items at the same time sit side by side, as on the desktop; a narrow
+  // column gives up after a few lanes and shows `+N`.
+  const maxLanes = maxLanesFor(columnWidth);
 
   // Scroll to the working day (08:00) on mount, like the day view does.
   React.useEffect(() => {
@@ -251,6 +272,34 @@ export function MobileMultiDayView({
             const dayBlocks = blocks.filter((block) =>
               isSameDay(new Date(block.startTime), day)
             );
+            const daySessions = sessionsOnDay(sessions, day);
+            const { lanes, overflows } = layoutWithOverflow(
+              [
+                ...dayEvents.map((event) =>
+                  laneItem(
+                    `event:${event.id}`,
+                    day,
+                    new Date(event.startTime),
+                    new Date(event.endTime),
+                    hourHeight
+                  )
+                ),
+                ...dayBlocks.map((block) =>
+                  laneItem(
+                    `block:${block.id}`,
+                    day,
+                    new Date(block.startTime),
+                    new Date(block.endTime),
+                    hourHeight
+                  )
+                ),
+                ...daySessions.map((session) => {
+                  const slot = sessionLayoutItem(session, day);
+                  return laneItem(slot.id, day, slot.start, slot.end, hourHeight);
+                }),
+              ],
+              maxLanes
+            );
             const nowTop = isToday(day)
               ? (minutesFromTop(day, new Date()) / 60) * hourHeight
               : null;
@@ -275,6 +324,9 @@ export function MobileMultiDayView({
                 ))}
 
                 {dayBlocks.map((block) => {
+                  const lane = lanes.get(`block:${block.id}`);
+                  if (!lane && selection.selectedId !== block.id) return null;
+                  const box = laneBox(lane ?? FULL_LANE);
                   const { top, height } = chipStyle(
                     day,
                     new Date(block.startTime),
@@ -314,11 +366,11 @@ export function MobileMultiDayView({
                       // Same tint and edge as the day view's TimeBlock.
                       style={{
                         ...blockSurface(block),
-                        ...(block.isDraft ? {} : { top, height }),
+                        ...(block.isDraft ? {} : { top, height, ...box }),
                       }}
                       className={cn(
-                        "absolute inset-x-0.5 z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
-                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-y-0 pr-5"),
+                        "absolute z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
+                        block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-0 pr-5"),
                         isSelected && SELECTED_BLOCK_CLASS,
                         drag?.eventId === dragId && "opacity-40"
                       )}
@@ -357,8 +409,8 @@ export function MobileMultiDayView({
                   return (
                     <div
                       key={block.id}
-                      className={cn("absolute inset-x-0 z-10", isSelected && "z-40")}
-                      style={{ top, height }}
+                      className={cn("absolute z-10", isSelected && "z-40")}
+                      style={{ top, height, ...box }}
                     >
                       {chip}
                       {!isSelected && (
@@ -373,6 +425,8 @@ export function MobileMultiDayView({
                 })}
 
                 {dayEvents.map((event) => {
+                  const lane = lanes.get(`event:${event.id}`);
+                  if (!lane) return null;
                   const { top, height } = chipStyle(
                     day,
                     new Date(event.startTime),
@@ -385,9 +439,9 @@ export function MobileMultiDayView({
                       onClick={() => onEventClick(event)}
                       // The calendar's color, as in the day view; an
                       // unanswered invitation is drawn hollow.
-                      style={{ top, height, ...eventChipSurface(event) }}
+                      style={{ top, height, ...laneBox(lane), ...eventChipSurface(event) }}
                       className={cn(
-                        "absolute inset-x-0.5 z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[10px] leading-tight text-foreground active:brightness-95",
+                        "absolute z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[10px] leading-tight text-foreground active:brightness-95",
                         declinedEventClass(event)
                       )}
                     >
@@ -396,15 +450,41 @@ export function MobileMultiDayView({
                   );
                 })}
 
-                {sessionsOnDay(sessions, day).map((session) => (
-                  <WorkSessionBlock
-                    key={session.id}
-                    session={session}
-                    displayDate={day}
-                    blocks={blocks}
-                    layout={ACTUAL_TIME_LANE}
-                  />
-                ))}
+                {daySessions.map((session) => {
+                  const lane = lanes.get(`session:${session.id}`);
+                  if (!lane) return null;
+                  return (
+                    <WorkSessionBlock
+                      key={session.id}
+                      session={session}
+                      displayDate={day}
+                      blocks={blocks}
+                      layout={lane}
+                    />
+                  );
+                })}
+
+                {/* What the column had no lane for; the day view shows all. */}
+                {overflows.map((overflow) => {
+                  const { top } = chipStyle(
+                    day,
+                    overflow.start,
+                    overflow.start,
+                    hourHeight
+                  );
+                  return (
+                    <button
+                      key={overflow.hiddenIds[0]}
+                      type="button"
+                      onClick={() => onSelectDate(day)}
+                      aria-label={`겹친 항목 ${overflow.hiddenIds.length}개 더 보기`}
+                      className="absolute right-0.5 z-20 rounded-full bg-foreground/80 px-1 text-[9px] font-semibold leading-4 text-background tabular-nums active:bg-foreground"
+                      style={{ top: top + 1 }}
+                    >
+                      +{overflow.hiddenIds.length}
+                    </button>
+                  );
+                })}
 
                 {/* The selected block's handles, following it while it drags. */}
                 {selectedBlock && withHandles && (() => {
@@ -418,12 +498,15 @@ export function MobileMultiDayView({
                     ds?.previewEnd ?? new Date(selectedBlock.endTime),
                     hourHeight
                   );
+                  const box = laneBox(
+                    (!ds && lanes.get(`block:${selectedBlock.id}`)) || FULL_LANE
+                  );
                   return (
                     <BlockHandles
                       top={top}
                       height={height}
-                      left="2px"
-                      width="calc(100% - 4px)"
+                      left={box.left}
+                      width={box.width}
                       onHandleTouchStart={(edge, e) =>
                         touchDrag.handleTouchStart(
                           dragId,
