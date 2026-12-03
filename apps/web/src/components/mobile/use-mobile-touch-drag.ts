@@ -60,7 +60,8 @@ export interface MobileEventDragState {
   timelineEl: HTMLElement;
   /** Its bounding top at drag start (already scroll-adjusted). */
   timelineTopAtStart: number;
-  /** Y of the touch at drag-start, used to compute pixel deltas. */
+  /** Touch at drag-start, used to compute pixel deltas. */
+  startX: number;
   startY: number;
   initialStart: Date;
   initialEnd: Date;
@@ -177,14 +178,9 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
 
   React.useEffect(() => cancelPending, [cancelPending]);
 
-  /**
-   * Wire onto the item's onTouchStart with its id, day and current
-   * times. Stages the long-press timer; on fire, the rest of the
-   * gesture is handled by the document listeners below.
-   */
   const beginDrag = React.useCallback(
     (
-      p: Omit<PendingPress, "timer" | "startX">,
+      p: Omit<PendingPress, "timer">,
       immediate: boolean
     ) => {
       crossDayRef.current = p.crossDay && p.mode === "move";
@@ -196,6 +192,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         dayDate: p.dayDate,
         timelineEl: p.timelineEl,
         timelineTopAtStart: p.timelineEl.getBoundingClientRect().top,
+        startX: p.startX,
         startY: p.startY,
         initialStart: p.initialStart,
         initialEnd: p.initialEnd,
@@ -208,6 +205,12 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     []
   );
 
+  /**
+   * Wire onto the item's onTouchStart with its id, day and current
+   * times. Stages the long-press timer (or, with
+   * `immediate`, starts at once); then the rest of the
+   * gesture is handled by the document listeners below.
+   */
   const handleTouchStart = React.useCallback(
     (
       eventId: string,
@@ -235,6 +238,7 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         timelineEl,
         crossDay: opts?.crossDay ?? false,
         mode: opts?.mode ?? "move",
+        startX: touch.clientX,
         startY: touch.clientY,
       };
       if (opts?.immediate) {
@@ -243,7 +247,6 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       }
       pendingRef.current = {
         ...press,
-        startX: touch.clientX,
         timer: setTimeout(() => {
           const pending = pendingRef.current;
           if (!pending) return;
@@ -380,10 +383,21 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     };
     frame = requestAnimationFrame(tick);
 
+    // A touch that starts the drag at once (a selected block) holds still
+    // until the finger really travels, so a shaky tap moves nothing.
+    let engaged = dragStateRef.current?.immediate !== true;
     const handleMove = (e: TouchEvent) => {
       const touch = e.touches[0];
       if (!touch) return;
       e.preventDefault();
+      if (!engaged) {
+        const ds = dragStateRef.current;
+        if (!ds) return;
+        const dx = touch.clientX - ds.startX;
+        const dy = touch.clientY - ds.startY;
+        if (dx * dx + dy * dy <= SCROLL_ABORT_PX * SCROLL_ABORT_PX) return;
+        engaged = true;
+      }
       lastTouch = { x: touch.clientX, y: touch.clientY };
       updatePreview(touch.clientX, touch.clientY);
     };
