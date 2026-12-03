@@ -33,7 +33,12 @@ import {
   useUpdateCalendarEvent,
 } from "@/hooks/useCalendars";
 import { CalendarZoomControls } from "@/components/calendar/calendar-zoom-controls";
-import { useMobileTouchDrag } from "./use-mobile-touch-drag";
+import {
+  NO_TOUCH_CALLOUT_STYLE,
+  suppressTouchContextMenu,
+  useMobileTouchDrag,
+} from "./use-mobile-touch-drag";
+import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
 import { getSwipeDirection, shiftDateBySwipe } from "@/lib/swipe-nav";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import { eventSurface } from "@/lib/event-response";
@@ -236,12 +241,20 @@ export function MobileCalendarView({
     return m;
   }, [calendarsList, accountProviderById]);
 
-  // Long-press-to-drag for external events. Same write-back path the
-  // desktop uses — useUpdateCalendarEvent handles optimistic update +
-  // rollback + cross-range invalidation.
+  // Long-press-to-drag for external events and time blocks (drafts
+  // included). Events use the desktop's write-back path —
+  // useUpdateCalendarEvent handles optimistic update + rollback +
+  // cross-range invalidation; blocks save like a desktop block move.
   const updateCalendarEvent = useUpdateCalendarEvent();
+  const commitBlockMove = useMobileBlockMove();
   const touchDrag = useMobileTouchDrag({
     onCommit: (eventId, startTime, endTime) => {
+      if (eventId.startsWith(BLOCK_DRAG_PREFIX)) {
+        const blockId = eventId.slice(BLOCK_DRAG_PREFIX.length);
+        const block = timeBlocks.find((b) => b.id === blockId);
+        if (block) commitBlockMove(block, startTime, endTime);
+        return;
+      }
       updateCalendarEvent.mutate({
         id: eventId,
         rangeFrom: fromDate,
@@ -597,11 +610,13 @@ export function MobileCalendarView({
                 // this element via element.closest() so it can compute
                 // pixel-to-time math against the right rect.
                 data-mobile-timeline
+                data-day={format(selectedDate, "yyyy-MM-dd")}
                 className={cn(
                   "relative flex-1",
                   "touch-pan-y",
                   isToday && "bg-accent/5"
                 )}
+                style={NO_TOUCH_CALLOUT_STYLE}
               >
                 {/* Hour grid lines */}
                 {hours.map((hour) => (
@@ -725,19 +740,48 @@ export function MobileCalendarView({
                   })()}
 
                 {/* Time blocks */}
+                {/* Time blocks. Long-press drags them like events; the
+                wrapper adds no box (`contents`), it only carries the touch
+                handlers so TimeBlock stays the desktop component. The ✓ on
+                a draft stops its own touches, so pressing it never drags. */}
                 {!isLoading &&
-                  dayBlocks.map((block) => (
-                    <TimeBlock
-                      key={block.id}
-                      block={block}
-                      dayBlocks={dayBlocks}
-                      layout={
-                        itemLayouts.get(`block:${block.id}`) ?? DEFAULT_LAYOUT
-                      }
-                      onClick={() => onBlockClick?.(block)}
-                      onViewTask={onViewTask}
-                    />
-                  ))}
+                  dayBlocks.map((block) => {
+                    const dragId = `${BLOCK_DRAG_PREFIX}${block.id}`;
+                    return (
+                      <div
+                        key={block.id}
+                        className="contents"
+                        {...suppressTouchContextMenu}
+                        onTouchStart={(e) =>
+                          touchDrag.handleTouchStart(
+                            dragId,
+                            selectedDate,
+                            new Date(block.startTime),
+                            new Date(block.endTime),
+                            e
+                          )
+                        }
+                        onTouchMove={touchDrag.handleTouchMove}
+                        onTouchEnd={touchDrag.handleTouchEnd}
+                        onTouchCancel={touchDrag.handleTouchEnd}
+                      >
+                        <TimeBlock
+                          block={block}
+                          dayBlocks={dayBlocks}
+                          layout={
+                            itemLayouts.get(`block:${block.id}`) ??
+                            DEFAULT_LAYOUT
+                          }
+                          isDragging={touchDrag.dragState?.eventId === dragId}
+                          onClick={() => {
+                            if (touchDrag.shouldSuppressClick()) return;
+                            onBlockClick?.(block);
+                          }}
+                          onViewTask={onViewTask}
+                        />
+                      </div>
+                    );
+                  })}
 
                 {/* Actual time worked, next to the planned blocks */}
                 {!isLoading &&

@@ -7,21 +7,37 @@ import {
   movedBlockStartMinutes,
   movedBlockTopPx,
 } from "@/lib/calendar-drag";
+import { columnIndexAtX, edgeScrollDelta, parseDayKey } from "@/lib/mobile-drag";
 
 /** ms to wait before a hold becomes a drag instead of a tap. */
 const LONG_PRESS_MS = 400;
 /** px the finger can wander pre-long-press before we abort (treat as scroll). */
 const SCROLL_ABORT_PX = 10;
+/** ms after a drag during which the trailing tap must not open anything. */
+const CLICK_SUPPRESS_MS = 400;
 
 function minutesFromMidnight(d: Date): number {
   return d.getHours() * 60 + d.getMinutes();
 }
 
+/**
+ * iOS: no callout menu, magnifier or text selection under a long press.
+ * Spread onto every surface a block or event can be long-pressed on.
+ */
+export const NO_TOUCH_CALLOUT_STYLE: React.CSSProperties = {
+  WebkitTouchCallout: "none",
+  WebkitUserSelect: "none",
+  userSelect: "none",
+};
+
 export interface MobileEventDragState {
+  /** Whatever the caller passed in: an event id or a prefixed block id. */
   eventId: string;
-  /** Day this event lives on. */
+  /** Day the item started on. */
+  originDay: Date;
+  /** Day column the item would land in now. */
   dayDate: Date;
-  /** The timeline-content element; its live top maps Y to time. */
+  /** The origin column; its live top maps Y to time. */
   timelineEl: HTMLElement;
   /** Its bounding top at drag start (already scroll-adjusted). */
   timelineTopAtStart: number;
@@ -45,30 +61,52 @@ interface PendingPress {
   initialStart: Date;
   initialEnd: Date;
   timelineEl: HTMLElement;
+  crossDay: boolean;
   startX: number;
   startY: number;
   timer: ReturnType<typeof setTimeout>;
 }
 
+/** The day column (`[data-mobile-timeline][data-day]`) under a finger. */
+function columnAt(
+  origin: HTMLElement,
+  clientX: number,
+  clientY: number
+): HTMLElement {
+  const hit = document
+    .elementFromPoint(clientX, clientY)
+    ?.closest<HTMLElement>("[data-mobile-timeline][data-day]");
+  if (hit) return hit;
+  // Off the columns (hour gutter, header, screen edge): the nearest one.
+  const root = origin.closest<HTMLElement>("[data-mobile-columns]");
+  if (!root) return origin;
+  const columns = Array.from(
+    root.querySelectorAll<HTMLElement>("[data-mobile-timeline][data-day]")
+  );
+  const index = columnIndexAtX(
+    columns.map((c) => {
+      const r = c.getBoundingClientRect();
+      return { left: r.left, right: r.right };
+    }),
+    clientX
+  );
+  return columns[index] ?? origin;
+}
+
 /**
- * Long-press-to-drag for mobile calendar events.
+ * Long-press-to-drag for the mobile calendar: external events, time
+ * blocks and drafts, in the 1-day timeline and the 3-day / week columns.
  *
- * Touch UX is fundamentally different from mouse:
- * - Tap = open the detail sheet (existing onClick still fires).
- * - Long-press (~400ms still finger) = enter drag mode. Once in drag
- *   mode, subsequent touchmove events update the live preview and
- *   call preventDefault to stop the timeline from scrolling under
- *   the finger.
- * - If the finger MOVES more than ~10px during the pre-long-press
- *   window, we abort the timer — that was a scroll attempt, not a
- *   drag attempt, so we let the browser handle the scroll natively.
- * - Lift finger after a real drag → commit. Lift finger before the
- *   timer fires → it's a tap → onClick fires from the chip's React
- *   handler (this hook doesn't intercept that path).
- *
- * Same-day-only for now. Cross-day touch drag is plausible (find the
- * day-column the finger ended on via elementFromPoint) but mobile is
- * single-day, so it's moot here.
+ * - Tap = open the detail sheet (the item's own onClick still fires).
+ * - Long-press (~400ms still finger) = enter drag mode. Subsequent
+ *   touchmoves update the live preview and preventDefault so the
+ *   timeline doesn't scroll under the finger. Near the viewport's top
+ *   or bottom edge the timeline scrolls by itself.
+ * - Moving more than ~10px before the long-press fires aborts it: that
+ *   was a scroll, so the browser keeps it.
+ * - With `crossDay`, sideways travel moves the item to the day column
+ *   under the finger (3-day and week views).
+ * - Lift after a real drag → commit, and the trailing tap is swallowed.
  */
 export function useMobileTouchDrag(options: MobileTouchDragOptions) {
   const hourHeight = useHourHeight("mobile");
@@ -77,23 +115,17 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
   const [dragState, setDragState] =
     React.useState<MobileEventDragState | null>(null);
   const dragStateRef = React.useRef<MobileEventDragState | null>(null);
-  React.useEffect(() => {
-    dragStateRef.current = dragState;
-  }, [dragState]);
-  // Mirror useCalendarDnd's justEndedDrag flag so the chip's onClick
-  // can suppress the trailing synthetic click after a real drag.
-  // setTimeout(0) defers the clear past the click event in the same
-  // task — same pattern as the desktop path.
+  dragStateRef.current = dragState;
+  const crossDayRef = React.useRef(false);
+  // Set when a drag ends; taps until then are the drag's own trailing
+  // click. A ref, not state, so the click handler reads it in time.
+  const suppressClickUntilRef = React.useRef(0);
   const [justEndedDrag, setJustEndedDrag] = React.useState(false);
 
   // Latest options via ref so global listeners don't need to re-bind.
   const optionsRef = React.useRef(options);
-  React.useEffect(() => {
-    optionsRef.current = options;
-  }, [options]);
+  optionsRef.current = options;
 
-  // Tracks an in-flight long-press timer between touchstart and the
-  // moment the timer fires (or the user lifts / scrolls).
   const pendingRef = React.useRef<PendingPress | null>(null);
 
   const cancelPending = React.useCallback(() => {
@@ -103,12 +135,12 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     }
   }, []);
 
+  React.useEffect(() => cancelPending, [cancelPending]);
+
   /**
-   * Wire onto the chip's onTouchStart. Pass the event id, day, and
-   * its current start/end times. The hook stages a long-press timer;
-   * on fire, it enters drag mode and the rest of the gesture is
-   * handled by the global touchmove/touchend listeners installed
-   * below via useEffect.
+   * Wire onto the item's onTouchStart with its id, day and current
+   * times. Stages the long-press timer; on fire, the rest of the
+   * gesture is handled by the document listeners below.
    */
   const handleTouchStart = React.useCallback(
     (
@@ -116,12 +148,14 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       dayDate: Date,
       eventStart: Date,
       eventEnd: Date,
-      e: React.TouchEvent
+      e: React.TouchEvent,
+      opts?: { crossDay?: boolean }
     ) => {
       const touch = e.touches[0];
-      if (!touch) return;
-      // The timeline content div is the element that owns Y → time
-      // mapping; we walk up via `data-mobile-timeline`.
+      if (!touch || e.touches.length > 1) {
+        cancelPending();
+        return;
+      }
       const timelineEl = (e.currentTarget as HTMLElement).closest<HTMLElement>(
         "[data-mobile-timeline]"
       );
@@ -133,50 +167,47 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
         initialStart: eventStart,
         initialEnd: eventEnd,
         timelineEl,
+        crossDay: opts?.crossDay ?? false,
         startX: touch.clientX,
         startY: touch.clientY,
         timer: setTimeout(() => {
-          // Long-press fired → enter drag mode. Capture the
-          // timeline rect now so subsequent moves can compute Y
-          // relative to the right element.
           const pending = pendingRef.current;
           if (!pending) return;
-          const timelineTopAtStart =
-            pending.timelineEl.getBoundingClientRect().top;
-          // Light haptic feedback (Android / iOS Safari support
-          // varies — silently no-op when missing).
+          pendingRef.current = null;
           try {
             navigator.vibrate?.(15);
           } catch {
             /* ignore */
           }
+          crossDayRef.current = pending.crossDay;
           setDragState({
             eventId: pending.eventId,
+            originDay: pending.dayDate,
             dayDate: pending.dayDate,
             timelineEl: pending.timelineEl,
-            timelineTopAtStart,
+            timelineTopAtStart: pending.timelineEl.getBoundingClientRect().top,
             startY: pending.startY,
             initialStart: pending.initialStart,
             initialEnd: pending.initialEnd,
             previewStart: pending.initialStart,
             previewEnd: pending.initialEnd,
           });
-          pendingRef.current = null;
         }, LONG_PRESS_MS),
       };
     },
     [cancelPending]
   );
 
-  // Pre-long-press touchmove handler — lives on the chip itself so
-  // it can decide "this is a scroll, not a drag" before we lock
-  // scrolling. Once drag starts, the global listeners take over.
+  // Pre-long-press: a finger that wanders is scrolling, not dragging.
   const handleTouchMove = React.useCallback(
     (e: React.TouchEvent) => {
       const pending = pendingRef.current;
       if (!pending) return;
       const touch = e.touches[0];
-      if (!touch) return;
+      if (!touch || e.touches.length > 1) {
+        cancelPending();
+        return;
+      }
       const dx = touch.clientX - pending.startX;
       const dy = touch.clientY - pending.startY;
       if (dx * dx + dy * dy > SCROLL_ABORT_PX * SCROLL_ABORT_PX) {
@@ -190,26 +221,31 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     cancelPending();
   }, [cancelPending]);
 
-  // Global touchmove + touchend installed only while dragging. We
-  // need passive:false on touchmove so we can preventDefault to
-  // stop the timeline from scrolling under the finger.
+  /** True while a tap should be ignored: during a drag and just after one. */
+  const shouldSuppressClick = React.useCallback(
+    () =>
+      dragStateRef.current !== null ||
+      Date.now() < suppressClickUntilRef.current,
+    []
+  );
+
+  // Document listeners while dragging. touchmove needs passive:false to
+  // preventDefault the timeline's scroll.
   const isDragging = dragState !== null;
   React.useEffect(() => {
     if (!isDragging) return;
+    let lastTouch: { x: number; y: number } | null = null;
+    let frame = 0;
 
-    const handleMove = (e: TouchEvent) => {
+    const updatePreview = (clientX: number, clientY: number) => {
       const ds = dragStateRef.current;
       if (!ds) return;
-      const touch = e.touches[0];
-      if (!touch) return;
-      e.preventDefault();
-      const originalDuration = differenceInMinutes(
-        ds.initialEnd,
-        ds.initialStart
-      );
-      // The timeline sits inside the scroll viewport, so its live
-      // bounding top already includes scrolling; adding scrollTop again
-      // moved blocks up by the scroll offset.
+      const column = crossDayRef.current
+        ? columnAt(ds.timelineEl, clientX, clientY)
+        : ds.timelineEl;
+      const day = parseDayKey(column.dataset.day) ?? ds.dayDate;
+      const duration = differenceInMinutes(ds.initialEnd, ds.initialStart);
+      // Column tops already move with the scroll viewport: no scrollTop.
       const initialTopPx =
         ((minutesFromMidnight(ds.initialStart) - TIMELINE_START_HOUR * 60) /
           60) *
@@ -217,48 +253,78 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
       const newTopPx = movedBlockTopPx({
         startClientY: ds.startY,
         startColumnTop: ds.timelineTopAtStart,
-        clientY: touch.clientY,
-        columnTop: ds.timelineEl.getBoundingClientRect().top,
+        clientY,
+        columnTop: column.getBoundingClientRect().top,
         initialTopPx,
       });
-      const snappedStart = atDayMinutes(
-        ds.dayDate,
-        movedBlockStartMinutes(newTopPx, hourHeightRef.current, originalDuration)
+      const previewStart = atDayMinutes(
+        day,
+        movedBlockStartMinutes(newTopPx, hourHeightRef.current, duration)
       );
-      const previewStart = snappedStart;
-      const previewEnd = addMinutes(snappedStart, originalDuration);
-      setDragState((prev) =>
-        prev ? { ...prev, previewStart, previewEnd } : prev
-      );
+      if (
+        previewStart.getTime() === ds.previewStart.getTime() &&
+        day.getTime() === ds.dayDate.getTime()
+      ) {
+        return;
+      }
+      const next = {
+        ...ds,
+        dayDate: day,
+        previewStart,
+        previewEnd: addMinutes(previewStart, duration),
+      };
+      dragStateRef.current = next;
+      setDragState(next);
     };
 
-    const handleEnd = () => {
+    // Edge auto-scroll: while the finger rests near the viewport's top or
+    // bottom, scroll a little each frame and re-place the preview.
+    const viewport = dragStateRef.current?.timelineEl.closest<HTMLElement>(
+      "[data-radix-scroll-area-viewport]"
+    );
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
+      if (!viewport || !lastTouch) return;
+      const rect = viewport.getBoundingClientRect();
+      const delta = edgeScrollDelta(lastTouch.y, rect.top, rect.bottom);
+      if (delta === 0) return;
+      const before = viewport.scrollTop;
+      viewport.scrollTop = before + delta;
+      if (viewport.scrollTop !== before) {
+        updatePreview(lastTouch.x, lastTouch.y);
+      }
+    };
+    frame = requestAnimationFrame(tick);
+
+    const handleMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      e.preventDefault();
+      lastTouch = { x: touch.clientX, y: touch.clientY };
+      updatePreview(touch.clientX, touch.clientY);
+    };
+
+    const finish = (commit: boolean) => {
       const ds = dragStateRef.current;
       if (!ds) return;
-      const moved =
-        ds.previewStart.getTime() !== ds.initialStart.getTime();
-      // Only commit if the preview actually shifted (long-press hold
-      // without movement is a no-op, not a drag).
-      if (moved) {
-        optionsRef.current.onCommit(
-          ds.eventId,
-          ds.previewStart,
-          ds.previewEnd
-        );
-        setJustEndedDrag(true);
-        setTimeout(() => setJustEndedDrag(false), 0);
+      // A hold without movement is not a drag.
+      if (commit && ds.previewStart.getTime() !== ds.initialStart.getTime()) {
+        optionsRef.current.onCommit(ds.eventId, ds.previewStart, ds.previewEnd);
       }
+      suppressClickUntilRef.current = Date.now() + CLICK_SUPPRESS_MS;
+      setJustEndedDrag(true);
+      setTimeout(() => setJustEndedDrag(false), CLICK_SUPPRESS_MS);
+      dragStateRef.current = null;
       setDragState(null);
     };
-
-    const handleCancel = () => {
-      setDragState(null);
-    };
+    const handleEnd = () => finish(true);
+    const handleCancel = () => finish(false);
 
     document.addEventListener("touchmove", handleMove, { passive: false });
     document.addEventListener("touchend", handleEnd);
     document.addEventListener("touchcancel", handleCancel);
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("touchmove", handleMove);
       document.removeEventListener("touchend", handleEnd);
       document.removeEventListener("touchcancel", handleCancel);
@@ -272,7 +338,28 @@ export function useMobileTouchDrag(options: MobileTouchDragOptions) {
     handleTouchEnd,
     /** True for the duration of any active drag — used for visual feedback. */
     isDragging,
-    /** True briefly after a drag commits — gates the chip's onClick. */
+    /** True briefly after a drag ends — gates the chip's onClick. */
     justEndedDrag,
+    shouldSuppressClick,
   };
 }
+
+/**
+ * Handlers that keep a mobile block's long press for our drag: the
+ * block's Radix context menu opens on a touch long-press of its own
+ * (and Android fires `contextmenu`), which would pop up mid-drag.
+ * Capture-phase so they run before the block's own handlers.
+ */
+let lastPointerWasTouch = false;
+export const suppressTouchContextMenu = {
+  onPointerDownCapture: (e: React.PointerEvent) => {
+    lastPointerWasTouch = e.pointerType !== "mouse";
+    if (lastPointerWasTouch) e.stopPropagation();
+  },
+  onContextMenuCapture: (e: React.MouseEvent) => {
+    // A mouse right-click keeps its menu.
+    if (!lastPointerWasTouch) return;
+    e.preventDefault();
+    e.stopPropagation();
+  },
+};
