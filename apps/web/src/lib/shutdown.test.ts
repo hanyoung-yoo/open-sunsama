@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barScale, barTicks, compareToEstimate, minsByTask, totalMins } from "./shutdown";
+import { barScale, barTicks, compareToEstimate, minsByTask, retroAction, totalMins } from "./shutdown";
 
 const s = (taskId: string, a: string, b: string) => ({ taskId, startedAt: a, endedAt: b });
 
@@ -25,5 +25,21 @@ describe("shutdown helpers", () => {
     expect(compareToEstimate(40, 30)).toBe("over");
     expect(compareToEstimate(20, 30)).toBe("under");
     expect(compareToEstimate(31, 30)).toBe("on");
+  });
+});
+
+describe("retroAction", () => {
+  const dates = { tomorrow: "2026-12-04", nextWeek: "2026-12-10" };
+  it("carries to tomorrow, next week or the backlog with the chip as reason", () => {
+    expect(retroAction("tomorrow", "돌발일정", dates)).toEqual({ type: "carry", scheduledDate: "2026-12-04", chips: ["돌발일정"] });
+    expect(retroAction("next_week", null, dates)).toEqual({ type: "carry", scheduledDate: "2026-12-10", chips: [] });
+    expect(retroAction("backlog", undefined, dates)).toEqual({ type: "carry", scheduledDate: null, chips: [] });
+  });
+  it("drops as won't-do with or without a chip", () => {
+    expect(retroAction("wont_do", "우선순위밀림", dates)).toEqual({ type: "wont_do", chips: ["우선순위밀림"] });
+    expect(retroAction("wont_do", null, dates)).toEqual({ type: "wont_do", chips: [] });
+  });
+  it("archives without a reason", () => {
+    expect(retroAction("archive", "x", dates)).toEqual({ type: "archive" });
   });
 });

@@ -14,15 +14,19 @@ import { toast } from "@/hooks/use-toast";
 import { formatMins } from "@/lib/planning";
 import {
   DAY_EMOJIS,
+  DISPOSITION_LABELS,
   barScale,
   barTicks,
   compareToEstimate,
   minsByTask,
+  retroAction,
   totalMins,
+  type Disposition,
 } from "@/lib/shutdown";
+import { useCarryOver, useWontDoTask } from "@/hooks/useMetacognition";
+import { ReasonPicker } from "@/components/metacognition/reason-picker";
 
 const STEPS = ["오늘 돌아보기", "끝내지 못한 일", "회고"] as const;
-type Disposition = "tomorrow" | "next_week" | "backlog" | "archive";
 
 export default function ShutdownPage() {
   const { date } = useParams({ from: "/app/shutdown/$date" });
@@ -38,6 +42,8 @@ export default function ShutdownPage() {
   const { data: saved } = useDailyWrap(date);
   const saveWrap = useSaveDailyWrap(date);
   const updateTask = useUpdateTask();
+  const carryOver = useCarryOver();
+  const wontDo = useWontDoTask();
 
   const worked = React.useMemo(() => minsByTask(sessions), [sessions]);
   const total = totalMins(sessions);
@@ -58,6 +64,8 @@ export default function ShutdownPage() {
   const unfinished = tasks.filter((t) => !t.completedAt);
   const [dispo, setDispo] = React.useState<Record<string, Disposition>>({});
   const dispoOf = (id: string): Disposition => dispo[id] ?? "tomorrow";
+  // One optional reason chip per unfinished task; tapping it again clears it.
+  const [reasonChip, setReasonChip] = React.useState<Record<string, string | null>>({});
 
   const completed = tasks.filter((t) => t.completedAt);
   const [notes, setNotes] = React.useState<string | null>(null);
@@ -69,13 +77,18 @@ export default function ShutdownPage() {
 
   const applyDispositions = async () => {
     for (const t of unfinished) {
-      const d = dispoOf(t.id);
-      const data =
-        d === "tomorrow" ? { scheduledDate: tomorrow }
-        : d === "next_week" ? { scheduledDate: nextWeek }
-        : d === "backlog" ? { scheduledDate: null }
-        : { archivedAt: new Date().toISOString() };
-      await updateTask.mutateAsync({ id: t.id, data });
+      const action = retroAction(dispoOf(t.id), reasonChip[t.id], { tomorrow, nextWeek });
+      if (action.type === "carry") {
+        await carryOver.mutateAsync({
+          taskId: t.id,
+          scheduledDate: action.scheduledDate,
+          reason: { chips: action.chips },
+        });
+      } else if (action.type === "wont_do") {
+        await wontDo.mutateAsync({ taskId: t.id, reason: { chips: action.chips } });
+      } else {
+        await updateTask.mutateAsync({ id: t.id, data: { archivedAt: new Date().toISOString() } });
+      }
     }
   };
 
@@ -155,30 +168,50 @@ export default function ShutdownPage() {
       {step === 1 && (
         <section>
           <h2 className="text-xl font-semibold">끝내지 못한 할 일</h2>
-          <p className="mb-5 mt-1 text-sm text-muted-foreground">각각 어디로 보낼지 정하세요. 하루 마무리를 끝내면 옮겨져요.</p>
+          <p className="mb-5 mt-1 text-sm text-muted-foreground">
+            각각 어디로 보낼지 정하고, 못 끝낸 이유를 한 번 눌러 남기세요(건너뛰어도 돼요). 하루 마무리를 끝내면 옮겨져요.
+          </p>
           {unfinished.length === 0 ? (
             <p className="rounded-lg border border-dashed border-border/60 px-3 py-6 text-center text-sm text-muted-foreground">모두 끝냈어요. 잘했어요.</p>
           ) : (
             <ul className="divide-y divide-border/60 rounded-lg border border-border/60">
               {unfinished.map((t) => (
-                <li key={t.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                  <span className="min-w-0 flex-1 truncate text-sm">{t.title}</span>
-                  <div role="radiogroup" aria-label={`${t.title}의 이동 위치`} className="flex gap-1">
-                    {([["tomorrow", "내일"], ["next_week", "다음 주"], ["backlog", "백로그"], ["archive", "보관"]] as const).map(([v, label]) => (
-                      <button
-                        key={v}
-                        role="radio"
-                        aria-checked={dispoOf(t.id) === v}
-                        onClick={() => setDispo((d) => ({ ...d, [t.id]: v }))}
-                        className={cn(
-                          "rounded-md px-2 py-1 text-xs",
-                          dispoOf(t.id) === v ? "bg-primary text-primary-foreground" : "bg-muted/60 text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
+                <li key={t.id} className="space-y-2 px-3 py-2" data-testid="retro-row">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="min-w-0 flex-1 truncate text-sm">
+                      {t.title}
+                      {(t.rolloverCount ?? 0) > 0 && (
+                        <span className="ml-1.5 text-[11px] text-muted-foreground" title="이월된 횟수">
+                          이월 {t.rolloverCount}회
+                        </span>
+                      )}
+                    </span>
+                    <div role="radiogroup" aria-label={`${t.title}의 이동 위치`} className="flex flex-wrap gap-1">
+                      {DISPOSITION_LABELS.map(([v, label]) => (
+                        <button
+                          key={v}
+                          role="radio"
+                          aria-checked={dispoOf(t.id) === v}
+                          onClick={() => setDispo((d) => ({ ...d, [t.id]: v }))}
+                          className={cn(
+                            "rounded-md px-2 py-1 text-xs",
+                            dispoOf(t.id) === v ? "bg-primary text-primary-foreground" : "bg-muted/60 text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
+                  {dispoOf(t.id) !== "archive" && (
+                    <ReasonPicker
+                      size="sm"
+                      selected={reasonChip[t.id] ?? null}
+                      onPick={(chip) =>
+                        setReasonChip((r) => ({ ...r, [t.id]: r[t.id] === chip ? null : chip }))
+                      }
+                    />
+                  )}
                 </li>
               ))}
             </ul>
