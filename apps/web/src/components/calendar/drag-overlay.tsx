@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { formatDuration } from "@/lib/utils";
 import type { DragState, DropPreview } from "@/hooks/useCalendarDnd";
 import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
+import { blockColor, eventColor } from "@/lib/block-color";
 
 interface DragOverlayProps {
   dragState: DragState | null;
@@ -144,6 +145,7 @@ interface BlockDragPreviewProps {
 
 function BlockDragPreview({ block, dropPreview, dragType }: BlockDragPreviewProps) {
   const isResizing = dragType === "resize-top" || dragType === "resize-bottom";
+  const color = blockColor(block);
 
   return (
     <div
@@ -152,15 +154,15 @@ function BlockDragPreview({ block, dropPreview, dragType }: BlockDragPreviewProp
         "animate-in fade-in-0 zoom-in-95 duration-150"
       )}
       style={{
-        backgroundColor: block.color ?? "hsl(var(--card))",
-        borderColor: block.color ?? "hsl(var(--border))",
+        backgroundColor: color,
+        borderColor: color,
       }}
     >
       <div className="p-3">
         {/* Block title */}
         <p
           className="text-sm font-medium truncate"
-          style={{ color: block.color ? "white" : undefined }}
+          style={{ color: "white" }}
         >
           {block.title}
         </p>
@@ -168,7 +170,7 @@ function BlockDragPreview({ block, dropPreview, dragType }: BlockDragPreviewProp
         {/* Action indicator */}
         <p
           className="text-xs mt-1 opacity-80"
-          style={{ color: block.color ? "white" : "var(--muted-foreground)" }}
+          style={{ color: "white" }}
         >
           {isResizing ? "크기 조절 중..." : "이동 중..."}
         </p>
@@ -178,17 +180,16 @@ function BlockDragPreview({ block, dropPreview, dragType }: BlockDragPreviewProp
       {dropPreview && (
         <div
           className={cn(
-            "border-t px-3 py-2",
-            !block.color && "bg-accent/50"
+            "border-t px-3 py-2"
           )}
           style={{
-            borderColor: block.color ? "rgba(255,255,255,0.2)" : undefined,
-            backgroundColor: block.color ? "rgba(0,0,0,0.2)" : undefined,
+            borderColor: "rgba(255,255,255,0.2)",
+            backgroundColor: "rgba(0,0,0,0.2)",
           }}
         >
           <div
             className="flex items-center gap-2 text-xs font-medium"
-            style={{ color: block.color ? "white" : "hsl(var(--primary))" }}
+            style={{ color: "white" }}
           >
             <Calendar className="h-3 w-3" />
             <span>
@@ -221,7 +222,7 @@ function EventDragPreview({
 }: EventDragPreviewProps) {
   const isResizing =
     dragType === "resize-event-top" || dragType === "resize-event-bottom";
-  const color = event.calendar?.color ?? "#6B7280";
+  const color = eventColor(event);
 
   return (
     <div

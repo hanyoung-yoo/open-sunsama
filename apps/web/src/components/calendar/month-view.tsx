@@ -16,7 +16,14 @@ import {
 import type { CalendarEvent, TimeBlock } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import { declinedEventClass } from "@/lib/declined-event";
-import { eventSurface } from "@/lib/event-response";
+import {
+  blockColor,
+  blockSurface,
+  blockTaskDone,
+  eventChipSurface,
+  eventColor,
+  showsCheckCircle,
+} from "@/lib/block-color";
 
 interface MonthViewProps {
   /** The "current" month — anchors which days the grid renders */
@@ -74,15 +81,6 @@ function bucketEntriesForDay(
   );
 
   return { events: dayEvents, blocks: dayBlocks };
-}
-
-function hexToRgba(hex: string, alpha: number): string {
-  const cleanHex = hex.replace("#", "");
-  const r = parseInt(cleanHex.substring(0, 2), 16);
-  const g = parseInt(cleanHex.substring(2, 4), 16);
-  const b = parseInt(cleanHex.substring(4, 6), 16);
-  if (Number.isNaN(r)) return `rgba(107, 114, 128, ${alpha})`;
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
 const MAX_VISIBLE_PER_DAY = 3;
@@ -158,7 +156,8 @@ export function MonthView({
                 kind: "block" as const,
                 id: b.id,
                 title: b.title,
-                color: b.color ?? "#3B82F6",
+                color: blockColor(b),
+                block: b,
                 onClick: onBlockClick ? () => onBlockClick(b) : undefined,
               })),
               ...events
@@ -167,7 +166,8 @@ export function MonthView({
                   kind: "event" as const,
                   id: e.id,
                   title: e.title,
-                  color: e.calendar?.color ?? "#6B7280",
+                  color: eventColor(e),
+                  event: e,
                   className: declinedEventClass(e),
                   responseStatus: e.responseStatus,
                   onClick: onExternalEventClick
@@ -249,20 +249,32 @@ export function MonthView({
                         "block w-full text-left rounded px-1 py-0.5 text-[10px] sm:text-[11px] truncate cursor-pointer hover:brightness-90",
                         item.kind === "event" && item.className
                       )}
+                      // Same marks as the day view: an event's bar, a task
+                      // block's fill and ◯ (here only a mark, not a button).
                       style={
                         item.kind === "event"
-                          ? {
-                              ...eventSurface(item, item.color, hexToRgba(item.color, 0.15)),
-                              borderLeft: `2px solid ${hexToRgba(item.color, 0.6)}`,
-                            }
-                          : {
-                              backgroundColor: hexToRgba(item.color, 0.85),
-                              color: "white",
-                            }
+                          ? eventChipSurface(item.event)
+                          : blockSurface(item.block)
                       }
                       title={item.title}
                     >
-                      {item.title}
+                      {item.kind === "block" && showsCheckCircle(item.block) && (
+                        <span
+                          aria-hidden
+                          className="mr-1 inline-block h-2.5 w-2.5 rounded-full border-[1.5px] align-[-1px]"
+                          style={{
+                            borderColor: item.color,
+                            backgroundColor: blockTaskDone(item.block) ? item.color : undefined,
+                          }}
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          item.kind === "block" && blockTaskDone(item.block) && "line-through opacity-60"
+                        )}
+                      >
+                        {item.title}
+                      </span>
                     </button>
                   ))}
                   {hidden > 0 && (

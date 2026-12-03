@@ -39,6 +39,8 @@ import {
 import { ImportTaskDialog } from "@/components/kanban/import-task-dialog";
 import { ReasonSheet } from "@/components/metacognition/reason-sheet";
 import { AppUpdateBanner } from "@/components/app-update-banner.lazy";
+import { noteFirstAppPath } from "@/lib/home-tab";
+import { OfflineBanner } from "@/components/offline-banner";
 import { prefetchRichTextEditor } from "@/components/ui/rich-text-editor.lazy";
 
 /**
@@ -52,6 +54,8 @@ import { prefetchRichTextEditor } from "@/components/ui/rich-text-editor.lazy";
 export default function AppLayout() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  noteFirstAppPath(pathname);
 
   // Redirect to login if not authenticated
   React.useEffect(() => {
@@ -216,6 +220,7 @@ function AppLayoutInner() {
       <div data-app-shell className="flex h-dvh flex-col overflow-hidden bg-canvas lg:bg-chrome">
         <AppUpdateBanner />
         <Header />
+        <OfflineBanner />
         {/* On desktop the page sits in a rounded panel inset from the
             chrome, so regions are separated by tone instead of lines. */}
         <main className="min-h-0 flex-1 pb-[calc(3.5rem+env(safe-area-inset-bottom,0px))] lg:px-1.5 lg:pb-1.5">

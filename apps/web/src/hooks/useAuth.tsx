@@ -16,6 +16,7 @@ import {
   getTokenExpiryMs,
 } from "@/lib/api";
 import { clearPersistedCache } from "@/lib/query-persister";
+import { isSignedOutError } from "@/lib/offline";
 import { identifyUser, trackGoal } from "@/lib/analytics";
 
 // Refresh the access token this long before it expires. With the default 7d
@@ -175,7 +176,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // ignore quota errors
         }
         return me;
-      } catch {
+      } catch (err) {
+        // Offline or a timeout: keep the session and the cached data, so
+        // the app still opens on what it last saw. Only the server saying
+        // no ends the session.
+        if (!isSignedOutError(err)) throw err;
         clearAuthData();
         setToken(null);
         setCachedUser(null);

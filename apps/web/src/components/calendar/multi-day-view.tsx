@@ -43,6 +43,15 @@ import type {
   useMultiDayEventDrag,
 } from "./multi-day-event-drag";
 import { formatHourLabel, timePattern, timePatternNoPeriod } from "@/lib/time-format";
+import {
+  blockColor,
+  blockSurface,
+  blockTaskDone,
+  eventChipSurface,
+  eventColor,
+  showsCheckCircle,
+} from "@/lib/block-color";
+import { TaskCheckCircle } from "./task-check-circle";
 
 /** Drag controller shared with the parent so tasks can be dragged in. */
 export type MultiDayDrag = ReturnType<typeof useMultiDayEventDrag>;
@@ -209,7 +218,6 @@ function MultiDayEvent({
   const top = calculateYFromTime(renderStart, hourHeight);
   const durationMins = differenceInMinutes(renderEnd, renderStart);
   const height = (durationMins / 60) * hourHeight;
-  const color = event.calendar?.color ?? "#6B7280";
 
   // Split-column geometry: leftmost lane sits at lane/N of column width.
   const widthPct = 100 / layout.columnCount - COLUMN_GAP_PCT;
@@ -242,8 +250,7 @@ function MultiDayEvent({
         height: `${Math.max(height - 2, 16)}px`,
         left: `${leftPct}%`,
         width: `${widthPct}%`,
-        ...eventSurface(event, color, hexToRgba(color, 0.2)),
-        borderColor: color,
+        ...eventChipSurface(event),
       }}
       onClick={(e) => {
         e.stopPropagation();
@@ -340,10 +347,10 @@ function MultiDayBlock({
   const top = calculateYFromTime(renderStart, hourHeight);
   const durationMins = differenceInMinutes(renderEnd, renderStart);
   const height = (durationMins / 60) * hourHeight;
-  const color = block.color ?? "#3B82F6";
 
   const widthPct = 100 / layout.columnCount - COLUMN_GAP_PCT;
   const leftPct = (100 / layout.columnCount) * layout.lane;
+  const done = blockTaskDone(block);
   const continuesAcrossDay = startTime < dayStart || endTime > dayEnd;
   const showResizeHandles = !!onMouseDownResize && !continuesAcrossDay;
   const edgePx = resizeEdgePx(Math.max(height - 2, 16));
@@ -352,7 +359,8 @@ function MultiDayBlock({
     <div
       data-time-block
       className={cn(
-        "absolute z-10 my-0.5 rounded hover:brightness-90 hover:z-20 transition-all overflow-hidden px-1 py-0.5",
+        // Same tint and edge as the day view's TimeBlock.
+        "absolute z-10 my-0.5 rounded border-l-[3px] text-foreground hover:brightness-95 hover:z-20 transition-all overflow-hidden px-1 py-0.5",
         block.isDraft && DRAFT_BLOCK_CLASS,
         isDragging
           ? "cursor-grabbing opacity-50"
@@ -365,8 +373,7 @@ function MultiDayBlock({
         height: `${Math.max(height - 2, 16)}px`,
         left: `${leftPct}%`,
         width: `${widthPct}%`,
-        backgroundColor: hexToRgba(color, 0.85),
-        color: "white",
+        ...blockSurface(block),
       }}
       onClick={(e) => {
         e.stopPropagation();
@@ -414,15 +421,21 @@ function MultiDayBlock({
       )}
       <p
         className={cn(
-          "truncate text-[10px] font-semibold leading-tight",
-          block.isDraft && "pr-4"
+          "flex min-w-0 items-center gap-1 text-[10px] font-semibold leading-tight",
+          block.isDraft && "pr-4",
+          done && "opacity-60"
         )}
       >
-        {block.isDraft && <DraftTag />}
-        {block.title}
+        {showsCheckCircle(block) && block.taskId && (
+          <TaskCheckCircle taskId={block.taskId} done={done} color={blockColor(block)} size={12} />
+        )}
+        <span className={cn("truncate", done && "line-through")}>
+          {block.isDraft && <DraftTag />}
+          {block.title}
+        </span>
       </p>
       {height >= 28 && (
-        <p className="truncate text-[9px] text-white/80">
+        <p className="truncate text-[9px] text-muted-foreground">
           {format(startTime, timePatternNoPeriod())}–{format(endTime, timePattern())}
         </p>
       )}
@@ -675,7 +688,7 @@ export function MultiDayView({
             {/* Spanning bars */}
             {allDaySpans.lanes.flatMap((lane, laneIdx) =>
               lane.map((span) => {
-                const color = span.event.calendar?.color ?? "#6B7280";
+                const color = eventColor(span.event);
                 const widthPct = (span.length / days.length) * 100;
                 const leftPct = (span.startIdx / days.length) * 100;
                 return (

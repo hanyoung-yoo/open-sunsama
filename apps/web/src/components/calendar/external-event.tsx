@@ -9,8 +9,7 @@ import {
 import type { CalendarEvent } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import { declinedEventClass } from "@/lib/declined-event";
-import { eventSurface, responseLabel } from "@/lib/event-response";
-import { CalendarDays } from "lucide-react";
+import { responseLabel } from "@/lib/event-response";
 import {
   calculateYFromTime,
 } from "@/hooks/useCalendarDnd";
@@ -22,6 +21,7 @@ import {
 } from "@/components/ui";
 import type { LayoutResult } from "./event-layout";
 import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
+import { eventChipSurface, eventColor } from "@/lib/block-color";
 
 const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping events
 
@@ -78,25 +78,10 @@ interface ExternalEventProps {
 }
 
 /**
- * Convert hex color to rgba string
- */
-function hexToRgba(hex: string, alpha: number): string {
-  // Remove # if present
-  const cleanHex = hex.replace("#", "");
-  
-  // Parse hex values
-  const r = parseInt(cleanHex.substring(0, 2), 16);
-  const g = parseInt(cleanHex.substring(2, 4), 16);
-  const b = parseInt(cleanHex.substring(4, 6), 16);
-  
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-}
-
-/**
  * Get color from calendar or default
  */
 function getEventColor(event: CalendarEvent): string {
-  return event.calendar?.color || "#6B7280"; // Default gray if no calendar color
+  return eventColor(event);
 }
 
 /**
@@ -143,7 +128,6 @@ export function ExternalEvent({
 
   // Determine if event is too short to show full content
   const isCompact = height < 48;
-  const isVeryCompact = height < 28;
 
   const handleClick = (e: React.MouseEvent) => {
     // Stop the event from bubbling up to the timeline's "click empty
@@ -211,8 +195,7 @@ export function ExternalEvent({
               // between sub-columns to keep them visually distinct.
               left: `calc(${(100 / layout.columnCount) * layout.lane}% + ${layout.lane === 0 ? "4px" : "1px"})`,
               width: `calc(${100 / layout.columnCount - COLUMN_GAP_PCT}% - ${layout.lane === 0 ? "4px" : "1px"})`,
-              ...eventSurface(event, color, hexToRgba(color, 0.2)),
-              borderColor: color,
+              ...eventChipSurface(event),
               // Suppress iOS Safari's text-selection callout on
               // long-press — it would otherwise race with our 400ms
               // long-press-to-drag timer and sometimes win, blocking
@@ -264,11 +247,8 @@ export function ExternalEvent({
                 isCompact ? "py-0.5" : "py-1"
               )}
             >
-              {/* Title row with external indicator */}
+              {/* The color bar marks an event; no icon, as in every view. */}
               <div className="flex items-center gap-1 min-w-0">
-                {!isVeryCompact && (
-                  <CalendarDays className="h-3 w-3 shrink-0 text-muted-foreground" />
-                )}
                 <p className={cn(
                   "truncate font-medium text-foreground",
                   isCompact ? "text-xs" : "text-sm"
@@ -371,8 +351,7 @@ export function AllDayEvent({
               className
             )}
             style={{
-              ...eventSurface(event, color, hexToRgba(color, 0.15)),
-              borderLeft: `3px solid ${hexToRgba(color, 0.6)}`,
+              ...eventChipSurface(event),
             }}
             onClick={handleClick}
             role="button"
@@ -384,8 +363,7 @@ export function AllDayEvent({
               }
             }}
           >
-            <CalendarDays className="h-3 w-3 shrink-0 text-muted-foreground" />
-            <span className="truncate text-foreground/80">{event.title}</span>
+            <span className="truncate text-foreground">{event.title}</span>
           </div>
         </TooltipTrigger>
         <TooltipContent side="bottom">

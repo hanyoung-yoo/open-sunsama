@@ -11,8 +11,11 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui";
+import { cn } from "@/lib/utils";
 import { TaskCardContent } from "@/components/kanban/task-card-content";
 import { TaskContextMenu } from "@/components/kanban/task-context-menu";
+import { NO_TOUCH_CALLOUT_STYLE, suppressTouchContextMenu } from "./use-mobile-touch-drag";
+import type { MobileTaskDrag } from "./use-mobile-task-drag";
 
 // ============================================================================
 // 미배정 할 일 Drawer
@@ -22,12 +25,15 @@ interface UnscheduledTasksDrawerProps {
   tasks: Task[];
   isLoading: boolean;
   onTaskClick?: (task: Task) => void;
+  /** Long press a task to drag it onto the calendar. */
+  taskDrag?: MobileTaskDrag;
 }
 
 export function UnscheduledTasksDrawer({
   tasks,
   isLoading,
   onTaskClick,
+  taskDrag,
 }: UnscheduledTasksDrawerProps) {
   const [newTaskTitle, setNewTaskTitle] = React.useState("");
   const [isAddingTask, setIsAddingTask] = React.useState(false);
@@ -152,6 +158,7 @@ export function UnscheduledTasksDrawer({
                   key={task.id}
                   task={task}
                   onTaskClick={onTaskClick}
+                  taskDrag={taskDrag}
                   onToggleComplete={(completed) =>
                     completeTask.mutate({ id: task.id, completed })
                   }
@@ -166,7 +173,9 @@ export function UnscheduledTasksDrawer({
       {!isLoading && tasks.length > 0 && (
         <div className="border-t p-3 shrink-0">
           <p className="text-xs text-center text-muted-foreground">
-            할 일을 탭하면 상세를 볼 수 있어요
+            {taskDrag
+              ? "탭하면 상세, 길게 눌러 캘린더로 끌어 놓을 수 있어요"
+              : "할 일을 탭하면 상세를 볼 수 있어요"}
           </p>
         </div>
       )}
@@ -182,16 +191,35 @@ interface MobileUnscheduledTaskCardProps {
   task: Task;
   onTaskClick?: (task: Task) => void;
   onToggleComplete: (completed: boolean) => void;
+  taskDrag?: MobileTaskDrag;
 }
 
 function MobileUnscheduledTaskCard({
   task,
   onTaskClick,
   onToggleComplete,
+  taskDrag,
 }: MobileUnscheduledTaskCardProps) {
+  const dragging = taskDrag?.drag?.task.id === task.id;
   return (
     <TaskContextMenu task={task} onEdit={() => onTaskClick?.(task)}>
-      <div className="cursor-pointer">
+      <div
+        className={cn("cursor-pointer transition-opacity", dragging && "opacity-40")}
+        // A long press drags the task instead of opening the touch menu.
+        {...(taskDrag ? suppressTouchContextMenu : {})}
+        style={taskDrag ? NO_TOUCH_CALLOUT_STYLE : undefined}
+        onTouchStart={taskDrag ? (e) => taskDrag.handleTouchStart(task, e) : undefined}
+        onTouchMove={taskDrag?.handleTouchMove}
+        onTouchEnd={taskDrag?.handleTouchEnd}
+        onTouchCancel={taskDrag?.handleTouchEnd}
+        onClickCapture={(e) => {
+          // The click that ends a drag doesn't open the task or tick it.
+          if (taskDrag?.shouldSuppressClick()) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }}
+      >
         <TaskCardContent
           task={task}
           isCompleted={!!task.completedAt}

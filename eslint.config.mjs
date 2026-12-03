@@ -37,12 +37,11 @@ export default tseslint.config(
     },
   },
   {
-    files: ["apps/web/public/sw.js"],
+    files: ["apps/web/public/sw.js", "apps/web/public/sw-routes.js"],
     languageOptions: {
       globals: {
-        clients: "readonly",
-        console: "readonly",
-        self: "readonly",
+        ...globals.serviceworker,
+        globalThis: "readonly",
       },
     },
   },

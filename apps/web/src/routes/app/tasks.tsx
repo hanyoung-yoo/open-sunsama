@@ -393,7 +393,8 @@ function TasksListPageDesktop() {
 
         {/* Task List */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4 scrollbar-thin">
-          {isError ? (
+          {/* A failed refetch (offline) keeps showing the cached tasks. */}
+          {isError && !data ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <AlertCircle className="h-8 w-8 text-destructive/70 mb-3" />
               <p className="text-sm font-medium text-destructive">할 일을 불러오지 못했어요</p>

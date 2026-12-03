@@ -27,9 +27,14 @@ import type {
 import { cn } from "@/lib/utils";
 import {
   useCascadeResizeTimeBlock,
+  useCreateTimeBlock,
+  useMoveTask,
   useTasks,
   useTimeBlocksForDate,
 } from "@/hooks";
+import { toast } from "@/hooks/use-toast";
+import { OFFLINE_SAVE_MESSAGE } from "@/lib/offline";
+import { TaskDragLayer, useMobileTaskDrag } from "./use-mobile-task-drag";
 import {
   useCalendarEvents,
   useCalendars,
@@ -95,6 +100,8 @@ import {
 import { MobileMultiDayView } from "./mobile-multi-day-view";
 import { UnscheduledTasksDrawer } from "./mobile-unscheduled-drawer";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
+import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { eventColor } from "@/lib/block-color";
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
 // Imported from the central source so adding a new provider is a
@@ -154,6 +161,30 @@ export function MobileCalendarView({
     startOfDay(initialDate)
   );
   const [drawerOpen, setDrawerOpen] = React.useState(false);
+  // While a task is dragged out of it, the drawer slides aside but stays
+  // mounted, so the touch keeps reaching us (see useMobileTaskDrag).
+  const [drawerAside, setDrawerAside] = React.useState(false);
+  const createTimeBlock = useCreateTimeBlock();
+  const moveTask = useMoveTask();
+  const taskDrag = useMobileTaskDrag({
+    onLift: () => setDrawerAside(true),
+    onCancel: () => setDrawerAside(false),
+    onDrop: (task, startTime, endTime) => {
+      setDrawerAside(false);
+      if (!navigator.onLine) {
+        toast({ variant: "destructive", title: OFFLINE_SAVE_MESSAGE });
+        return;
+      }
+      setDrawerOpen(false);
+      // As on desktop: a task lives on the day it's blocked, and a block
+      // the user places by hand is a confirmed one.
+      const dropDate = format(startTime, "yyyy-MM-dd");
+      if (task.scheduledDate !== dropDate) {
+        moveTask.mutate({ id: task.id, targetDate: dropDate });
+      }
+      createTimeBlock.mutate({ taskId: task.id, title: task.title, startTime, endTime });
+    },
+  });
   // 1 / 3 / 7-day modes, the standard phone-calendar set. Persisted so the
   // chosen span survives navigation.
   const [dayCount, setDayCount] = React.useState<CalendarDayCount>(() => {
@@ -230,7 +261,13 @@ export function MobileCalendarView({
     useTimeBlocksForDate(dateString);
 
   // External calendar events
-  const { data: calendarEvents = [] } = useCalendarEvents(fromDate, toDate);
+  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
+  // A confirmed block's own calendar event comes back through sync. Drawn
+  // too, it covers the block and a long press grabs the event instead.
+  const calendarEvents = React.useMemo(
+    () => withoutMirroredEvents(fetchedEvents, timeBlocks),
+    [fetchedEvents, timeBlocks]
+  );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
   // Per-calendar editability + provider maps for the detail sheet
@@ -480,11 +517,19 @@ export function MobileCalendarView({
             <SheetContent
               side="left"
               hideClose
-              className="w-[70vw] min-w-[260px] max-w-sm p-0 flex flex-col"
+              className={cn(
+                "w-[70vw] min-w-[260px] max-w-sm p-0 flex flex-col transition-transform duration-200",
+                drawerAside && "-translate-x-full"
+              )}
+              overlayClassName={cn(
+                "transition-opacity duration-200",
+                drawerAside && "opacity-0"
+              )}
             >
               <UnscheduledTasksDrawer
                 tasks={unscheduledTasks}
                 isLoading={isLoading}
+                taskDrag={taskDrag}
                 onTaskClick={(task) => {
                   onTaskClick?.(task);
                   setDrawerOpen(false);
@@ -595,7 +640,7 @@ export function MobileCalendarView({
           {allDayEvents.length > 0 && (
             <div className="shrink-0 border-b bg-muted/30 px-2 py-1 space-y-0.5">
               {allDayEvents.map((event) => {
-                const color = event.calendar?.color ?? "#6B7280";
+                const color = eventColor(event);
                 return (
                   <button
                     key={event.id}
@@ -978,6 +1023,7 @@ export function MobileCalendarView({
       )}
 
       {/* External event detail sheet — read + edit + delete on tap. */}
+      <TaskDragLayer drag={taskDrag.drag} />
       <CalendarEventDetailSheet
         event={selectedExternalEvent}
         open={externalEventSheetOpen}

@@ -140,6 +140,9 @@ function filtersToSearchParams(
   if (!filters) return {};
   return {
     date: filters.date,
+    from: filters.from,
+    to: filters.to,
+    limit: filters.limit,
     startTimeFrom: filters.startTimeFrom instanceof Date ? filters.startTimeFrom.toISOString() : filters.startTimeFrom,
     startTimeTo: filters.startTimeTo instanceof Date ? filters.startTimeTo.toISOString() : filters.startTimeTo,
     taskId: filters.taskId,

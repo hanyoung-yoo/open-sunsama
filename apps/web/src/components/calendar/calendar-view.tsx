@@ -50,6 +50,8 @@ import { UnscheduledTasksPanel } from "./unscheduled-tasks";
 import { DragOverlay } from "./drag-overlay";
 import { CalendarViewToolbar } from "./calendar-view-toolbar";
 import { CalendarEventDetailSheet } from "./calendar-event-detail-sheet";
+import { withoutMirroredEvents } from "@/lib/mirror-events";
+import { DEFAULT_TASK_BLOCK_MINS } from "@/lib/task-drop";
 import {
   AddTaskModal,
   prefetchAddTaskModal,
@@ -59,7 +61,6 @@ import {
 const TASK_DRAG_PREFIX = "task:";
 
 /** Length of the block a task gets when it has no time estimate. */
-const DEFAULT_TASK_BLOCK_MINS = 30;
 
 /**
  * Persist the calendar view mode in localStorage so the user's choice
@@ -275,7 +276,13 @@ export function CalendarView({
   // server parses it back to the same instant.
   const fromDate = range.start.toISOString();
   const toDate = range.end.toISOString();
-  const { data: calendarEvents = [] } = useCalendarEvents(fromDate, toDate);
+  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
+  // A confirmed block's own calendar event comes back through sync; the
+  // block stands for it.
+  const calendarEvents = React.useMemo(
+    () => withoutMirroredEvents(fetchedEvents, timeBlocks),
+    [fetchedEvents, timeBlocks]
+  );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
   // Per-calendar capability map — used by the detail sheet to gate the

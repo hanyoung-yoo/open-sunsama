@@ -1,7 +1,29 @@
 /**
- * Service Worker for Open Sunsama Push Notifications
- * Handles push events and notification clicks
+ * Service worker: push notifications, and an app shell that opens offline.
+ *
+ * Offline, the app shows the data React Query saved to localStorage; this
+ * worker only makes sure the page and its code load without a network.
+ * API responses are never cached here (see sw-routes.js).
  */
+
+importScripts('/sw-routes.js');
+
+// Bump to drop every cache an older worker made.
+const CACHE_VERSION = 'v1';
+const CACHE_PREFIX = 'hc-';
+const SHELL_CACHE = `${CACHE_PREFIX}shell-${CACHE_VERSION}`;
+const ASSET_CACHE = `${CACHE_PREFIX}assets-${CACHE_VERSION}`;
+const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`;
+const CURRENT_CACHES = [SHELL_CACHE, ASSET_CACHE, STATIC_CACHE];
+// Every /app route is the same SPA page, kept under one key.
+const SHELL_KEY = '/app';
+// Past this, a slow network loses to the cached shell.
+const SHELL_TIMEOUT_MS = 4000;
+// Old builds' hashed files pile up; keep the newest this many.
+const MAX_ASSETS = 400;
+// Servers may send `Vary: Origin`; module scripts carry an Origin header and
+// the precache fetch doesn't, so a strict match would always miss.
+const MATCH = { ignoreVary: true };
 
 // Default notification options
 const DEFAULT_ICON = '/android-chrome-192x192.png';
@@ -113,17 +135,155 @@ self.addEventListener('notificationclose', (event) => {
 /**
  * Service worker install event
  */
-self.addEventListener('install', () => {
-  console.log('[SW] Service worker installed');
+self.addEventListener('install', (event) => {
   // Take control immediately without waiting for reload
   self.skipWaiting();
+  event.waitUntil(precacheShell());
 });
 
 /**
  * Service worker activate event
  */
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Service worker activated');
-  // Take control of all pages immediately
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && !CURRENT_CACHES.includes(key))
+            .map((key) => caches.delete(key))
+        )
+      )
+      // Take control of all pages immediately
+      .then(() => clients.claim())
+  );
 });
+
+/**
+ * The page lists the files it loaded before this worker controlled it
+ * (the entry script and styles), so they are cached too.
+ */
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'CACHE_ASSETS' || !Array.isArray(data.urls)) return;
+  const byRoute = { asset: [], static: [] };
+  for (const raw of data.urls) {
+    const url = new URL(raw, self.location.origin).href;
+    const route = self.swRoute({ url, origin: self.location.origin, mode: 'cors', method: 'GET' });
+    if (byRoute[route]) byRoute[route].push(url);
+  }
+  event.waitUntil(
+    Promise.all([cacheAssets(byRoute.asset), cacheUrls(STATIC_CACHE, byRoute.static)])
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  const route = self.swRoute({
+    url: request.url,
+    origin: self.location.origin,
+    mode: request.mode,
+    method: request.method,
+  });
+  if (route === 'shell') event.respondWith(shell(request));
+  else if (route === 'asset') event.respondWith(cacheFirst(request));
+  else if (route === 'static') event.respondWith(staleWhileRevalidate(request, event));
+  // 'network': no respondWith, the browser fetches as usual.
+});
+
+function isCacheable(response) {
+  return response && response.ok && response.type === 'basic';
+}
+
+/** Fetch /app and the files its HTML names, so the first offline open works. */
+async function precacheShell() {
+  try {
+    const response = await fetch(SHELL_KEY, { cache: 'no-store' });
+    if (!isCacheable(response)) return;
+    const html = await response.clone().text();
+    const cache = await caches.open(SHELL_CACHE);
+    await cache.put(SHELL_KEY, response);
+    const urls = Array.from(html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g), (m) => m[1]);
+    await cacheAssets(urls);
+  } catch {
+    // Offline at install: the shell is cached by the next page load.
+  }
+}
+
+async function cacheAssets(urls) {
+  const cache = await cacheUrls(ASSET_CACHE, urls);
+  await pruneAssets(cache);
+}
+
+async function cacheUrls(cacheName, urls) {
+  const cache = await caches.open(cacheName);
+  await Promise.all(
+    urls.map(async (url) => {
+      try {
+        if (await cache.match(url, MATCH)) return;
+        const response = await fetch(url);
+        if (isCacheable(response)) await cache.put(url, response);
+      } catch {
+        // Skip it; it is cached when next requested.
+      }
+    })
+  );
+  return cache;
+}
+
+async function pruneAssets(cache) {
+  const keys = await cache.keys();
+  const extra = keys.length - MAX_ASSETS;
+  for (let i = 0; i < extra; i++) await cache.delete(keys[i]);
+}
+
+/**
+ * Network first, so a deploy shows up at once; the last good /app HTML
+ * when the network fails or stalls.
+ */
+async function shell(request) {
+  const cache = await caches.open(SHELL_CACHE);
+  const cached = await cache.match(SHELL_KEY, MATCH);
+  const network = fetch(request).then((response) => {
+    if (isCacheable(response) && (response.headers.get('content-type') || '').includes('text/html')) {
+      cache.put(SHELL_KEY, response.clone());
+    }
+    return response;
+  });
+  if (!cached) return network;
+  const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), SHELL_TIMEOUT_MS));
+  try {
+    return await Promise.race([network, timeout]);
+  } catch {
+    return cached;
+  }
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(ASSET_CACHE);
+  const cached = await cache.match(request, MATCH);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (isCacheable(response)) {
+    await cache.put(request, response.clone());
+    pruneAssets(cache);
+  }
+  return response;
+}
+
+async function staleWhileRevalidate(request, event) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cached = await cache.match(request, MATCH);
+  const network = fetch(request)
+    .then((response) => {
+      if (isCacheable(response)) cache.put(request, response.clone());
+      return response;
+    })
+    .catch(() => cached);
+  if (cached) {
+    event.waitUntil(network);
+    return cached;
+  }
+  return network;
+}

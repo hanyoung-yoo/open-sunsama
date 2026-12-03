@@ -145,10 +145,22 @@ export interface TimeBlockFilterInput {
   /** Filter by date (returns all time blocks that overlap with this date) */
   date?: string;
 
-  /** Filter time blocks starting on or after this datetime */
+  /** Blocks on or after this local day (YYYY-MM-DD). */
+  from?: string;
+
+  /** Blocks on or before this local day (YYYY-MM-DD). */
+  to?: string;
+
+  /** Page size; the API returns 50 when it is left out, at most 500. */
+  limit?: number;
+
+  /**
+   * Not a filter the API knows: it ignores it and returns every block.
+   * Use `from` / `to`.
+   */
   startTimeFrom?: Date | string;
 
-  /** Filter time blocks starting on or before this datetime */
+  /** Ignored by the API, like `startTimeFrom`. */
   startTimeTo?: Date | string;
 
   /** Filter by associated task ID */
