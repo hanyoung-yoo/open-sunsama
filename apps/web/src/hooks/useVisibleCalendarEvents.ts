@@ -4,6 +4,8 @@ import { withoutMirroredEvents } from "@/lib/mirror-events";
 import { useCalendarEvents } from "./useCalendars";
 import { useTimeBlocksForDateRange } from "./useTimeBlocks";
 
+const NO_BLOCKS: ReadonlyArray<TimeBlock> = [];
+
 /**
  * The calendar events a timeline draws: every event in [from, to] minus the
  * ones a block mirrors. Every calendar surface reads events through here, so
@@ -17,7 +19,7 @@ import { useTimeBlocksForDateRange } from "./useTimeBlocks";
 export function useVisibleCalendarEvents(
   from: string,
   to: string,
-  viewBlocks: ReadonlyArray<TimeBlock> = []
+  viewBlocks: ReadonlyArray<TimeBlock> = NO_BLOCKS
 ) {
   const query = useCalendarEvents(from, to);
   const rangeStart = React.useMemo(() => new Date(from), [from]);
