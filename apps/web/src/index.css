@@ -282,6 +282,16 @@ html.font-jetbrains body {
     overscroll-behavior-x: none;
   }
 
+  /* The app shell is exactly the screen and scrolls inside its own panes,
+     never the document. iOS still rubber-bands a document that can't
+     scroll, so a vertical swipe on a pane with nothing left to scroll (the
+     mobile timeline zoomed out until the whole day fits) dragged the whole
+     app down. */
+  html:has([data-app-shell]),
+  html:has([data-app-shell]) body {
+    overscroll-behavior: none;
+  }
+
   /* Subtle focus styles - prevent cut-off rings and reduce visual noise */
   *:focus {
     outline: none;

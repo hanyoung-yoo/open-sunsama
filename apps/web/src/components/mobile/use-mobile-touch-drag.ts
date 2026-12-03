@@ -30,6 +30,14 @@ export const NO_TOUCH_CALLOUT_STYLE: React.CSSProperties = {
   userSelect: "none",
 };
 
+/**
+ * The mobile timeline's ScrollArea. A swipe that reaches the end of the
+ * hours stays in the timeline instead of chaining to the page, which iOS
+ * would rubber-band as a whole.
+ */
+export const TIMELINE_SCROLL_CLASS =
+  "flex-1 [&>[data-radix-scroll-area-viewport]]:overscroll-y-contain";
+
 export interface MobileEventDragState {
   /** Whatever the caller passed in: an event id or a prefixed block id. */
   eventId: string;

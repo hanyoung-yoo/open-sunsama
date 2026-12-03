@@ -37,6 +37,7 @@ import {
   NO_TOUCH_CALLOUT_STYLE,
   suppressTouchContextMenu,
   useMobileTouchDrag,
+  TIMELINE_SCROLL_CLASS,
 } from "./use-mobile-touch-drag";
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
 import { shiftDateBySwipe } from "@/lib/swipe-nav";
@@ -580,7 +581,7 @@ export function MobileCalendarView({
           )}
 
           {/* Timeline */}
-          <ScrollArea className="flex-1" ref={scrollAreaRef}>
+          <ScrollArea className={TIMELINE_SCROLL_CLASS} ref={scrollAreaRef}>
             <div
               className="flex"
               style={{ minHeight: hours.length * hourHeight }}

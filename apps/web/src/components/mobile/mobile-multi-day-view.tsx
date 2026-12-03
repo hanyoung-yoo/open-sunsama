@@ -37,6 +37,7 @@ import {
   NO_TOUCH_CALLOUT_STYLE,
   suppressTouchContextMenu,
   useMobileTouchDrag,
+  TIMELINE_SCROLL_CLASS,
 } from "./use-mobile-touch-drag";
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
 
@@ -177,7 +178,7 @@ export function MobileMultiDayView({
         ))}
       </div>
 
-      <ScrollArea className="flex-1" ref={scrollRef}>
+      <ScrollArea className={TIMELINE_SCROLL_CLASS} ref={scrollRef}>
         <div
           data-mobile-columns
           className="flex"
