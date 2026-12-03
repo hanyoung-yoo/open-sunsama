@@ -95,6 +95,7 @@ import {
 import { MobileMultiDayView } from "./mobile-multi-day-view";
 import { UnscheduledTasksDrawer } from "./mobile-unscheduled-drawer";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
+import { withoutMirroredEvents } from "@/lib/mirror-events";
 
 const DEFAULT_LAYOUT: LayoutResult = { lane: 0, columnCount: 1 };
 // Imported from the central source so adding a new provider is a
@@ -230,7 +231,13 @@ export function MobileCalendarView({
     useTimeBlocksForDate(dateString);
 
   // External calendar events
-  const { data: calendarEvents = [] } = useCalendarEvents(fromDate, toDate);
+  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
+  // A confirmed block's own calendar event comes back through sync. Drawn
+  // too, it covers the block and a long press grabs the event instead.
+  const calendarEvents = React.useMemo(
+    () => withoutMirroredEvents(fetchedEvents, timeBlocks),
+    [fetchedEvents, timeBlocks]
+  );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
   // Per-calendar editability + provider maps for the detail sheet

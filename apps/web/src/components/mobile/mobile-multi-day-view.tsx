@@ -52,6 +52,7 @@ import {
   type useBlockSelection,
 } from "./mobile-block-edit";
 import { actionBarPlacement, showsResizeHandles } from "@/lib/block-edit";
+import { withoutMirroredEvents } from "@/lib/mirror-events";
 
 /**
  * Chips here aren't packed into lanes, so actual time always takes the right
@@ -127,13 +128,19 @@ export function MobileMultiDayView({
   const rangeStart = days[0] ?? new Date();
   const rangeEnd = days[days.length - 1] ?? rangeStart;
 
-  const { data: events = [] } = useCalendarEvents(
+  const { data: fetchedEvents = [] } = useCalendarEvents(
     startOfDay(rangeStart).toISOString(),
     endOfDay(rangeEnd).toISOString()
   );
   const { data: blocks = [] } = useTimeBlocksForDateRange(
     startOfDay(rangeStart),
     endOfDay(rangeEnd)
+  );
+  // A confirmed block's own calendar event comes back through sync. Drawn
+  // too, it covers the block and a long press grabs the event instead.
+  const events = React.useMemo(
+    () => withoutMirroredEvents(fetchedEvents, blocks),
+    [fetchedEvents, blocks]
   );
   const { data: sessions = [] } = useWorkSessions(
     startOfDay(rangeStart).toISOString(),

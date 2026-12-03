@@ -66,6 +66,7 @@ import {
 } from "@/hooks/useCalendarDnd";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
 import { matchesChannelFilter, useChannelFilter } from "@/lib/channel-filter";
+import { withoutMirroredEvents } from "@/lib/mirror-events";
 
 /** The list endpoint sends each block's task along with it. */
 function blockTask(b: TimeBlockType) {
@@ -122,7 +123,13 @@ export function KanbanCalendarPanel({
   const dayEnd = React.useMemo(() => endOfDay(date), [date]);
   const fromDate = dayStart.toISOString();
   const toDate = dayEnd.toISOString();
-  const { data: calendarEvents = [] } = useCalendarEvents(fromDate, toDate);
+  const { data: fetchedEvents = [] } = useCalendarEvents(fromDate, toDate);
+  // A confirmed block's own calendar event comes back through sync; the
+  // block stands for it.
+  const calendarEvents = React.useMemo(
+    () => withoutMirroredEvents(fetchedEvents, allTimeBlocks),
+    [fetchedEvents, allTimeBlocks]
+  );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
   // For the read-only-calendar gating + recurring-event disclosure in
