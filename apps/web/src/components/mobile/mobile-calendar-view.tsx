@@ -728,6 +728,7 @@ export function MobileCalendarView({
                     <TimeBlock
                       key={block.id}
                       block={block}
+                      dayBlocks={dayBlocks}
                       layout={
                         itemLayouts.get(`block:${block.id}`) ?? DEFAULT_LAYOUT
                       }

@@ -7,12 +7,26 @@ export const DRAFT_LABEL = "초안";
 /** Dashed outline and see-through fill: a plan that isn't real yet. */
 export const DRAFT_BLOCK_CLASS = "border-2 border-dashed opacity-60";
 
-export function DraftTag() {
+/** "초안", or "↪ 이동" for a re-plan draft that replaces a confirmed block. */
+export function DraftTag({ replaces = false }: { replaces?: boolean }) {
   return (
     <span className="mr-1 inline-block rounded-sm bg-foreground/10 px-1 align-[1px] text-[9px] font-semibold leading-3 text-foreground">
-      {DRAFT_LABEL}
+      {replaces ? REPLAN_LABEL : DRAFT_LABEL}
     </span>
   );
+}
+
+export const REPLAN_LABEL = "↪ 이동";
+
+/** Tooltip line for a re-plan draft: which block it moves. */
+export function replanHint(
+  draft: Pick<TimeBlock, "replacesBlockId">,
+  blocks: Pick<TimeBlock, "id" | "startTime" | "endTime">[]
+): string | null {
+  if (!draft.replacesBlockId) return null;
+  const original = blocks.find((b) => b.id === draft.replacesBlockId);
+  if (!original) return "기존 블록을 대체해요";
+  return `${format(new Date(original.startTime), "HH:mm")}–${format(new Date(original.endTime), "HH:mm")} 블록을 여기로 옮겨요`;
 }
 
 /** Draft counts per local date (YYYY-MM-DD), in date order. */

@@ -49,7 +49,7 @@ describe("draft time blocks", () => {
   });
 
   it("confirms every draft on a day", async () => {
-    mock.state.results = [[{ id: BLOCK, isDraft: false }]];
+    mock.state.results = [[{ id: BLOCK, isDraft: true, replacesBlockId: null }], [{ id: BLOCK, isDraft: false }]];
     const res = await req("/time-blocks/drafts/confirm", "POST", { date: "2026-12-04" });
     expect(res.status).toBe(200);
     expect(mock.state.sets[0]).toMatchObject({ isDraft: false });
@@ -70,8 +70,78 @@ describe("draft time blocks", () => {
   it("confirms one block and 404s on someone else's", async () => {
     mock.state.results = [[]];
     expect((await req(`/time-blocks/${BLOCK}/confirm`, "POST")).status).toBe(404);
-    mock.state.results = [[{ id: BLOCK, date: "2026-12-04", isDraft: false }]];
+    mock.state.results = [
+      [{ id: BLOCK, date: "2026-12-04", isDraft: true, replacesBlockId: null }],
+      [{ id: BLOCK, date: "2026-12-04", isDraft: false }],
+    ];
     expect((await req(`/time-blocks/${BLOCK}/confirm`, "POST")).status).toBe(200);
+    expect(mock.state.sets[0]).toMatchObject({ isDraft: false, replacesBlockId: null });
+  });
+
+  it("confirming a re-plan draft deletes the old block and takes over its event", async () => {
+    const OLD = "5d1f2c3b-4a5e-4f60-8a71-92b3c4d5e6f7";
+    mock.state.results = [
+      [{ id: BLOCK, date: "2026-12-04", isDraft: true, replacesBlockId: OLD }],
+      [{ id: OLD, calendarId: CAL, externalEventId: "ev-1", isDraft: false }], // delete … returning
+      [{ id: BLOCK, date: "2026-12-04", isDraft: false, calendarId: CAL, externalEventId: "ev-1" }],
+    ];
+    const res = await req(`/time-blocks/${BLOCK}/confirm`, "POST");
+    const { data } = (await res.json()) as any;
+    expect(data.replacedBlockId).toBe(OLD);
+    expect(mock.state.sets[0]).toMatchObject({ isDraft: false, calendarId: CAL, externalEventId: "ev-1" });
+    const del = sqlOf(mock.state.predicates[1]!);
+    expect(del.params).toEqual(expect.arrayContaining([OLD, USER, false]));
+    expect(mocks.publish).toHaveBeenCalledWith(USER, "timeblock:deleted", expect.objectContaining({ timeBlockId: OLD }));
+  });
+
+  it("a draft may only replace one of the user's confirmed blocks", async () => {
+    const OLD = "5d1f2c3b-4a5e-4f60-8a71-92b3c4d5e6f7";
+    const body = { title: "재계획", date: "2026-12-04", startTime: "15:00", endTime: "16:00", isDraft: true, replacesBlockId: OLD };
+    mock.state.results = [[]];
+    expect((await req("/time-blocks", "POST", body)).status).toBe(404);
+    mock.state.results = [[{ id: OLD, isDraft: true }]];
+    expect((await req("/time-blocks", "POST", body)).status).toBe(400);
+    mock.state.results = [[{ id: OLD, isDraft: false }], [{ max: 0 }], [{ id: BLOCK }]];
+    expect((await req("/time-blocks", "POST", body)).status).toBe(201);
+    expect(mock.state.values[0]).toMatchObject({ isDraft: true, replacesBlockId: OLD });
+  });
+
+  it("drops replacesBlockId on confirmed blocks", async () => {
+    mock.state.results = [[{ max: 0 }], [{ id: BLOCK }]];
+    await req("/time-blocks", "POST", {
+      title: "확정", date: "2026-12-04", startTime: "15:00", endTime: "16:00",
+      replacesBlockId: "5d1f2c3b-4a5e-4f60-8a71-92b3c4d5e6f7",
+    });
+    expect(mock.state.values[0]).toMatchObject({ isDraft: false, replacesBlockId: null });
+  });
+
+  it("lists slipped blocks with reason codes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-04T03:00:00Z")); // 12:00 Seoul
+    try {
+      const task = (over: object) => ({ id: "t", title: "x", completedAt: null, wontDoAt: null, timerStartedAt: null, ...over });
+      const blk = (id: string, startTime: string, endTime: string, over: object = {}) => ({
+        id, date: "2026-12-04", startTime, endTime, startedAt: null, ...over,
+      });
+      mock.state.results = [
+        [{ timezone: "Asia/Seoul" }],
+        [
+          { timeBlock: blk("missed", "09:00", "10:00"), task: task({}) },
+          { timeBlock: blk("done", "10:00", "11:00", { startedAt: new Date("2026-12-04T01:00:00Z") }), task: task({ completedAt: new Date() }) },
+          { timeBlock: blk("over", "10:30", "11:50", { startedAt: new Date("2026-12-04T01:30:00Z") }), task: task({ timerStartedAt: new Date("2026-12-04T01:30:00Z") }) },
+          { timeBlock: blk("later", "15:00", "16:00"), task: task({}) },
+        ],
+      ];
+      const res = await req("/time-blocks/slipped?date=2026-12-04");
+      const { data } = (await res.json()) as any;
+      expect(data.timezone).toBe("Asia/Seoul");
+      expect(data.blocks.map((b: any) => [b.id, b.reasons])).toEqual([
+        ["missed", ["ended_incomplete", "not_started"]],
+        ["over", ["ended_incomplete", "overrunning"]],
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("filters the list by draft state", async () => {

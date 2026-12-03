@@ -42,12 +42,14 @@ export function createMockDb() {
     };
     return node;
   }
-  const db = {
+  const db: Record<string, unknown> = {
     select: vi.fn(() => chain()),
     insert: vi.fn(() => chain()),
     update: vi.fn(() => chain()),
     delete: vi.fn(() => chain()),
   };
+  // Transactions run on the same fake: the queue order is what matters.
+  db.transaction = vi.fn(async (run: (tx: unknown) => unknown) => run(db));
   return { db, state };
 }
 

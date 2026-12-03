@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextPlanAfter, planBlockAlerts, type AlertBlockRow } from "./block-alerts.js";
+import { nextPlanAfter, planBlockAlerts, slipReasons, type AlertBlockRow } from "./block-alerts.js";
 
 const TZ = "Asia/Seoul";
 const ON = { startNudgesEnabled: true, transitionAlertsEnabled: true, overrunAlertsEnabled: true };
@@ -71,5 +71,25 @@ describe("nextPlanAfter", () => {
   });
   it("ignores plans too far away", () => {
     expect(nextPlanAfter("b1", 800, intervals, 60)).toBeNull();
+  });
+});
+
+describe("slipReasons", () => {
+  const row = { ...base };
+  it("is empty before trouble and for finished tasks", () => {
+    expect(slipReasons(row, at("01:04"), TZ)).toEqual([]);
+    expect(slipReasons({ ...row, completedAt: at("01:30") }, at("03:00"), TZ)).toEqual([]);
+  });
+  it("flags a block that never started", () => {
+    expect(slipReasons(row, at("01:05"), TZ)).toEqual(["not_started"]);
+    expect(slipReasons(row, at("02:30"), TZ)).toEqual(["ended_incomplete", "not_started"]);
+  });
+  it("flags an ended block whose timer still runs", () => {
+    const running = { ...row, startedAt: at("01:00"), timerStartedAt: at("01:00") };
+    expect(slipReasons(running, at("01:30"), TZ)).toEqual([]);
+    expect(slipReasons(running, at("02:05"), TZ)).toEqual(["ended_incomplete", "overrunning"]);
+  });
+  it("only says ended for a started block left unfinished", () => {
+    expect(slipReasons({ ...row, startedAt: at("01:02") }, at("02:30"), TZ)).toEqual(["ended_incomplete"]);
   });
 });

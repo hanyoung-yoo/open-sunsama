@@ -69,6 +69,10 @@ export interface RawTimeBlockRow {
   calendarId: string | null;
   externalEventId: string | null;
   isDraft: boolean;
+  /** Draft only: the confirmed block this re-plan proposal replaces. */
+  replacesBlockId?: string | null;
+  /** On confirm responses: the block this one replaced (now deleted). */
+  replacedBlockId?: string | null;
 }
 
 export interface BusyInterval {

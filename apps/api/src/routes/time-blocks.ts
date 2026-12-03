@@ -17,6 +17,7 @@ import {
 import { localDayWindow } from '../lib/calendar-day-window.js';
 import { computeBusyIntervals, mergeBusy } from '../services/busy-intervals.js';
 import { retimeResetFields } from '../services/block-start.js';
+import { slipReasons } from '../services/block-alerts.js';
 
 // Default working hours for auto-scheduling (used when user has no preference)
 const DEFAULT_WORK_START_HOUR = 9;  // 9:00 AM
@@ -367,19 +368,97 @@ timeBlocksRouter.get('/busy', requireScopes('time-blocks:read'), zValidator('que
 });
 
 /**
+ * GET /time-blocks/slipped?date=YYYY-MM-DD - Confirmed, task-linked blocks of
+ * a day that need re-planning, each with reason codes: `ended_incomplete`,
+ * `not_started` (5 min past its start, never started) and `overrunning`.
+ */
+timeBlocksRouter.get('/slipped', requireScopes('time-blocks:read'), zValidator('query', dayQuerySchema), async (c) => {
+  const userId = c.get('userId');
+  const { date } = c.req.valid('query');
+  const db = getDb();
+  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  const timezone = localDayWindow(date, date, user?.timezone || 'UTC').timezone;
+  const now = new Date();
+
+  const rows = await db
+    .select({ timeBlock: timeBlocks, task: tasks })
+    .from(timeBlocks)
+    .innerJoin(tasks, eq(timeBlocks.taskId, tasks.id))
+    .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, date), eq(timeBlocks.isDraft, false)))
+    .orderBy(asc(timeBlocks.startTime));
+
+  const blocks = rows
+    .map(({ timeBlock, task }) => ({
+      ...timeBlock,
+      task,
+      reasons: slipReasons(
+        { ...timeBlock, completedAt: task.completedAt, wontDoAt: task.wontDoAt, timerStartedAt: task.timerStartedAt },
+        now,
+        timezone,
+      ),
+    }))
+    .filter((b) => b.reasons.length > 0);
+
+  return c.json({ success: true, data: { date, timezone, now: now.toISOString(), blocks } });
+});
+
+type TimeBlockRow = typeof timeBlocks.$inferSelect;
+
+/**
+ * Confirms drafts. A draft that replaces a confirmed block takes over that
+ * block's calendar event (so the event moves instead of duplicating) and the
+ * old block is deleted. Each returned row says which block it replaced.
+ */
+async function confirmDraftRows(userId: string, drafts: TimeBlockRow[]) {
+  const db = getDb();
+  return db.transaction(async (tx) => {
+    const out: Array<TimeBlockRow & { replacedBlockId: string | null }> = [];
+    for (const draft of drafts) {
+      let handover: Partial<TimeBlockRow> = {};
+      let replacedBlockId: string | null = null;
+      if (draft.replacesBlockId) {
+        const [original] = await tx
+          .delete(timeBlocks)
+          .where(and(
+            eq(timeBlocks.id, draft.replacesBlockId),
+            eq(timeBlocks.userId, userId),
+            eq(timeBlocks.isDraft, false),
+          ))
+          .returning();
+        if (original) {
+          replacedBlockId = original.id;
+          if (original.externalEventId) {
+            handover = { calendarId: original.calendarId, externalEventId: original.externalEventId };
+          }
+        }
+      }
+      const [updated] = await tx
+        .update(timeBlocks)
+        .set({ isDraft: false, replacesBlockId: null, ...handover, updatedAt: new Date() })
+        .where(and(eq(timeBlocks.id, draft.id), eq(timeBlocks.userId, userId)))
+        .returning();
+      if (updated) out.push({ ...updated, replacedBlockId });
+    }
+    return out;
+  });
+}
+
+/**
  * POST /time-blocks/drafts/confirm - Confirm every draft on a day. Returns the
  * confirmed blocks; the web app mirrors them to the calendar afterwards.
  */
 timeBlocksRouter.post('/drafts/confirm', requireScopes('time-blocks:write'), zValidator('json', dayQuerySchema), async (c) => {
   const userId = c.get('userId');
   const { date } = c.req.valid('json');
-  const db = getDb();
-  const confirmed = await db
-    .update(timeBlocks)
-    .set({ isDraft: false, updatedAt: new Date() })
-    .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, date), eq(timeBlocks.isDraft, true)))
-    .returning();
+  const drafts = await getDb()
+    .select()
+    .from(timeBlocks)
+    .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, date), eq(timeBlocks.isDraft, true)));
+  const confirmed = await confirmDraftRows(userId, drafts);
   if (confirmed.length > 0) publishEvent(userId, 'timeblock:updated', { date });
+  for (const row of confirmed) {
+    if (row.replacedBlockId) publishEvent(userId, 'timeblock:deleted', { timeBlockId: row.replacedBlockId, date });
+  }
   return c.json({ success: true, data: confirmed });
 });
 
@@ -396,18 +475,23 @@ timeBlocksRouter.delete('/drafts', requireScopes('time-blocks:write'), zValidato
   return c.json({ success: true, data: { deleted: deleted.length } });
 });
 
-/** POST /time-blocks/:id/confirm - Confirm one draft block. */
+/** POST /time-blocks/:id/confirm - Confirm one draft block (a confirmed one is returned as is). */
 timeBlocksRouter.post('/:id/confirm', requireScopes('time-blocks:write'), zValidator('param', z.object({ id: uuidSchema })), async (c) => {
   const userId = c.get('userId');
   const { id } = c.req.valid('param');
-  const db = getDb();
-  const [updated] = await db
-    .update(timeBlocks)
-    .set({ isDraft: false, updatedAt: new Date() })
+  const [block] = await getDb()
+    .select()
+    .from(timeBlocks)
     .where(and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId)))
-    .returning();
+    .limit(1);
+  if (!block) throw new NotFoundError('Time block', id);
+  if (!block.isDraft) return c.json({ success: true, data: { ...block, replacedBlockId: null } });
+  const [updated] = await confirmDraftRows(userId, [block]);
   if (!updated) throw new NotFoundError('Time block', id);
   publishEvent(userId, 'timeblock:updated', { timeBlockId: id, date: updated.date });
+  if (updated.replacedBlockId) {
+    publishEvent(userId, 'timeblock:deleted', { timeBlockId: updated.replacedBlockId, date: updated.date });
+  }
   return c.json({ success: true, data: updated });
 });
 

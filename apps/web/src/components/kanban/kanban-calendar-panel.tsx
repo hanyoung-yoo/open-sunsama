@@ -768,6 +768,7 @@ export function KanbanCalendarPanel({
               <TimeBlock
                 key={block.id}
                 block={block}
+                dayBlocks={dayBlocks}
                 layout={itemLayouts.get(`block:${block.id}`) ?? DEFAULT_LAYOUT}
                 onClick={() => { if (!justEndedDrag) onBlockClick?.(block); }}
                 onEditBlock={() => onEditBlock?.(block)}

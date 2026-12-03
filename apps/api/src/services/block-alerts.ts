@@ -125,3 +125,35 @@ export function nextPlanAfter(
       .sort((a, b) => a.startMin - b.startMin)[0] ?? null
   );
 }
+
+export type SlipReason = 'ended_incomplete' | 'not_started' | 'overrunning';
+
+/**
+ * Why a confirmed block of today needs re-planning, for planning agents:
+ * - ended_incomplete: it ended and its task is still open;
+ * - not_started: start + 5 min passed (the nudge point) and it never started;
+ * - overrunning: it ended and the task's timer still runs.
+ * Empty when the block is fine (or finished).
+ */
+export function slipReasons(
+  block: BlockTimes & {
+    startedAt: Date | null;
+    completedAt: Date | null;
+    wontDoAt: Date | null;
+    timerStartedAt: Date | null;
+  },
+  now: Date,
+  timezone: string
+): SlipReason[] {
+  if (block.completedAt || block.wontDoAt) return [];
+  const t = now.getTime();
+  const start = blockStartInstant(block, timezone).getTime();
+  const end = blockEndInstant(block, timezone).getTime();
+  const reasons: SlipReason[] = [];
+  if (t >= end) reasons.push('ended_incomplete');
+  if (!block.startedAt && !block.timerStartedAt && t >= start + NUDGE_AFTER_MINS * MIN) {
+    reasons.push('not_started');
+  }
+  if (t >= end && block.timerStartedAt) reasons.push('overrunning');
+  return reasons;
+}
