@@ -1,4 +1,5 @@
 import { useChannels } from "@/hooks/useChannels";
+import { useTaskCalendarPreference } from "./task-calendar-setting";
 import {
   Loader2,
   RefreshCw,
@@ -180,7 +181,7 @@ export function CalendarItem({
           title={
             calendar.isReadOnly
               ? "읽기 전용 캘린더는 새 일정의 기본값으로 쓸 수 없어요"
-              : "새 일정의 기본 캘린더로 설정"
+              : "HyCalendar에서 새 일정을 만들 때 기본으로 고를 캘린더"
           }
         >
           {defaultForEvents && <CheckCircle2 className="h-3 w-3" />}
@@ -198,7 +199,11 @@ export function CalendarItem({
             (!calendar.isEnabled || isUpdating || calendar.isReadOnly) &&
               "cursor-not-allowed opacity-50"
           )}
-          title="새 할 일의 기본 캘린더로 설정"
+          title={
+            defaultForTasks
+              ? "채널 연결이 없는 할 일의 타임블록을 이 캘린더에 써요 (다시 누르면 해제)"
+              : "채널 연결이 없는 할 일의 타임블록을 이 캘린더에 쓰기"
+          }
         >
           {defaultForTasks && <CheckCircle2 className="h-3 w-3" />}
           할 일
@@ -257,14 +262,12 @@ export function AccountCard({
     onUpdateCalendar(calendarId, { isDefaultForEvents: true });
   };
 
+  // "할 일" = the fallback calendar timeboxes are written to
+  // (preferences.taskCalendarId, same as the dropdown under the accounts).
+  // Pressing the selected one again turns calendar writes off.
+  const { taskCalendarId, setTaskCalendarId } = useTaskCalendarPreference();
   const handleSetDefaultTasks = (calendarId: string) => {
-    // Clear other defaults first, then set this one
-    calendars.forEach((cal) => {
-      if (cal.isDefaultForTasks && cal.id !== calendarId) {
-        onUpdateCalendar(cal.id, { isDefaultForTasks: false });
-      }
-    });
-    onUpdateCalendar(calendarId, { isDefaultForTasks: true });
+    setTaskCalendarId(taskCalendarId === calendarId ? null : calendarId);
   };
 
   return (
@@ -346,7 +349,7 @@ export function AccountCard({
               key={calendar.id}
               calendar={calendar}
               defaultForEvents={calendar.isDefaultForEvents}
-              defaultForTasks={calendar.isDefaultForTasks}
+              defaultForTasks={taskCalendarId === calendar.id}
               onToggleEnabled={() =>
                 onUpdateCalendar(calendar.id, { isEnabled: !calendar.isEnabled })
               }

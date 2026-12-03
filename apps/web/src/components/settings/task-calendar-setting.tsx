@@ -4,19 +4,29 @@ import { useCalendars } from "@/hooks/useCalendars";
 import { DEFAULT_PREFERENCES } from "@/lib/themes";
 import { toast } from "@/hooks/use-toast";
 
-/** Pick the calendar that timeboxes are written to as events. */
-export function TaskCalendarSetting() {
+/**
+ * The fallback calendar timeboxes are written to (preferences.taskCalendarId).
+ * Shared by the dropdown below and the "할 일" button on each calendar row.
+ */
+export function useTaskCalendarPreference() {
   const { user, updateUser } = useAuth();
-  const { data: calendars = [] } = useCalendars();
-  const writable = calendars.filter((c) => !c.isReadOnly);
-  if (writable.length === 0) return null;
-  const value = user?.preferences?.taskCalendarId ?? "";
-  const save = (taskCalendarId: string | null) => {
-    const merged: UserPreferences = { ...DEFAULT_PREFERENCES, ...(user?.preferences ?? {}), taskCalendarId };
+  const taskCalendarId = user?.preferences?.taskCalendarId ?? null;
+  const setTaskCalendarId = (next: string | null) => {
+    const merged: UserPreferences = { ...DEFAULT_PREFERENCES, ...(user?.preferences ?? {}), taskCalendarId: next };
     void updateUser({ preferences: merged }).catch(() =>
       toast({ title: "설정을 저장하지 못했어요", variant: "destructive" })
     );
   };
+  return { taskCalendarId, setTaskCalendarId };
+}
+
+/** Pick the calendar that timeboxes are written to as events. */
+export function TaskCalendarSetting() {
+  const { taskCalendarId, setTaskCalendarId: save } = useTaskCalendarPreference();
+  const { data: calendars = [] } = useCalendars();
+  const writable = calendars.filter((c) => !c.isReadOnly);
+  if (writable.length === 0) return null;
+  const value = taskCalendarId ?? "";
   return (
     <div className="rounded-lg border p-4" data-testid="task-calendar-setting">
       <p className="text-sm font-medium">타임블록을 캘린더에 쓰기</p>
