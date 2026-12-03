@@ -146,7 +146,8 @@ export function createTimeBlocksApi(client: OpenSunsamaClient): TimeBlocksApi {
         ...options,
         searchParams: { ...options?.searchParams, ...searchParams },
       });
-      return response.data.map(transformTimeBlock);
+      // Keep each block's task: the calendar needs its channel.
+      return response.data.map(transformTimeBlockWithTask);
     },
 
     async listWithTasks(filters?: TimeBlockFilterInput, options?: RequestOptions): Promise<TimeBlockWithTask[]> {
