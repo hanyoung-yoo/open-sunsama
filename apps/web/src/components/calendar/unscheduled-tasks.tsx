@@ -42,10 +42,10 @@ export function UnscheduledTasksPanel({
     <>
       {/* Header */}
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <ListTodo className="h-4 w-4 text-muted-foreground" />
           <div className="leading-tight">
-            <h3 className="text-sm font-semibold">미배정</h3>
+            <h3 className="whitespace-nowrap text-sm font-semibold">미배정</h3>
             {dateLabel && (
               <p className="text-[11px] text-muted-foreground">{dateLabel}</p>
             )}

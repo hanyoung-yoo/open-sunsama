@@ -253,6 +253,9 @@ html.font-jetbrains body {
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-family);
+    /* Korean UI: wrap at spaces, not between syllables (avoids 미/배/정 stacks). */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     font-feature-settings:
       "rlig" 1,
       "calt" 1;
