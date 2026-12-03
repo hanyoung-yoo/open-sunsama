@@ -62,7 +62,7 @@ export const BottomSheetContent = React.forwardRef<
 
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px]" />
+      <DialogPrimitive.Overlay className="sheet-overlay fixed inset-0 z-50 bg-black/40" />
       <DialogPrimitive.Content
         ref={ref}
         className={cn(

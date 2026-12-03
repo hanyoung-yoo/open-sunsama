@@ -47,7 +47,7 @@ export function MobileBottomNav() {
     <nav
       className={cn(
         "fixed bottom-0 left-0 right-0 z-50",
-        "bg-canvas/95 backdrop-blur-xl",
+        "bg-canvas",
         "lg:hidden" // Hide on desktop
       )}
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}

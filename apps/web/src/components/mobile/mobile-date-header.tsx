@@ -47,7 +47,7 @@ export function MobileDateHeader({
   const onToday = isToday(selectedDate);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/40 bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/85">
+    <header className="sticky top-0 z-40 border-b border-border/40 bg-background">
       <div className="flex h-12 items-center gap-1 px-3">
         {leading}
         <MobileDatePicker value={selectedDate} onChange={(d) => onSelectDate(startOfDay(d))}>
