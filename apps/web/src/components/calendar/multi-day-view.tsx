@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { DRAFT_BLOCK_CLASS, DraftTag } from "./draft-block";
 import { DraftConfirmButton } from "./draft-confirm-button";
 import { declinedEventClass } from "@/lib/declined-event";
+import { resizeEdgePx } from "@/lib/calendar-drag";
 import { eventSurface } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
 import {
@@ -225,6 +226,7 @@ function MultiDayEvent({
   const continuesAcrossDay =
     startTime < startOfDay(displayDate) || endTime > endOfDay(displayDate);
   const showResizeHandles = !!onMouseDownResize && !continuesAcrossDay;
+  const edgePx = resizeEdgePx(Math.max(height - 2, 16));
 
   return (
     <div
@@ -273,7 +275,8 @@ function MultiDayEvent({
             e.stopPropagation();
             onMouseDownResize?.(e, "top");
           }}
-          className="absolute top-0 left-0 right-0 h-1 cursor-ns-resize hover:bg-foreground/10 rounded-t"
+          className="absolute top-0 left-0 right-0 z-20 cursor-ns-resize hover:bg-foreground/10 rounded-t"
+          style={{ height: edgePx }}
         />
       )}
       {showResizeHandles && (
@@ -283,7 +286,8 @@ function MultiDayEvent({
             e.stopPropagation();
             onMouseDownResize?.(e, "bottom");
           }}
-          className="absolute bottom-0 left-0 right-0 h-1 cursor-ns-resize hover:bg-foreground/10 rounded-b"
+          className="absolute bottom-0 left-0 right-0 z-20 cursor-ns-resize hover:bg-foreground/10 rounded-b"
+          style={{ height: edgePx }}
         />
       )}
       <p className="truncate text-[10px] font-medium text-foreground">
@@ -342,6 +346,7 @@ function MultiDayBlock({
   const leftPct = (100 / layout.columnCount) * layout.lane;
   const continuesAcrossDay = startTime < dayStart || endTime > dayEnd;
   const showResizeHandles = !!onMouseDownResize && !continuesAcrossDay;
+  const edgePx = resizeEdgePx(Math.max(height - 2, 16));
 
   return (
     <div
@@ -384,7 +389,8 @@ function MultiDayBlock({
             e.stopPropagation();
             onMouseDownResize?.(e, "top");
           }}
-          className="absolute top-0 left-0 right-0 h-1 cursor-ns-resize hover:bg-white/20 rounded-t"
+          className="absolute top-0 left-0 right-0 z-20 cursor-ns-resize hover:bg-white/20 rounded-t"
+          style={{ height: edgePx }}
         />
       )}
       {showResizeHandles && (
@@ -394,10 +400,18 @@ function MultiDayBlock({
             e.stopPropagation();
             onMouseDownResize?.(e, "bottom");
           }}
-          className="absolute bottom-0 left-0 right-0 h-1 cursor-ns-resize hover:bg-white/20 rounded-b"
+          className="absolute bottom-0 left-0 right-0 z-20 cursor-ns-resize hover:bg-white/20 rounded-b"
+          style={{ height: edgePx }}
         />
       )}
-      {block.isDraft && <DraftConfirmButton blockId={block.id} />}
+      {/* Centered on the right edge, not in the corner, so it never
+          covers the top resize edge of a quarter-hour draft. */}
+      {block.isDraft && (
+        <DraftConfirmButton
+          blockId={block.id}
+          className="right-0.5 top-1/2 h-3 w-3 -translate-y-1/2"
+        />
+      )}
       <p
         className={cn(
           "truncate text-[10px] font-semibold leading-tight",

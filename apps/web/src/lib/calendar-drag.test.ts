@@ -3,6 +3,7 @@ import {
   atDayMinutes,
   movedBlockStartMinutes,
   movedBlockTopPx,
+  resizeEdgePx,
 } from "./calendar-drag";
 
 // A day column inside a scroll viewport whose top sits at y=100.
@@ -97,5 +98,17 @@ describe("atDayMinutes", () => {
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([
       2026, 11, 4, 15, 30,
     ]);
+  });
+});
+
+describe("resizeEdgePx", () => {
+  it("gives a quarter-hour block edges that can be caught, with room to move it", () => {
+    expect(resizeEdgePx(16)).toBe(5);
+    expect(16 - 2 * resizeEdgePx(16)).toBeGreaterThanOrEqual(16 / 3);
+  });
+
+  it("stays between 4 and 8 px", () => {
+    expect(resizeEdgePx(8)).toBe(4);
+    expect(resizeEdgePx(200)).toBe(8);
   });
 });

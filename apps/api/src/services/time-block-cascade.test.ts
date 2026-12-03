@@ -3,7 +3,7 @@
  * blocks the resized one now overlaps move, and they keep their gaps.
  */
 import { describe, it, expect } from 'vitest';
-import { calculateCascadeShifts } from './time-block-cascade.js';
+import { blocksToCascade, calculateCascadeShifts } from './time-block-cascade.js';
 
 const resize = (startTime: string, endTime: string, originalStartTime: string, originalEndTime: string) => ({
   id: 'target',
@@ -46,5 +46,20 @@ describe('calculateCascadeShifts', () => {
       { id: 'earlier', startTime: '08:00', endTime: '08:45' },
     ]);
     expect(updatedBlocks.map((u) => u.id)).toEqual(['target']);
+  });
+});
+
+describe('blocksToCascade', () => {
+  const day = [
+    { id: 'confirmed', isDraft: false },
+    { id: 'draft', isDraft: true },
+  ];
+
+  it('pushes nothing when a draft is resized', () => {
+    expect(blocksToCascade({ isDraft: true }, day)).toEqual([]);
+  });
+
+  it('pushes only confirmed blocks when a confirmed block is resized', () => {
+    expect(blocksToCascade({ isDraft: false }, day).map((b) => b.id)).toEqual(['confirmed']);
   });
 });
