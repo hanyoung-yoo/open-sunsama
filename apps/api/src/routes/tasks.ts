@@ -46,6 +46,8 @@ import { toZonedTime } from "date-fns-tz";
 import { assertTaskRefsOwned } from "../lib/ownership.js";
 import { getPgBoss, JOBS } from "../lib/pgboss.js";
 import { runHousekeeping } from "../lib/housekeeping.js";
+import { schedulePush, cancelPush } from "../workers/notifications/send-push.js";
+import { buildFiveMinuteCheck } from "../workers/notifications/utils.js";
 
 const tasksRouter = new Hono<{ Variables: AuthVariables }>();
 tasksRouter.use("*", auth);
@@ -265,6 +267,7 @@ tasksRouter.post(
         backlogFolderId: data.backlogFolderId ?? null,
         timeHorizon: data.timeHorizon ?? "none",
         objectiveId: data.objectiveId ?? null,
+        firstStep: data.firstStep || null,
       })
       .returning();
 
@@ -346,6 +349,68 @@ tasksRouter.post(
   }
 );
 
+/** How long "5분만" runs before asking whether to keep going. */
+const FIVE_MINUTES_S = 5 * 60;
+/**
+ * The push goes out a little after the in-app prompt, so a page that is open
+ * can answer (and cancel the push) first.
+ */
+const FIVE_MINUTE_PUSH_GRACE_S = 15;
+
+/**
+ * POST /tasks/:id/five-minute - "5분만": start the timer and schedule a push
+ * that asks, after five minutes, whether to keep going.
+ */
+tasksRouter.post(
+  "/:id/five-minute",
+  requireScopes("tasks:write"),
+  zValidator("param", z.object({ id: uuidSchema })),
+  async (c) => {
+    const userId = c.get("userId");
+    const { id } = c.req.valid("param");
+    const db = getDb();
+    const [task] = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.id, id), eq(tasks.userId, userId)))
+      .limit(1);
+    if (!task) throw new NotFoundError("Task", id);
+
+    const { task: updatedTask, stoppedTask } = await startTaskTimer(db, userId, task);
+    const now = Date.now();
+    const endsAt = new Date(now + FIVE_MINUTES_S * 1000).toISOString();
+    let jobId: string | null = null;
+    try {
+      jobId = await schedulePush(
+        { userId, notification: buildFiveMinuteCheck({ taskId: id, title: task.title }) },
+        FIVE_MINUTES_S + FIVE_MINUTE_PUSH_GRACE_S,
+        `push-five-${id}-${Math.floor(now / 60_000)}`
+      );
+    } catch (error) {
+      // No job queue (local dev, or pg-boss down): the in-app prompt still works.
+      console.warn("[Tasks] Could not schedule the five-minute push:", error);
+    }
+    return c.json({ success: true, data: { task: updatedTask, stoppedTask, endsAt, jobId } });
+  }
+);
+
+/** DELETE /tasks/:id/five-minute?jobId= - The prompt was answered in the app. */
+tasksRouter.delete(
+  "/:id/five-minute",
+  requireScopes("tasks:write"),
+  zValidator("param", z.object({ id: uuidSchema })),
+  zValidator("query", z.object({ jobId: uuidSchema })),
+  async (c) => {
+    const { jobId } = c.req.valid("query");
+    try {
+      await cancelPush(jobId, c.get("userId"));
+    } catch (error) {
+      console.warn("[Tasks] Could not cancel the five-minute push:", error);
+    }
+    return c.json({ success: true, data: { cancelled: true } });
+  }
+);
+
 /** GET /tasks/:id - Get a single task by ID */
 tasksRouter.get(
   "/:id",
@@ -420,6 +485,8 @@ tasksRouter.patch(
         updateData.timeHorizon = updates.timeHorizon;
       if (updates.objectiveId !== undefined)
         updateData.objectiveId = updates.objectiveId;
+      if (updates.firstStep !== undefined)
+        updateData.firstStep = updates.firstStep || null;
       if (updates.archivedAt !== undefined)
         updateData.archivedAt = updates.archivedAt
           ? new Date(updates.archivedAt)

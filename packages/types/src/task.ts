@@ -29,6 +29,9 @@ export interface Task {
   /** Additional notes or details about the task (optional) */
   notes: string | null;
 
+  /** The tiniest first action ("open last year's file"); null = not set */
+  firstStep?: string | null;
+
   /**
    * Date when the task is scheduled to be completed.
    * Format: YYYY-MM-DD (ISO 8601 date format)
@@ -171,6 +174,8 @@ export interface CreateTaskInput {
   backlogFolderId?: string | null;
   timeHorizon?: TimeHorizon;
   objectiveId?: string | null;
+  /** The tiniest first action, one line */
+  firstStep?: string | null;
 }
 
 /**
@@ -224,6 +229,8 @@ export interface UpdateTaskInput {
   backlogFolderId?: string | null;
   timeHorizon?: TimeHorizon;
   objectiveId?: string | null;
+  /** The tiniest first action, one line (null or "" clears it) */
+  firstStep?: string | null;
 }
 
 /**

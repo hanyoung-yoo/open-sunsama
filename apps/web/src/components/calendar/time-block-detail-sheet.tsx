@@ -25,6 +25,7 @@ import {
   ColorSection,
 } from "./time-block-form-sections";
 import { NotesField } from "@/components/ui/notes-field";
+import { FirstStepField, FiveMinuteButton } from "@/components/focus/first-step";
 
 interface TimeBlockDetailSheetProps {
   timeBlock: TimeBlock | null;
@@ -199,6 +200,24 @@ export function TimeBlockDetailSheet({
             onChange={setTitle}
             onBlur={handleTitleBlur}
           />
+
+          {timeBlock.isDraft && timeBlock.replacesBlockId && (
+            <p className="rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+              ↪ 기존 블록을 옮기는 재계획 초안이에요. 확정하면 기존 블록은 사라지고 캘린더 일정도 이 시간으로 옮겨져요.
+            </p>
+          )}
+
+          {/* First step + five-minute start for the linked task */}
+          {linkedTask && (
+            <div className="flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5">
+              <FirstStepField
+                taskId={linkedTask.id}
+                value={linkedTask.firstStep}
+                className="flex-1"
+              />
+              {!timeBlock.isDraft && <FiveMinuteButton task={linkedTask} size="sm" />}
+            </div>
+          )}
 
           {/* Time */}
           <TimeRangeSection

@@ -443,6 +443,7 @@ export function Timeline({
                 <TimeBlock
                   key={block.id}
                   block={block}
+                  dayBlocks={dayBlocks}
                   layout={itemLayouts.get(`block:${block.id}`) ?? DEFAULT_LAYOUT}
                   onClick={() => onBlockClick?.(block)}
                   onEditBlock={() => onEditBlock?.(block)}

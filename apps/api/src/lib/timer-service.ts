@@ -24,6 +24,7 @@ import {
 import { ValidationError } from "@open-sunsama/utils";
 import { publishEvent } from "./websocket/index.js";
 import { stopTimerFields, timerSeconds } from "./timer.js";
+import { recordBlockStart } from "../services/block-start.js";
 
 type Database = ReturnType<typeof getDb>;
 export type TimerDb = Pick<Database, "select" | "update" | "execute" | "delete" | "insert">;
@@ -148,6 +149,10 @@ async function startTaskTimerUnlocked(
   if (!updated) {
     return { task: (await reloadTask(db, userId, task.id)) ?? task, stoppedTask };
   }
+
+  // The first run near a planned block marks that block as started.
+  const startedBlockId = await recordBlockStart(db, userId, updated.id);
+  if (startedBlockId) emit(userId, "timeblock:updated", { timeBlockId: startedBlockId });
 
   emit(userId, "timer:started", {
     taskId: updated.id,

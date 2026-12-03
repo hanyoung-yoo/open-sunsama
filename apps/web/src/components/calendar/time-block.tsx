@@ -6,13 +6,15 @@ import {
   calculateYFromTime,
 } from "@/hooks/useCalendarDnd";
 import { useHourHeight } from "@/hooks/calendar-zoom";
+import { useClock } from "@/hooks/useClock";
+import { blockProgress, formatMinutesKo } from "@/lib/block-progress";
 import { TimeBlockContextMenu } from "./time-block-context-menu";
 import type { LayoutResult } from "./event-layout";
 import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
 
 const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping items
 
-import { DRAFT_BLOCK_CLASS, DRAFT_LABEL, DraftTag } from "./draft-block";
+import { DRAFT_BLOCK_CLASS, DRAFT_LABEL, DraftTag, REPLAN_LABEL, replanHint } from "./draft-block";
 
 interface TimeBlockProps {
   block: TimeBlockType;
@@ -30,6 +32,8 @@ interface TimeBlockProps {
   isSelected?: boolean;
   isDragging?: boolean;
   className?: string;
+  /** The other blocks of the day, to link a re-plan draft to the block it moves. */
+  dayBlocks?: TimeBlockType[];
 }
 
 /**
@@ -87,6 +91,7 @@ export function TimeBlock({
   isSelected = false,
   isDragging = false,
   className,
+  dayBlocks,
 }: TimeBlockProps) {
   const hourHeight = useHourHeight();
   const startTime = new Date(block.startTime);
@@ -102,6 +107,14 @@ export function TimeBlock({
 
   // Determine if block is too short to show full content
   const isCompact = height < 48;
+
+  // Re-plan: a draft marks where a block moves; the block shows it is leaving.
+  const replacedBy = !block.isDraft && dayBlocks?.some((b) => b.isDraft && b.replacesBlockId === block.id);
+  const moveHint = block.isDraft ? replanHint(block, dayBlocks ?? []) : null;
+
+  // The block happening now shows how much of it is gone and what is left.
+  const clock = useClock();
+  const progress = block.isDraft ? null : blockProgress(startTime, endTime, clock);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     // Don't start drag if clicking on resize handles
@@ -135,6 +148,7 @@ export function TimeBlock({
           "absolute z-10 my-0.5 rounded-md border-l-[3px] transition-all select-none",
           "hover:brightness-95 hover:z-20",
           block.isDraft && DRAFT_BLOCK_CLASS,
+          replacedBy && "opacity-50",
           isSelected && "ring-2 ring-primary ring-offset-1",
           isDragging && "opacity-50 cursor-grabbing",
           !isDragging && "cursor-grab",
@@ -156,9 +170,9 @@ export function TimeBlock({
         onMouseDown={handleMouseDown}
         role="button"
         tabIndex={0}
-        aria-label={`${block.isDraft ? "초안 " : ""}타임블록: ${block.title}, ${format(startTime, timePattern())}부터 ${format(endTime, timePattern())}까지`}
+        aria-label={`${block.isDraft ? "초안 " : ""}타임블록: ${block.title}, ${format(startTime, timePattern())}부터 ${format(endTime, timePattern())}까지${progress ? `, 남은 ${formatMinutesKo(progress.remainingMins)}` : ""}`}
         // Hover tooltip, so the time is readable on short blocks that hide it.
-        title={`${block.isDraft ? `${DRAFT_LABEL} · ` : ""}${blockTooltip(block.title, startTime, endTime)}`}
+        title={`${block.isDraft ? `${block.replacesBlockId ? REPLAN_LABEL : DRAFT_LABEL} · ` : ""}${blockTooltip(block.title, startTime, endTime)}${moveHint ? `\n${moveHint}` : ""}${replacedBy ? "\n이동 예정 (초안을 확정하면 사라져요)" : ""}`}
       >
         {/* Top resize handle - Larger touch target on mobile */}
         <div
@@ -172,10 +186,25 @@ export function TimeBlock({
           onMouseDown={handleTopResize}
         />
 
+        {progress && (
+          <>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 top-0 rounded-tr-md bg-foreground/[0.07]"
+              style={{ height: `${progress.elapsed * 100}%` }}
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 h-0.5 bg-primary"
+              style={{ top: `${progress.elapsed * 100}%` }}
+            />
+          </>
+        )}
+
         {/* Content */}
         <div
           className={cn(
-            "flex h-full flex-col overflow-hidden px-2",
+            "relative flex h-full flex-col overflow-hidden px-2",
             isCompact ? "py-0.5" : "py-1"
           )}
         >
@@ -184,14 +213,20 @@ export function TimeBlock({
             "truncate font-medium text-foreground",
             isCompact ? "text-xs" : "text-sm"
           )}>
-            {block.isDraft && <DraftTag />}
-            {block.title}
+            {block.isDraft && <DraftTag replaces={!!block.replacesBlockId} />}
+            <span className={cn(replacedBy && "line-through")}>{block.title}</span>
           </p>
 
           {/* Time range - muted text, hide if too compact */}
           {!isCompact && (
             <p className="truncate text-xs text-muted-foreground">
-              {format(startTime, timePatternNoPeriod())} - {format(endTime, timePattern())}
+              {progress ? (
+                <span className="font-medium text-primary">남은 {formatMinutesKo(progress.remainingMins)}</span>
+              ) : (
+                <>
+                  {format(startTime, timePatternNoPeriod())} - {format(endTime, timePattern())}
+                </>
+              )}
             </p>
           )}
         </div>

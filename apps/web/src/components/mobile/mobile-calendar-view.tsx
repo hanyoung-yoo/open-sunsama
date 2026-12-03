@@ -1,4 +1,5 @@
 import * as React from "react";
+import { CalendarSyncStatus } from "@/components/calendar/calendar-sync-status";
 import {
   format,
   isSameDay,
@@ -515,6 +516,7 @@ export function MobileCalendarView({
           ))}
         </div>
         <CalendarZoomControls kind="mobile" />
+        <CalendarSyncStatus className="-mr-1.5 shrink-0" />
         </div>
       </header>
 
@@ -728,6 +730,7 @@ export function MobileCalendarView({
                     <TimeBlock
                       key={block.id}
                       block={block}
+                      dayBlocks={dayBlocks}
                       layout={
                         itemLayouts.get(`block:${block.id}`) ?? DEFAULT_LAYOUT
                       }

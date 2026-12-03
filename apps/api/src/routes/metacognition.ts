@@ -8,14 +8,14 @@
  *   GET    /tasks/:id/reasons
  *   POST   /tasks/:id/reasons     { kind, chips?, note? }
  *   GET    /insights/reasons?from&to
- *   GET    /insights/weekly?weekStart
+ *   GET    /insights/weekly?weekStart   (incl. startRate: blocks started within ±10 min)
  */
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import {
   getDb, eq, and, desc, gte, lte, lt, gt, isNull, isNotNull, sql,
-  tasks, taskReasons, users,
+  tasks, taskReasons, users, timeBlocks,
 } from '@open-sunsama/database';
 import {
   NotFoundError, ValidationError, uuidSchema, dateSchema,
@@ -223,7 +223,7 @@ insightsRouter.get(
     const trend = localDayWindow(addDaysToDate(weekStart, -7 * (ACCURACY_WEEKS - 1)), weekEnd, timezone);
     const db = getDb();
 
-    const [planned, reasons, completedForAccuracy, mostRolled] = await Promise.all([
+    const [planned, reasons, completedForAccuracy, mostRolled, blocks] = await Promise.all([
       db
         .select({ scheduledDate: tasks.scheduledDate, completedAt: tasks.completedAt, wontDoAt: tasks.wontDoAt })
         .from(tasks)
@@ -262,11 +262,26 @@ insightsRouter.get(
         ))
         .orderBy(desc(tasks.rolloverCount))
         .limit(5),
+      db
+        .select({
+          date: timeBlocks.date,
+          startTime: timeBlocks.startTime,
+          endTime: timeBlocks.endTime,
+          startedAt: timeBlocks.startedAt,
+        })
+        .from(timeBlocks)
+        .where(and(
+          eq(timeBlocks.userId, userId),
+          eq(timeBlocks.isDraft, false),
+          isNotNull(timeBlocks.taskId),
+          gte(timeBlocks.date, weekStart),
+          lte(timeBlocks.date, weekEnd),
+        )),
     ]);
 
     return c.json({
       success: true,
-      data: buildWeeklyInsights({ weekStart, timezone, planned, reasons, completedForAccuracy, mostRolled }),
+      data: buildWeeklyInsights({ weekStart, timezone, planned, reasons, completedForAccuracy, mostRolled, blocks }),
     });
   }
 );

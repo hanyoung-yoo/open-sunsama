@@ -26,6 +26,12 @@ export const notificationPreferences = pgTable('notification_preferences', {
   taskEndRemindersEnabled: boolean('task_end_reminders_enabled').default(true).notNull(),
   // Daily 09:00 digest of stale backlog / repeatedly rolled-over tasks
   staleTaskAlertsEnabled: boolean('stale_task_alerts_enabled').default(true).notNull(),
+  // Push 5 min after a block should have started while its task timer is off
+  startNudgesEnabled: boolean('start_nudges_enabled').default(true).notNull(),
+  // Push 5 min before a block ends while its timer is running ("마무리하세요")
+  transitionAlertsEnabled: boolean('transition_alerts_enabled').default(true).notNull(),
+  // Push when a timer runs past the block end and the next plan is pushed back
+  overrunAlertsEnabled: boolean('overrun_alerts_enabled').default(true).notNull(),
   
   // Task rollover settings
   rolloverDestination: varchar('rollover_destination', { length: 20 }).default('backlog').notNull(),
@@ -63,6 +69,9 @@ export const updateNotificationPreferencesSchema = z.object({
   pushNotificationsEnabled: z.boolean().optional(),
   taskEndRemindersEnabled: z.boolean().optional(),
   staleTaskAlertsEnabled: z.boolean().optional(),
+  startNudgesEnabled: z.boolean().optional(),
+  transitionAlertsEnabled: z.boolean().optional(),
+  overrunAlertsEnabled: z.boolean().optional(),
   rolloverDestination: rolloverDestinationEnum.optional(),
   rolloverPosition: rolloverPositionEnum.optional(),
 });

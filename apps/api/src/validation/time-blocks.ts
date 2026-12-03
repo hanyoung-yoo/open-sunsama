@@ -29,6 +29,8 @@ export const createTimeBlockSchema = z.object({
   externalEventId: uuidSchema.optional().nullable(),
   /** A proposed block: never mirrored to a calendar or reminded about until confirmed. */
   isDraft: z.boolean().optional(),
+  /** Drafts only: the confirmed block this re-plan proposal replaces. */
+  replacesBlockId: uuidSchema.optional().nullable(),
 }).refine(
   (data) => {
     const startMinutes = parseTimeToMinutes(data.startTime);
@@ -54,6 +56,8 @@ export const updateTimeBlockSchema = z.object({
   externalEventId: uuidSchema.optional().nullable(),
   /** A proposed block: never mirrored to a calendar or reminded about until confirmed. */
   isDraft: z.boolean().optional(),
+  /** Drafts only: the confirmed block this re-plan proposal replaces. */
+  replacesBlockId: uuidSchema.optional().nullable(),
 }).refine(
   (data) => {
     // Only validate if both times are provided
@@ -81,7 +85,7 @@ export const timeBlockFilterSchema = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(50),
 });
 
-/** A single local day, for the draft and busy endpoints. */
+/** A single local day, for the draft, busy and slipped endpoints. */
 export const dayQuerySchema = z.object({ date: dateSchema });
 
 /**

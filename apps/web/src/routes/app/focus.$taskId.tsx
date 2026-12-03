@@ -1,4 +1,6 @@
 import * as React from "react";
+import { BlockTimeBar } from "@/components/focus/block-time-bar";
+import { FirstStepField, FiveMinuteButton } from "@/components/focus/first-step";
 import { useParams, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Check, X, Calendar, MoreHorizontal, Trash2, Copy } from "lucide-react";
 import { format, parse, addDays, startOfWeek } from "date-fns";
@@ -363,6 +365,7 @@ export default function FocusPage() {
       </div>
 
       <div className="mx-auto max-w-4xl px-5 pb-16 pt-6 sm:px-10 sm:pt-[10vh]">
+        <BlockTimeBar taskId={task.id} />
         {/* Title with the timer on the right, as in Sunsama's focus mode. */}
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -482,6 +485,18 @@ export default function FocusPage() {
               {format(scheduled, "M월 d일 (EEE)")}
             </span>
           )}
+        </div>
+
+        {/* The tiniest first action, and a five-minute try to get going. */}
+        <div className="mt-3 flex items-center gap-2 pl-[38px]">
+          <FirstStepField
+            taskId={task.id}
+            value={task.firstStep}
+            className="flex-1"
+            inputClassName="text-[15px]"
+            disabled={isCompleted}
+          />
+          {!task.timerStartedAt && <FiveMinuteButton task={task} />}
         </div>
 
         {task.seriesId && (

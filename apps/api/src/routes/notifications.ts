@@ -32,6 +32,9 @@ const updatePreferencesSchema = z.object({
   pushNotificationsEnabled: z.boolean().optional(),
   taskEndRemindersEnabled: z.boolean().optional(),
   staleTaskAlertsEnabled: z.boolean().optional(),
+  startNudgesEnabled: z.boolean().optional(),
+  transitionAlertsEnabled: z.boolean().optional(),
+  overrunAlertsEnabled: z.boolean().optional(),
   rolloverDestination: z.enum(['next_day', 'backlog']).optional(),
   rolloverPosition: z.enum(['top', 'bottom']).optional(),
 });
@@ -50,6 +53,9 @@ function formatPreferences(prefs: typeof notificationPreferences.$inferSelect): 
     pushNotificationsEnabled: prefs.pushNotificationsEnabled,
     taskEndRemindersEnabled: prefs.taskEndRemindersEnabled,
     staleTaskAlertsEnabled: prefs.staleTaskAlertsEnabled,
+    startNudgesEnabled: prefs.startNudgesEnabled,
+    transitionAlertsEnabled: prefs.transitionAlertsEnabled,
+    overrunAlertsEnabled: prefs.overrunAlertsEnabled,
     rolloverDestination: prefs.rolloverDestination as RolloverDestination,
     rolloverPosition: prefs.rolloverPosition as RolloverPosition,
     createdAt: prefs.createdAt,
@@ -70,6 +76,9 @@ function getDefaultPreferences(userId: string): Omit<NotificationPreferences, 'i
     pushNotificationsEnabled: false,
     taskEndRemindersEnabled: true,
     staleTaskAlertsEnabled: true,
+    startNudgesEnabled: true,
+    transitionAlertsEnabled: true,
+    overrunAlertsEnabled: true,
     rolloverDestination: 'backlog',
     rolloverPosition: 'top',
   };
@@ -189,6 +198,9 @@ notificationsRouter.put('/preferences', zValidator('json', updatePreferencesSche
     }
     if (updates.staleTaskAlertsEnabled !== undefined) {
       updateData.staleTaskAlertsEnabled = updates.staleTaskAlertsEnabled;
+    }
+    for (const key of ['startNudgesEnabled', 'transitionAlertsEnabled', 'overrunAlertsEnabled'] as const) {
+      if (updates[key] !== undefined) updateData[key] = updates[key];
     }
     if (updates.rolloverDestination !== undefined) {
       updateData.rolloverDestination = updates.rolloverDestination;

@@ -61,6 +61,7 @@ export type {
   InsightsDayStat,
   ChipCount,
   WeeklyInsights,
+  StartRate,
   RawTimeBlockRow,
   BusyInterval,
   BusyDay,

@@ -30,6 +30,32 @@ export async function enqueuePush(
   });
 }
 
+/**
+ * Queue one push to go out `delaySeconds` from now. Returns the job id so a
+ * page that answered in the app can cancel it.
+ */
+export async function schedulePush(
+  payload: SendPushPayload,
+  delaySeconds: number,
+  singletonKey: string
+): Promise<string | null> {
+  const boss = await getPgBoss();
+  return boss.send(JOBS.SEND_PUSH, payload, {
+    startAfter: delaySeconds,
+    singletonKey,
+    singletonSeconds: DEDUPE_SECONDS,
+    retryLimit: 2,
+  });
+}
+
+/** Cancel a scheduled push of this user's that has not gone out yet. */
+export async function cancelPush(jobId: string, userId: string): Promise<void> {
+  const boss = await getPgBoss();
+  const job = (await boss.getJobById(JOBS.SEND_PUSH, jobId)) as { data: SendPushPayload } | null;
+  if (!job || job.data.userId !== userId) return;
+  await boss.cancel(JOBS.SEND_PUSH, jobId);
+}
+
 export async function processSendPush(
   job: PgBoss.Job<SendPushPayload>
 ): Promise<void> {

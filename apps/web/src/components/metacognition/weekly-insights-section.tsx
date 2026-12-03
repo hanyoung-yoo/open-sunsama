@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Ban } from "lucide-react";
-import type { ChipCount, WeeklyInsights } from "@open-sunsama/types";
+import type { ChipCount, StartRate, WeeklyInsights } from "@open-sunsama/types";
 import { Button, Skeleton } from "@/components/ui";
 import { useWeeklyInsights } from "@/hooks/useMetacognition";
 import { accuracyTrend, insightsAnchor, pct, shortDate, weekdayLabel } from "@/lib/insights-format";
@@ -30,6 +30,7 @@ export function WeeklyInsightsSection({ weekStart }: { weekStart: string }) {
       ) : (
         <>
           <CompletionByDay data={data} />
+          {data.startRate && <StartRateCard startRate={data.startRate} />}
           <TopReasons data={data} />
           <Accuracy data={data} />
           <MostRolled data={data} onShowWontDo={() => setWontDoOpen(true)} />
@@ -68,6 +69,46 @@ function CompletionByDay({ data }: { data: WeeklyInsights }) {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Planned blocks that actually got started on time (±10 min). */
+function StartRateCard({ startRate }: { startRate: StartRate }) {
+  return (
+    <div className="rounded-lg border border-border/60 px-3 py-2.5" data-testid="start-rate">
+      <div className="mb-2 flex items-baseline justify-between text-[13px]">
+        <span className="text-muted-foreground">제때 시작한 블록 (±10분)</span>
+        <span className="tabular-nums">
+          <span className="font-semibold">{pct(startRate.rate)}</span>
+          <span className="text-muted-foreground"> · {startRate.onTime}/{startRate.total}</span>
+        </span>
+      </div>
+      {startRate.total === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          할 일과 연결된 확정 블록이 지나가면 여기에 쌓여요.
+        </p>
+      ) : (
+        <div className="grid grid-cols-7 gap-1.5" role="list" aria-label="요일별 시작률">
+          {startRate.days.map((d) => (
+            <div
+              key={d.date}
+              role="listitem"
+              className="flex flex-col items-center gap-1"
+              title={`${d.date} · 제때 시작 ${d.onTime}/${d.total}`}
+            >
+              <div className="relative h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-primary/80"
+                  style={{ width: `${Math.round((d.rate ?? 0) * 100)}%` }}
+                />
+              </div>
+              <span className="text-[11px] text-muted-foreground">{weekdayLabel(d.date)}</span>
+              <span className="text-[11px] tabular-nums">{d.total ? pct(d.rate) : "–"}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

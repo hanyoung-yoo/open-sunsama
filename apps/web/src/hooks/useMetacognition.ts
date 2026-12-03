@@ -115,9 +115,14 @@ export function useWeeklyInsights(weekStart: string) {
 }
 
 /** Confirmed blocks go to the calendar now, the same way a new block does. */
-function mirrorConfirmed(rows: RawTimeBlockRow[]) {
+/**
+ * Writes newly confirmed blocks to the calendar. A re-plan draft took over
+ * the replaced block's event, so syncing it moves that event to the new time.
+ */
+export function mirrorConfirmed(rows: RawTimeBlockRow[], sync: (b: MirrorBlock) => Promise<void> = mirrorSync) {
   for (const row of rows) {
-    if (!row.isDraft && !row.externalEventId) void mirrorSync(row as MirrorBlock);
+    if (row.isDraft) continue;
+    if (!row.externalEventId || row.replacedBlockId) void sync(row as MirrorBlock);
   }
 }
 
@@ -133,6 +138,7 @@ export function useConfirmDrafts() {
       qc.invalidateQueries({ queryKey: timeBlockKeys.lists() });
       toast({ title: `초안 ${rows.length}개를 확정했어요` });
     },
+    onError: (error) => confirmFailed(qc, error),
   });
 }
 
@@ -145,6 +151,17 @@ export function useConfirmDraft() {
       return row;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: timeBlockKeys.lists() }),
+    onError: (error) => confirmFailed(qc, error),
+  });
+}
+
+/** A failed confirm changed nothing; refresh so the calendar shows the real state. */
+function confirmFailed(qc: ReturnType<typeof useQueryClient>, error: unknown) {
+  qc.invalidateQueries({ queryKey: timeBlockKeys.lists() });
+  toast({
+    title: "초안을 확정하지 못했어요",
+    description: error instanceof Error ? error.message : "알 수 없는 오류",
+    variant: "destructive",
   });
 }
 

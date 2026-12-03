@@ -82,6 +82,7 @@ export async function processTaskReminderCheck(
           taskId: timeBlocks.taskId,
           title: timeBlocks.title,
           taskTitle: tasks.title,
+          firstStep: tasks.firstStep,
           date: timeBlocks.date,
           startTime: timeBlocks.startTime,
           endTime: timeBlocks.endTime,
@@ -134,6 +135,7 @@ export async function processTaskReminderCheck(
                 startTime: block.startTime,
                 endTime: block.endTime,
                 reminderTiming,
+                firstStep: block.firstStep,
               }),
             },
             `push-start-${block.id}-${block.date}`

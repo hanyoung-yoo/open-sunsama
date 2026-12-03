@@ -5,6 +5,7 @@ import type { TimeBlock, CalendarViewMode } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import { CalendarZoomControls } from "./calendar-zoom-controls";
 import { DraftsBar } from "./drafts-bar";
+import { CalendarSyncStatus } from "./calendar-sync-status";
 
 interface CalendarViewToolbarProps {
   /**
@@ -148,6 +149,8 @@ export function CalendarViewToolbar({
       </div>
 
       <div className="flex items-center gap-2 justify-between sm:justify-end">
+        <CalendarSyncStatus />
+
         {/* View mode selector — segmented control */}
         <div
           className="inline-flex items-center rounded-md border border-border/50 bg-muted/30 p-0.5"

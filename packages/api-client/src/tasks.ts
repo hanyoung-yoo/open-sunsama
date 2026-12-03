@@ -156,6 +156,18 @@ export interface TasksApi {
    * @returns The updated task with saved actualMins
    */
   timerStop(id: string, options?: RequestOptions): Promise<Task>;
+
+  /**
+   * "5분만": start the task's timer and schedule a push that asks, five
+   * minutes later, whether to keep going. `jobId` cancels that push.
+   */
+  fiveMinuteStart(
+    id: string,
+    options?: RequestOptions
+  ): Promise<{ task: Task; stoppedTask: Task | null; endsAt: string; jobId: string | null }>;
+
+  /** Cancel the scheduled five-minute push (answered in the app). */
+  fiveMinuteCancel(id: string, jobId: string, options?: RequestOptions): Promise<void>;
 }
 
 /**
@@ -373,6 +385,20 @@ export function createTasksApi(client: OpenSunsamaClient): TasksApi {
         options
       );
       return response.data;
+    },
+
+    async fiveMinuteStart(id: string, options?: RequestOptions) {
+      const response = await client.post<
+        ApiResponseWrapper<{ task: Task; stoppedTask: Task | null; endsAt: string; jobId: string | null }>
+      >(`tasks/${id}/five-minute`, undefined, options);
+      return response.data;
+    },
+
+    async fiveMinuteCancel(id: string, jobId: string, options?: RequestOptions): Promise<void> {
+      await client.delete<ApiResponseWrapper<unknown>>(`tasks/${id}/five-minute`, {
+        ...options,
+        searchParams: { ...options?.searchParams, jobId },
+      });
     },
   };
 }

@@ -59,6 +59,11 @@ import {
   minuteWindow,
   isMorningDigestTime,
   buildStartReminder,
+  buildFiveMinuteCheck,
+  buildStartNudge,
+  buildTransitionAlert,
+  buildOverrunAlert,
+  startNudgeLine,
   buildEndReminder,
   buildStaleDigest,
 } from "../utils.js";
@@ -129,10 +134,43 @@ describe("message copy", () => {
       reminderTiming: 15,
     });
     expect(p.title).toBe("15분 후 시작");
-    expect(p.body).toBe("기획서 작성 · 14:00–14:30");
-    expect(p.data?.url).toBe("/app?task=t1");
+    expect(p.body).toBe("14:00 기획서 작성 — 5분만 해 볼까요?");
+    expect(p.data?.url).toBe("/app?task=t1&start5=1");
     expect(buildStartReminder({ blockId: "b", taskId: null, title: "x", startTime: "09:00", endTime: "10:00", reminderTiming: 60 }).title).toBe("1시간 후 시작");
     expect(buildStartReminder({ blockId: "b", taskId: null, title: "x", startTime: "09:00", endTime: "10:00", reminderTiming: 5 }).data?.url).toBe("/app");
+  });
+
+  it("start reminder leads with the first step", () => {
+    const p = buildStartReminder({
+      blockId: "b1",
+      taskId: "t1",
+      title: "투자 보고서",
+      startTime: "10:00",
+      endTime: "11:00",
+      reminderTiming: 15,
+      firstStep: "작년 파일만 여세요",
+    });
+    expect(p.body).toBe("10:00 투자 보고서 — 일단 작년 파일만 여세요");
+    expect(startNudgeLine("일단 메일함 열기")).toBe("일단 메일함 열기");
+    expect(startNudgeLine("  ")).toBe("5분만 해 볼까요?");
+  });
+
+  it("start nudge, transition and overrun copy", () => {
+    const nudge = buildStartNudge({ blockId: "b1", taskId: "t1", title: "투자 보고서", firstStep: "작년 파일 열기" });
+    expect(nudge.title).toBe("아직 시작 전이에요. 5분만 할까요?");
+    expect(nudge.body).toBe("투자 보고서 — 일단 작년 파일 열기");
+    expect(nudge.data?.url).toBe("/app?task=t1&start5=1");
+    expect(buildTransitionAlert({ blockId: "b1", taskId: "t1", title: "x" }).title).toBe("5분 남았어요. 마무리하세요");
+    const over = buildOverrunAlert({ blockId: "b1", taskId: "t1", title: "기획서", nextTitle: "주간 회의" });
+    expect(over.title).toBe("다음 일정 '주간 회의'이 밀려요");
+    expect(over.tag).toBe("task-end-b1");
+  });
+
+  it("five-minute check opens the keep-going question", () => {
+    const p = buildFiveMinuteCheck({ taskId: "t1", title: "기획서" });
+    expect(p.title).toBe("5분 지났어요");
+    expect(p.data?.url).toBe("/app?task=t1&five=check");
+    expect(p.tag).toBe("five-minute-t1");
   });
 
   it("end reminder has no actions and opens the task", () => {
@@ -177,7 +215,7 @@ describe("processTaskReminderCheck", () => {
     expect(state.push).toHaveLength(1);
     expect(state.push[0]!.key).toBe("push-start-b1-2026-12-03");
     expect(state.push[0]!.payload.notification.title).toBe("15분 후 시작");
-    expect(state.push[0]!.payload.notification.body).toBe("기획서 작성 · 14:00–14:30");
+    expect(state.push[0]!.payload.notification.body).toBe("14:00 기획서 작성 — 5분만 해 볼까요?");
   });
 
   it("sends email only to email users and both to users with both", async () => {
@@ -255,6 +293,70 @@ describe("processTaskEndCheck", () => {
     expect(state.push).toHaveLength(1);
     expect(state.push[0]!.key).toBe("push-end-b1-2026-12-03-14:30");
     expect(state.push[0]!.payload.notification.title).toBe("끝났나요?");
+  });
+
+  describe("with a running timer", () => {
+    const running = new Date("2026-12-03T04:00:00Z");
+    const ended = { taskId: "t1", taskTitle: "기획서", date: "2026-12-03", endTime: "14:30", overrunNotifiedAt: null };
+    const prefs = (overrunAlertsEnabled: boolean) => [{ userId: "u1", timezone: "Asia/Seoul", overrunAlertsEnabled }];
+    // dayIntervals: enabled calendars (none), then the day's blocks.
+    const nextBlock = { id: "b9", title: "주간 회의", startTime: "15:00", endTime: "16:00", isDraft: false, externalEventId: null };
+    const sentTo = () => state.push.map((p) => p.payload.notification.data.timeBlockId);
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-03T05:30:05Z")); // 14:30 Seoul
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("leaves the block to the overrun warning when a next plan is pushed back", async () => {
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, timerStartedAt: running }, { id: "b2", ...ended, timerStartedAt: null }],
+        [],
+        [nextBlock],
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b2"]);
+    });
+
+    it("still asks '끝났나요?' when nothing is planned next (no overrun warning can go out)", async () => {
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, timerStartedAt: running }],
+        [],
+        [{ ...nextBlock, startTime: "16:00", endTime: "17:00" }], // beyond the next-plan window
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+      expect(state.push[0]!.payload.notification.title).toBe("끝났나요?");
+    });
+
+    it("still asks when overrun warnings are off", async () => {
+      state.results = [prefs(false), [{ id: "b1", ...ended, timerStartedAt: running }]];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+    });
+
+    it("still asks when the overrun warning was already used for this block", async () => {
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, timerStartedAt: running, overrunNotifiedAt: new Date("2026-12-03T05:00:00Z") }],
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+    });
+
+    it("still asks for a block ending just before midnight (the overrun check never sees it)", async () => {
+      vi.setSystemTime(new Date("2026-12-03T14:59:05Z")); // 23:59 Seoul
+      state.results = [
+        prefs(true),
+        [{ id: "b1", ...ended, endTime: "23:59", timerStartedAt: running }],
+        [],
+        [{ ...nextBlock, startTime: "23:59", endTime: "23:59" }],
+      ];
+      await processTaskEndCheck(job);
+      expect(sentTo()).toEqual(["b1"]);
+    });
   });
 
   it("only selects push users with the end toggle on", async () => {

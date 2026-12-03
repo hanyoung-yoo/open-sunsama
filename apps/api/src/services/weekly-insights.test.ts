@@ -91,3 +91,41 @@ describe('buildWeeklyInsights', () => {
     expect(topChips([{ kind: 'late', chips: ['a', 'b', 'c', 'd'] }])).toHaveLength(3);
   });
 });
+
+describe('startRate', () => {
+  // Seoul: 10:00 local = 01:00Z
+  const blk = (date: string, startTime: string, startedAt: string | null) => ({
+    date, startTime, endTime: '23:00', startedAt: startedAt ? new Date(startedAt) : null,
+  });
+
+  it('counts blocks started within ten minutes of their start, per day', () => {
+    const r = buildWeeklyInsights({
+      ...base,
+      weekStart: '2026-11-30',
+      now: new Date('2026-12-02T12:00:00Z'),
+      blocks: [
+        blk('2026-11-30', '10:00', '2026-11-30T01:08:00Z'), // on time
+        blk('2026-11-30', '14:00', '2026-11-30T05:25:00Z'), // 25 min late
+        blk('2026-12-01', '09:00', null), // never started
+        blk('2026-12-01', '11:00', '2026-12-01T01:52:00Z'), // 8 min early
+      ],
+    });
+    expect(r.startRate.total).toBe(4);
+    expect(r.startRate.onTime).toBe(2);
+    expect(r.startRate.rate).toBe(0.5);
+    expect(r.startRate.days[0]).toMatchObject({ total: 2, onTime: 1, rate: 0.5 });
+    expect(r.startRate.days[1]).toMatchObject({ total: 2, onTime: 1 });
+    expect(r.startRate.days[2]!.rate).toBeNull();
+  });
+
+  it('does not judge blocks that have not started yet', () => {
+    const r = buildWeeklyInsights({
+      ...base,
+      weekStart: '2026-11-30',
+      now: new Date('2026-12-02T01:05:00Z'), // 10:05 Seoul
+      blocks: [blk('2026-12-02', '10:00', null), blk('2026-12-02', '15:00', null)],
+    });
+    expect(r.startRate.total).toBe(0);
+    expect(r.startRate.rate).toBeNull();
+  });
+});

@@ -1,4 +1,6 @@
 import * as React from "react";
+import { FiveMinuteHost } from "@/components/focus/five-minute-host";
+import { readFiveMinuteLink } from "@/lib/five-minute";
 import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
 import { format } from "date-fns";
 import type { Task } from "@open-sunsama/types";
@@ -149,6 +151,8 @@ function AppLayoutInner() {
   // completed or rescheduled, then drop the param so a reload doesn't reopen it.
   const [linkedTaskId, setLinkedTaskId] = React.useState<string | null>(() => {
     if (typeof window === "undefined") return null;
+    // "5분만" links are handled by FiveMinuteHost instead of the task modal.
+    if (readFiveMinuteLink(window.location.search)) return null;
     return new URLSearchParams(window.location.search).get("task");
   });
   const { data: linkedTask } = useTask(linkedTaskId ?? "");
@@ -251,6 +255,9 @@ function AppLayoutInner() {
         onAddTask={handleAddTask}
         onImportTask={() => setIsImportTaskOpen(true)}
       />
+
+      {/* "5분만" countdown, keep-going question and start offer */}
+      <FiveMinuteHost />
 
       {/* One-tap "why?" sheet for won't-do and late completions */}
       <ReasonSheet />

@@ -50,6 +50,18 @@ function taskUrl(taskId: string | null | undefined): string {
   return taskId ? `/app?task=${taskId}` : "/app";
 }
 
+/** Deep link that opens the "5분만 시작할까요?" prompt for the task. */
+export function startFiveUrl(taskId: string | null | undefined): string {
+  return taskId ? `/app?task=${taskId}&start5=1` : "/app";
+}
+
+/** "일단 작년 파일만 여세요": the first step, or a five-minute offer. */
+export function startNudgeLine(firstStep: string | null | undefined): string {
+  const step = firstStep?.trim();
+  if (!step) return "5분만 해 볼까요?";
+  return step.startsWith("일단") ? step : `일단 ${step}`;
+}
+
 export function buildStartReminder(input: {
   blockId: string;
   taskId: string | null;
@@ -57,13 +69,14 @@ export function buildStartReminder(input: {
   startTime: string;
   endTime: string;
   reminderTiming: number;
+  firstStep?: string | null;
 }): PushNotificationPayload {
   const { reminderTiming: mins } = input;
   const lead =
     mins >= 60 && mins % 60 === 0 ? `${mins / 60}시간` : `${mins}분`;
   return {
     title: `${lead} 후 시작`,
-    body: `${input.title} · ${input.startTime}–${input.endTime}`,
+    body: `${input.startTime} ${input.title} — ${startNudgeLine(input.firstStep)}`,
     icon: ICON,
     badge: BADGE,
     tag: `task-start-${input.blockId}`,
@@ -71,7 +84,27 @@ export function buildStartReminder(input: {
       type: "task-start",
       taskId: input.taskId,
       timeBlockId: input.blockId,
-      url: taskUrl(input.taskId),
+      url: startFiveUrl(input.taskId),
+    },
+  };
+}
+
+/** Five minutes after "5분만" started: keep going or stop here? */
+export function buildFiveMinuteCheck(input: {
+  taskId: string;
+  title: string;
+}): PushNotificationPayload {
+  return {
+    title: "5분 지났어요",
+    body: `${input.title} — 계속할까요, 여기까지 할까요?`,
+    icon: ICON,
+    badge: BADGE,
+    tag: `five-minute-${input.taskId}`,
+    requireInteraction: true,
+    data: {
+      type: "five-minute-check",
+      taskId: input.taskId,
+      url: `/app?task=${input.taskId}&five=check`,
     },
   };
 }
@@ -91,6 +124,73 @@ export function buildEndReminder(input: {
     // call the API without the page's token. A tap opens the task instead.
     data: {
       type: "task-end",
+      taskId: input.taskId,
+      timeBlockId: input.blockId,
+      url: taskUrl(input.taskId),
+    },
+  };
+}
+
+/** The block began 5+ minutes ago and its timer is still off. */
+export function buildStartNudge(input: {
+  blockId: string;
+  taskId: string;
+  title: string;
+  firstStep?: string | null;
+}): PushNotificationPayload {
+  const step = input.firstStep?.trim();
+  return {
+    title: "아직 시작 전이에요. 5분만 할까요?",
+    body: step ? `${input.title} — ${startNudgeLine(step)}` : input.title,
+    icon: ICON,
+    badge: BADGE,
+    tag: `task-start-${input.blockId}`,
+    data: {
+      type: "start-nudge",
+      taskId: input.taskId,
+      timeBlockId: input.blockId,
+      url: startFiveUrl(input.taskId),
+    },
+  };
+}
+
+/** Five minutes before a running block ends. */
+export function buildTransitionAlert(input: {
+  blockId: string;
+  taskId: string;
+  title: string;
+}): PushNotificationPayload {
+  return {
+    title: "5분 남았어요. 마무리하세요",
+    body: input.title,
+    icon: ICON,
+    badge: BADGE,
+    tag: `task-transition-${input.blockId}`,
+    data: {
+      type: "transition",
+      taskId: input.taskId,
+      timeBlockId: input.blockId,
+      url: taskUrl(input.taskId),
+    },
+  };
+}
+
+/** The timer ran past the block end and the next plan is pushed back. */
+export function buildOverrunAlert(input: {
+  blockId: string;
+  taskId: string;
+  title: string;
+  nextTitle: string;
+}): PushNotificationPayload {
+  return {
+    title: `다음 일정 '${input.nextTitle}'이 밀려요`,
+    body: `${input.title} 타이머가 아직 돌고 있어요`,
+    icon: ICON,
+    badge: BADGE,
+    // Same tag as "끝났나요?": one end-of-block notification at a time.
+    tag: `task-end-${input.blockId}`,
+    data: {
+      type: "overrun",
       taskId: input.taskId,
       timeBlockId: input.blockId,
       url: taskUrl(input.taskId),
