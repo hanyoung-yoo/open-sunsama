@@ -25,6 +25,7 @@ import {
   ColorSection,
 } from "./time-block-form-sections";
 import { NotesField } from "@/components/ui/notes-field";
+import { FirstStepField, FiveMinuteButton } from "@/components/focus/first-step";
 
 interface TimeBlockDetailSheetProps {
   timeBlock: TimeBlock | null;
@@ -195,6 +196,18 @@ export function TimeBlockDetailSheet({
             onChange={setTitle}
             onBlur={handleTitleBlur}
           />
+
+          {/* First step + five-minute start for the linked task */}
+          {linkedTask && (
+            <div className="flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5">
+              <FirstStepField
+                taskId={linkedTask.id}
+                value={linkedTask.firstStep}
+                className="flex-1"
+              />
+              {!timeBlock.isDraft && <FiveMinuteButton task={linkedTask} size="sm" />}
+            </div>
+          )}
 
           {/* Time */}
           <TimeRangeSection

@@ -59,6 +59,8 @@ import {
   minuteWindow,
   isMorningDigestTime,
   buildStartReminder,
+  buildFiveMinuteCheck,
+  startNudgeLine,
   buildEndReminder,
   buildStaleDigest,
 } from "../utils.js";
@@ -129,10 +131,32 @@ describe("message copy", () => {
       reminderTiming: 15,
     });
     expect(p.title).toBe("15분 후 시작");
-    expect(p.body).toBe("기획서 작성 · 14:00–14:30");
-    expect(p.data?.url).toBe("/app?task=t1");
+    expect(p.body).toBe("14:00 기획서 작성 — 5분만 해 볼까요?");
+    expect(p.data?.url).toBe("/app?task=t1&start5=1");
     expect(buildStartReminder({ blockId: "b", taskId: null, title: "x", startTime: "09:00", endTime: "10:00", reminderTiming: 60 }).title).toBe("1시간 후 시작");
     expect(buildStartReminder({ blockId: "b", taskId: null, title: "x", startTime: "09:00", endTime: "10:00", reminderTiming: 5 }).data?.url).toBe("/app");
+  });
+
+  it("start reminder leads with the first step", () => {
+    const p = buildStartReminder({
+      blockId: "b1",
+      taskId: "t1",
+      title: "투자 보고서",
+      startTime: "10:00",
+      endTime: "11:00",
+      reminderTiming: 15,
+      firstStep: "작년 파일만 여세요",
+    });
+    expect(p.body).toBe("10:00 투자 보고서 — 일단 작년 파일만 여세요");
+    expect(startNudgeLine("일단 메일함 열기")).toBe("일단 메일함 열기");
+    expect(startNudgeLine("  ")).toBe("5분만 해 볼까요?");
+  });
+
+  it("five-minute check opens the keep-going question", () => {
+    const p = buildFiveMinuteCheck({ taskId: "t1", title: "기획서" });
+    expect(p.title).toBe("5분 지났어요");
+    expect(p.data?.url).toBe("/app?task=t1&five=check");
+    expect(p.tag).toBe("five-minute-t1");
   });
 
   it("end reminder has no actions and opens the task", () => {
@@ -177,7 +201,7 @@ describe("processTaskReminderCheck", () => {
     expect(state.push).toHaveLength(1);
     expect(state.push[0]!.key).toBe("push-start-b1-2026-12-03");
     expect(state.push[0]!.payload.notification.title).toBe("15분 후 시작");
-    expect(state.push[0]!.payload.notification.body).toBe("기획서 작성 · 14:00–14:30");
+    expect(state.push[0]!.payload.notification.body).toBe("14:00 기획서 작성 — 5분만 해 볼까요?");
   });
 
   it("sends email only to email users and both to users with both", async () => {

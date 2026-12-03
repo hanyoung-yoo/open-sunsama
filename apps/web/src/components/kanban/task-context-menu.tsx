@@ -1,8 +1,10 @@
 import * as React from "react";
+import { useFiveMinute } from "@/hooks/useFiveMinute";
 import { format, addDays, startOfWeek } from "date-fns";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Focus,
+  Timer,
   Calendar,
   ArrowUp,
   ArrowDown,
@@ -74,6 +76,7 @@ export function TaskContextMenu({
   const reorderTasks = useReorderTasks();
   const autoSchedule = useAutoSchedule();
   const createTaskSeries = useCreateTaskSeries();
+  const fiveMinute = useFiveMinute();
 
   // State for repeat config dialog
   const [repeatDialogOpen, setRepeatDialogOpen] = React.useState(false);
@@ -278,6 +281,16 @@ export function TaskContextMenu({
               {SHORTCUTS.focus && formatShortcut(SHORTCUTS.focus)}
             </ContextMenuShortcut>
           </ContextMenuItem>
+
+          {/* Five-minute try */}
+          {!task.completedAt && (
+            <ContextMenuItem
+              onClick={() => void fiveMinute.start({ id: task.id, title: task.title })}
+            >
+              <Timer className="mr-2 h-4 w-4" />
+              5분만 시작
+            </ContextMenuItem>
+          )}
 
           {/* Add to calendar */}
           <ContextMenuItem onClick={handleAddToCalendar}>

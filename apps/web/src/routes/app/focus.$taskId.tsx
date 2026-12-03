@@ -1,4 +1,5 @@
 import * as React from "react";
+import { FirstStepField, FiveMinuteButton } from "@/components/focus/first-step";
 import { useParams, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Check, X, Calendar, MoreHorizontal, Trash2, Copy } from "lucide-react";
 import { format, parse, addDays, startOfWeek } from "date-fns";
@@ -482,6 +483,18 @@ export default function FocusPage() {
               {format(scheduled, "M월 d일 (EEE)")}
             </span>
           )}
+        </div>
+
+        {/* The tiniest first action, and a five-minute try to get going. */}
+        <div className="mt-3 flex items-center gap-2 pl-[38px]">
+          <FirstStepField
+            taskId={task.id}
+            value={task.firstStep}
+            className="flex-1"
+            inputClassName="text-[15px]"
+            disabled={isCompleted}
+          />
+          {!task.timerStartedAt && <FiveMinuteButton task={task} />}
         </div>
 
         {task.seriesId && (

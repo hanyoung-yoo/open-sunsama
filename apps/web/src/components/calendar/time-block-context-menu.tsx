@@ -1,5 +1,6 @@
 import * as React from "react";
-import { Pencil, Eye, Unlink, Trash2, Check } from "lucide-react";
+import { Pencil, Eye, Unlink, Trash2, Check, Timer } from "lucide-react";
+import { useFiveMinute } from "@/hooks/useFiveMinute";
 import { useConfirmDraft } from "@/hooks/useMetacognition";
 import type { TimeBlock } from "@open-sunsama/types";
 import {
@@ -31,6 +32,7 @@ export function TimeBlockContextMenu({
   const deleteTimeBlock = useDeleteTimeBlock();
   const updateTimeBlock = useUpdateTimeBlock();
   const confirmDraft = useConfirmDraft();
+  const fiveMinute = useFiveMinute();
 
   const hasLinkedTask = timeBlock.taskId !== null;
 
@@ -85,6 +87,16 @@ export function TimeBlockContextMenu({
             </ContextMenuItem>
             <ContextMenuSeparator />
           </>
+        )}
+        {hasLinkedTask && !timeBlock.isDraft && (
+          <ContextMenuItem
+            onClick={() =>
+              void fiveMinute.start({ id: timeBlock.taskId!, title: timeBlock.title })
+            }
+          >
+            <Timer className="mr-2 h-4 w-4" />
+            5분만 시작
+          </ContextMenuItem>
         )}
         {/* 할 일 열기 - for linked blocks, or Edit for standalone */}
         <ContextMenuItem onClick={hasLinkedTask ? handleViewTask : handleEdit}>

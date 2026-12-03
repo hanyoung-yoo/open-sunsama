@@ -73,6 +73,7 @@ import {
 } from "./task-date-picker";
 import { SubtaskList, type Subtask as DraftSubtask } from "./subtask-list";
 import { NotesField } from "./task-modal-form";
+import { FirstStepField, FiveMinuteButton } from "@/components/focus/first-step";
 import { TaskAttachments } from "./task-attachments";
 import { TaskSeriesBanner } from "./task-series-banner";
 import { TaskSourceChips } from "./task-source-chip";
@@ -950,6 +951,21 @@ export function TaskModal({
           </div>
         )}
         {titleRow}
+        {!isCompose && (
+          <div
+            className={cn(
+              "flex items-center gap-2",
+              isMobile ? "pl-12 pr-5 pt-2" : "pl-[60px] pr-8 pt-2"
+            )}
+          >
+            <FirstStepField
+              taskId={renderTask.id}
+              value={renderTask.firstStep}
+              className="flex-1"
+            />
+            <FiveMinuteButton task={renderTask} />
+          </div>
+        )}
         {isMobile && <div className="px-5 pt-3">{times}</div>}
         {!isCompose && !!renderTask.externalLinks?.length && (
           <div className={isMobile ? "px-5 pt-3" : "px-8 pt-3"}>

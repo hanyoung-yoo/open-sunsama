@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Check, Clock } from "lucide-react";
+import { Check, Clock, Footprints } from "lucide-react";
 import type {
   Task,
   Subtask,
@@ -26,6 +26,7 @@ import { TaskSourceChips } from "./task-source-chip";
 import { ChannelPicker } from "@/components/channels/channel-picker";
 import { useChannelMap } from "@/hooks/useChannels";
 import { DueChip } from "@/components/backlog/due-chip";
+import { FiveMinuteButton } from "@/components/focus/first-step";
 
 interface TaskCardContentProps {
   task: Task;
@@ -272,6 +273,21 @@ export function TaskCardContent({
         </p>
         {timeChip}
       </div>
+
+      {/* The tiniest first action, with a five-minute try on hover. */}
+      {task.firstStep && !isCompleted && (
+        <div className="flex min-h-5 items-center gap-1.5 pl-6 text-[11px] text-muted-foreground">
+          <Footprints className="h-3 w-3 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 truncate">{task.firstStep}</span>
+          {!task.timerStartedAt && (
+            <FiveMinuteButton
+              task={task}
+              size="sm"
+              className="h-5 px-1.5 text-[11px] opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:hidden"
+            />
+          )}
+        </div>
+      )}
 
       {/* When it starts, how urgent it is, and its channel. */}
       {showMeta && (
