@@ -1,9 +1,7 @@
 import * as React from "react";
 import { addMinutes, startOfDay } from "date-fns";
-import {
-  HOUR_HEIGHT,
-  SNAP_INTERVAL,
-} from "@/hooks/useCalendarDnd";
+import { SNAP_INTERVAL, snapMinutesFromY } from "@/hooks/calendar-dnd-utils";
+import { useHourHeight, type CalendarZoomKind } from "@/hooks/calendar-zoom";
 
 /** Pixels the pointer must travel before a press becomes a drag. */
 const DRAG_THRESHOLD_PX = 4;
@@ -24,8 +22,12 @@ export interface CreateRange {
  * press without a drag is left to the column's click handler.
  */
 export function useDragToCreate(
-  onCreate: ((range: CreateRange) => void) | undefined
+  onCreate: ((range: CreateRange) => void) | undefined,
+  kind: CalendarZoomKind = "desktop"
 ) {
+  const hourHeight = useHourHeight(kind);
+  const hourHeightRef = React.useRef(hourHeight);
+  hourHeightRef.current = hourHeight;
   const [range, setRange] = React.useState<CreateRange | null>(null);
   const pressRef = React.useRef<{
     day: Date;
@@ -44,7 +46,7 @@ export function useDragToCreate(
     if (!press) return null;
     const y = clientY - press.column.getBoundingClientRect().top;
     const lastMinute = addMinutes(startOfDay(press.day), 1439);
-    const minutes = Math.round(Math.max(0, Math.min(24 * HOUR_HEIGHT, y)) / HOUR_HEIGHT * 60 / SNAP_INTERVAL) * SNAP_INTERVAL;
+    const minutes = snapMinutesFromY(y, hourHeightRef.current);
     const snapped = addMinutes(startOfDay(press.day), minutes);
     const here = snapped > lastMinute ? lastMinute : snapped;
     const start = here < press.anchor ? here : press.anchor;
@@ -118,7 +120,7 @@ export function useDragToCreate(
         day,
         column,
         startY: e.clientY,
-        anchor: addMinutes(startOfDay(day), Math.min(1424, Math.round(Math.max(0, y) / HOUR_HEIGHT * 60 / SNAP_INTERVAL) * SNAP_INTERVAL)),
+        anchor: addMinutes(startOfDay(day), Math.min(1424, snapMinutesFromY(y, hourHeightRef.current))),
         dragging: false,
       };
     },

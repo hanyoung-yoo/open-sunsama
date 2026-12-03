@@ -16,7 +16,6 @@ import { declinedEventClass } from "@/lib/declined-event";
 import { eventSurface } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
 import {
-  HOUR_HEIGHT,
   TIMELINE_START_HOUR,
   TIMELINE_END_HOUR,
   calculateYFromTime,
@@ -30,6 +29,12 @@ import {
   sessionLayoutItem,
 } from "./work-session-block";
 import { useDragToCreate } from "@/hooks/useDragToCreate";
+import {
+  getHourHeight,
+  useHourHeight,
+  useCalendarPinchZoom,
+  shouldShowHourLabel,
+} from "@/hooks/calendar-zoom";
 import type {
   EventDragMode,
   useMultiDayEventDrag,
@@ -191,15 +196,16 @@ function MultiDayEvent({
   /** Suppress the trailing click after a real drag completes. */
   justEndedDrag?: boolean;
 }) {
+  const hourHeight = useHourHeight();
   const startTime = new Date(event.startTime);
   const endTime = new Date(event.endTime);
   const dayStart = startOfDay(displayDate);
   const dayEnd = endOfDay(displayDate);
   const renderStart = startTime < dayStart ? dayStart : startTime;
   const renderEnd = endTime > dayEnd ? dayEnd : endTime;
-  const top = calculateYFromTime(renderStart);
+  const top = calculateYFromTime(renderStart, hourHeight);
   const durationMins = differenceInMinutes(renderEnd, renderStart);
-  const height = (durationMins / 60) * HOUR_HEIGHT;
+  const height = (durationMins / 60) * hourHeight;
   const color = event.calendar?.color ?? "#6B7280";
 
   // Split-column geometry: leftmost lane sits at lane/N of column width.
@@ -318,15 +324,16 @@ function MultiDayBlock({
   isDragging?: boolean;
   justEndedDrag?: boolean;
 }) {
+  const hourHeight = useHourHeight();
   const startTime = new Date(block.startTime);
   const endTime = new Date(block.endTime);
   const dayStart = startOfDay(displayDate);
   const dayEnd = endOfDay(displayDate);
   const renderStart = startTime < dayStart ? dayStart : startTime;
   const renderEnd = endTime > dayEnd ? dayEnd : endTime;
-  const top = calculateYFromTime(renderStart);
+  const top = calculateYFromTime(renderStart, hourHeight);
   const durationMins = differenceInMinutes(renderEnd, renderStart);
-  const height = (durationMins / 60) * HOUR_HEIGHT;
+  const height = (durationMins / 60) * hourHeight;
   const color = block.color ?? "#3B82F6";
 
   const widthPct = 100 / layout.columnCount - COLUMN_GAP_PCT;
@@ -418,6 +425,7 @@ export function MultiDayView({
   className,
 }: MultiDayViewProps) {
   const hours = React.useMemo(() => generateHours(), []);
+  const hourHeight = useHourHeight();
   // Press and drag on empty space to sweep out a new block.
   const createDrag = useDragToCreate(
     onTimeSlotClick
@@ -425,6 +433,7 @@ export function MultiDayView({
       : undefined
   );
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+  useCalendarPinchZoom(scrollAreaRef);
   // Tick the now-indicator once per minute so it advances. Without
   // this, `new Date()` was captured at render time and the red line
   // froze until something else triggered a re-render.
@@ -438,7 +447,7 @@ export function MultiDayView({
   React.useEffect(() => {
     const scrollPosition = Math.max(
       0,
-      (new Date().getHours() - 2) * HOUR_HEIGHT
+      (new Date().getHours() - 2) * getHourHeight()
     );
     const viewport = scrollAreaRef.current?.querySelector(
       "[data-radix-scroll-area-viewport]"
@@ -693,7 +702,7 @@ export function MultiDayView({
             <div
               className="w-12 sm:w-14 shrink-0 border-r relative"
               style={{
-                height: `${(TIMELINE_END_HOUR - TIMELINE_START_HOUR + 1) * HOUR_HEIGHT}px`,
+                height: `${(TIMELINE_END_HOUR - TIMELINE_START_HOUR + 1) * hourHeight}px`,
               }}
             >
               {hours.map((hour) => (
@@ -701,10 +710,10 @@ export function MultiDayView({
                   key={hour}
                   className="absolute left-0 right-0 px-1.5 text-[10px] text-muted-foreground text-right -translate-y-1/2"
                   style={{
-                    top: `${(hour - TIMELINE_START_HOUR) * HOUR_HEIGHT}px`,
+                    top: `${(hour - TIMELINE_START_HOUR) * hourHeight}px`,
                   }}
                 >
-                  {hour === 0
+                  {hour === 0 || !shouldShowHourLabel(hour, hourHeight)
                     ? ""
                     : formatHourLabel(hour, "spaced")}
                 </div>
@@ -748,7 +757,7 @@ export function MultiDayView({
                     const y =
                       e.clientY - e.currentTarget.getBoundingClientRect().top;
                     const start = snapToInterval(
-                      calculateTimeFromY(Math.max(0, y), day)
+                      calculateTimeFromY(Math.max(0, y), day, hourHeight)
                     );
                     onTimeSlotClick(day, start, addMinutes(start, 60), { x: e.clientX, y: e.clientY });
                   }}
@@ -759,7 +768,7 @@ export function MultiDayView({
                     weekend && !today && "bg-muted/20"
                   )}
                   style={{
-                    height: `${(TIMELINE_END_HOUR - TIMELINE_START_HOUR + 1) * HOUR_HEIGHT}px`,
+                    height: `${(TIMELINE_END_HOUR - TIMELINE_START_HOUR + 1) * hourHeight}px`,
                   }}
                 >
                   {/* Hour grid lines — drawn at the BOTTOM of each hour
@@ -770,7 +779,7 @@ export function MultiDayView({
                       key={hour}
                       className="absolute left-0 right-0 border-b border-border/30 pointer-events-none"
                       style={{
-                        top: `${(hour - TIMELINE_START_HOUR + 1) * HOUR_HEIGHT}px`,
+                        top: `${(hour - TIMELINE_START_HOUR + 1) * hourHeight}px`,
                       }}
                     />
                   ))}
@@ -780,7 +789,7 @@ export function MultiDayView({
                       key={`${hour}-half`}
                       className="absolute left-0 right-0 border-b border-border/15 pointer-events-none"
                       style={{
-                        top: `${(hour - TIMELINE_START_HOUR) * HOUR_HEIGHT + HOUR_HEIGHT / 2}px`,
+                        top: `${(hour - TIMELINE_START_HOUR) * hourHeight + hourHeight / 2}px`,
                       }}
                     />
                   ))}
@@ -789,7 +798,7 @@ export function MultiDayView({
                   {today && (
                     <div
                       className="absolute left-0 right-0 z-30 flex items-center pointer-events-none"
-                      style={{ top: calculateYFromTime(now) }}
+                      style={{ top: calculateYFromTime(now, hourHeight) }}
                     >
                       <div className="h-2 w-2 rounded-full bg-red-500 -ml-1 shadow-xs" />
                       <div className="h-0.5 flex-1 bg-red-500 shadow-xs" />
@@ -919,12 +928,12 @@ export function MultiDayView({
                       <div
                         className="absolute inset-x-1 z-30 rounded border-2 border-dashed border-primary bg-primary/10 pointer-events-none px-1.5 py-0.5"
                         style={{
-                          top: `${calculateYFromTime(createDrag.range.start)}px`,
+                          top: `${calculateYFromTime(createDrag.range.start, hourHeight)}px`,
                           height: `${Math.max(
                             ((createDrag.range.end.getTime() -
                               createDrag.range.start.getTime()) /
                               3_600_000) *
-                              HOUR_HEIGHT,
+                              hourHeight,
                             16
                           )}px`,
                         }}
@@ -950,13 +959,14 @@ export function MultiDayView({
                       day.toDateString() &&
                     drag.dragState.moved && (() => {
                       const previewTop = calculateYFromTime(
-                        drag.dragState.previewStart
+                        drag.dragState.previewStart,
+                        hourHeight
                       );
                       const previewMins =
                         (drag.dragState.previewEnd.getTime() -
                           drag.dragState.previewStart.getTime()) /
                         60000;
-                      const previewHeight = (previewMins / 60) * HOUR_HEIGHT;
+                      const previewHeight = (previewMins / 60) * hourHeight;
                       return (
                         <div
                           className="absolute inset-x-1 z-30 rounded border-2 border-dashed border-primary bg-primary/10 pointer-events-none flex items-start justify-start px-1.5 py-0.5"

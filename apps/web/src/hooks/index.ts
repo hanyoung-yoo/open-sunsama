@@ -54,7 +54,7 @@ export {
   calculateMovePreview,
   calculateResizePreview,
   formatTimeRange,
-  HOUR_HEIGHT,
+  DEFAULT_HOUR_HEIGHT,
   SNAP_INTERVAL,
   MIN_BLOCK_DURATION,
   TIMELINE_START_HOUR,

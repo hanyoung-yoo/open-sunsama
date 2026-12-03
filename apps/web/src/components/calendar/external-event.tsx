@@ -13,8 +13,8 @@ import { eventSurface, responseLabel } from "@/lib/event-response";
 import { CalendarDays } from "lucide-react";
 import {
   calculateYFromTime,
-  HOUR_HEIGHT,
 } from "@/hooks/useCalendarDnd";
+import { useHourHeight } from "@/hooks/calendar-zoom";
 import {
   Tooltip,
   TooltipContent,
@@ -118,6 +118,7 @@ export function ExternalEvent({
   isTouchDragging = false,
   className,
 }: ExternalEventProps) {
+  const hourHeight = useHourHeight();
   const startTime = new Date(event.startTime);
   const endTime = new Date(event.endTime);
   const color = getEventColor(event);
@@ -136,9 +137,9 @@ export function ExternalEvent({
   const renderEnd = continuesToNextDay ? dayEnd : endTime;
 
   // Calculate position and size based on the clamped slice.
-  const top = calculateYFromTime(renderStart);
+  const top = calculateYFromTime(renderStart, hourHeight);
   const durationMins = differenceInMinutes(renderEnd, renderStart);
-  const height = (durationMins / 60) * HOUR_HEIGHT;
+  const height = (durationMins / 60) * hourHeight;
 
   // Determine if event is too short to show full content
   const isCompact = height < 48;

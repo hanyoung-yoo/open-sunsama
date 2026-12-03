@@ -12,10 +12,15 @@ import { declinedEventClass } from "@/lib/declined-event";
 import { isNotReplied } from "@/lib/event-response";
 import { ScrollArea } from "@/components/ui";
 import {
-  HOUR_HEIGHT,
   TIMELINE_START_HOUR,
   TIMELINE_END_HOUR,
 } from "@/hooks/calendar-dnd-utils";
+import {
+  getHourHeight,
+  useHourHeight,
+  useCalendarPinchZoom,
+  shouldShowHourLabel,
+} from "@/hooks/calendar-zoom";
 import { useCalendarEvents } from "@/hooks/useCalendars";
 import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
 import { useWorkSessions } from "@/hooks/useWorkSessions";
@@ -50,14 +55,14 @@ function minutesFromTop(day: Date, time: Date) {
 }
 
 /** Chip geometry: clamped to the visible window, with a readable minimum. */
-function chipStyle(day: Date, start: Date, end: Date) {
+function chipStyle(day: Date, start: Date, end: Date, hourHeight: number) {
   const topMins = Math.max(minutesFromTop(day, start), 0);
   const endMins = Math.min(
     minutesFromTop(day, end),
     (TIMELINE_END_HOUR + 1 - TIMELINE_START_HOUR) * 60
   );
-  const height = Math.max(((endMins - topMins) / 60) * HOUR_HEIGHT, 16);
-  return { top: (topMins / 60) * HOUR_HEIGHT, height };
+  const height = Math.max(((endMins - topMins) / 60) * hourHeight, 16);
+  return { top: (topMins / 60) * hourHeight, height };
 }
 
 /**
@@ -76,6 +81,8 @@ export function MobileMultiDayView({
   className,
 }: MobileMultiDayViewProps) {
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  const hourHeight = useHourHeight("mobile");
+  useCalendarPinchZoom(scrollRef, "mobile");
   const hours = React.useMemo(
     () =>
       Array.from(
@@ -107,7 +114,7 @@ export function MobileMultiDayView({
       "[data-radix-scroll-area-viewport]"
     );
     if (viewport) {
-      viewport.scrollTop = Math.max((8 - TIMELINE_START_HOUR) * HOUR_HEIGHT, 0);
+      viewport.scrollTop = Math.max((8 - TIMELINE_START_HOUR) * getHourHeight("mobile"), 0);
     }
   }, []);
 
@@ -141,17 +148,17 @@ export function MobileMultiDayView({
       </div>
 
       <ScrollArea className="flex-1" ref={scrollRef}>
-        <div className="flex" style={{ minHeight: hours.length * HOUR_HEIGHT }}>
+        <div className="flex" style={{ minHeight: hours.length * hourHeight }}>
           {/* Hour gutter */}
           <div className="w-10 shrink-0 border-r bg-muted/30">
             {hours.map((hour) => (
               <div
                 key={hour}
                 className="relative border-b border-border/50"
-                style={{ height: HOUR_HEIGHT }}
+                style={{ height: hourHeight }}
               >
                 <span className="absolute -top-1.5 right-1 text-[9px] font-medium tabular-nums text-muted-foreground">
-                  {formatHourLabel(hour)}
+                  {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>
             ))}
@@ -167,7 +174,7 @@ export function MobileMultiDayView({
               isSameDay(new Date(block.startTime), day)
             );
             const nowTop = isToday(day)
-              ? (minutesFromTop(day, new Date()) / 60) * HOUR_HEIGHT
+              ? (minutesFromTop(day, new Date()) / 60) * hourHeight
               : null;
 
             return (
@@ -182,7 +189,7 @@ export function MobileMultiDayView({
                   <div
                     key={hour}
                     className="border-b border-border/30"
-                    style={{ height: HOUR_HEIGHT }}
+                    style={{ height: hourHeight }}
                   />
                 ))}
 
@@ -190,7 +197,8 @@ export function MobileMultiDayView({
                   const { top, height } = chipStyle(
                     day,
                     new Date(block.startTime),
-                    new Date(block.endTime)
+                    new Date(block.endTime),
+                    hourHeight
                   );
                   return (
                     <button
@@ -208,7 +216,8 @@ export function MobileMultiDayView({
                   const { top, height } = chipStyle(
                     day,
                     new Date(event.startTime),
-                    new Date(event.endTime)
+                    new Date(event.endTime),
+                    hourHeight
                   );
                   return (
                     <button

@@ -31,16 +31,23 @@ import {
   useCalendarAccounts,
   useUpdateCalendarEvent,
 } from "@/hooks/useCalendars";
+import { CalendarZoomControls } from "@/components/calendar/calendar-zoom-controls";
 import { useMobileTouchDrag } from "./use-mobile-touch-drag";
 import { getSwipeDirection, shiftDateBySwipe } from "@/lib/swipe-nav";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import { eventSurface } from "@/lib/event-response";
 import {
-  HOUR_HEIGHT,
   TIMELINE_START_HOUR,
   TIMELINE_END_HOUR,
   calculateYFromTime,
 } from "@/hooks/useCalendarDnd";
+import {
+  CalendarZoomKindContext,
+  getHourHeight,
+  useHourHeight,
+  useCalendarPinchZoom,
+  shouldShowHourLabel,
+} from "@/hooks/calendar-zoom";
 import {
   ScrollArea,
   Sheet,
@@ -136,6 +143,8 @@ export function MobileCalendarView({
     localStorage.setItem(DAY_COUNT_KEY, String(next));
   }, []);
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
+  const hourHeight = useHourHeight("mobile");
+  useCalendarPinchZoom(scrollAreaRef, "mobile");
   const timelineRef = React.useRef<HTMLDivElement>(null);
 
   // Tick every minute so the now-line moves and the day-flip happens
@@ -323,14 +332,14 @@ export function MobileCalendarView({
   // Now indicator position
   const currentTimePosition = React.useMemo(() => {
     if (!isToday) return null;
-    return calculateYFromTime(now);
-  }, [isToday, now]);
+    return calculateYFromTime(now, hourHeight);
+  }, [isToday, now, hourHeight]);
 
   // Auto-scroll to current time on mount AND on date change.
   React.useEffect(() => {
     if (!scrollAreaRef.current) return;
     const targetHour = isToday ? Math.max(0, now.getHours() - 1) : 8;
-    const scrollPosition = targetHour * HOUR_HEIGHT;
+    const scrollPosition = targetHour * getHourHeight("mobile");
     const viewport = scrollAreaRef.current.querySelector(
       "[data-radix-scroll-area-viewport]"
     );
@@ -396,6 +405,7 @@ export function MobileCalendarView({
     // `h-full` doesn't work here: the app shell is `min-h-screen` (no definite
     // height), so a percentage height can't resolve and the whole view would
     // page-scroll, carrying the header off-screen.
+    <CalendarZoomKindContext.Provider value="mobile">
     <div
       className={cn(
         "flex h-full flex-col overflow-hidden bg-background",
@@ -485,7 +495,8 @@ export function MobileCalendarView({
         </div>
 
         {/* Day / 3 days / Week — the span switch every phone calendar has. */}
-        <div className="flex items-center rounded-lg bg-muted/60 p-0.5">
+        <div className="flex items-center gap-2">
+        <div className="flex flex-1 items-center rounded-lg bg-muted/60 p-0.5">
           {DAY_COUNT_OPTIONS.map((option) => (
             <button
               key={option.value}
@@ -502,6 +513,8 @@ export function MobileCalendarView({
               {option.label}
             </button>
           ))}
+        </div>
+        <CalendarZoomControls kind="mobile" />
         </div>
       </header>
 
@@ -558,7 +571,7 @@ export function MobileCalendarView({
           <ScrollArea className="flex-1" ref={scrollAreaRef}>
             <div
               className="flex"
-              style={{ minHeight: hours.length * HOUR_HEIGHT }}
+              style={{ minHeight: hours.length * hourHeight }}
             >
               {/* Time Labels Column — 12-hour to match desktop. */}
               <div className="w-14 shrink-0 border-r bg-muted/30">
@@ -566,10 +579,10 @@ export function MobileCalendarView({
                   <div
                     key={hour}
                     className="relative border-b border-border/50"
-                    style={{ height: HOUR_HEIGHT }}
+                    style={{ height: hourHeight }}
                   >
                     <span className="absolute -top-2 right-2 text-[11px] text-muted-foreground font-medium tabular-nums">
-                      {formatHourLabel(hour)}
+                      {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                     </span>
                   </div>
                 ))}
@@ -596,7 +609,7 @@ export function MobileCalendarView({
                       "border-b border-border/30",
                       "active:bg-accent/30 transition-colors"
                     )}
-                    style={{ height: HOUR_HEIGHT }}
+                    style={{ height: hourHeight }}
                   />
                 ))}
 
@@ -607,8 +620,8 @@ export function MobileCalendarView({
                     className="absolute left-0 right-0 border-b border-border/15"
                     style={{
                       top:
-                        (hour - TIMELINE_START_HOUR) * HOUR_HEIGHT +
-                        HOUR_HEIGHT / 2,
+                        (hour - TIMELINE_START_HOUR) * hourHeight +
+                        hourHeight / 2,
                     }}
                   />
                 ))}
@@ -685,13 +698,14 @@ export function MobileCalendarView({
                 {touchDrag.dragState &&
                   (() => {
                     const previewTop = calculateYFromTime(
-                      touchDrag.dragState.previewStart
+                      touchDrag.dragState.previewStart,
+                      hourHeight
                     );
                     const previewMins =
                       (touchDrag.dragState.previewEnd.getTime() -
                         touchDrag.dragState.previewStart.getTime()) /
                       60000;
-                    const previewHeight = (previewMins / 60) * HOUR_HEIGHT;
+                    const previewHeight = (previewMins / 60) * hourHeight;
                     return (
                       <div
                         className="absolute inset-x-1 z-30 rounded border-2 border-dashed border-primary bg-primary/10 pointer-events-none flex items-start justify-start px-1.5 py-0.5"
@@ -797,6 +811,7 @@ export function MobileCalendarView({
         }
       />
     </div>
+    </CalendarZoomKindContext.Provider>
   );
 }
 

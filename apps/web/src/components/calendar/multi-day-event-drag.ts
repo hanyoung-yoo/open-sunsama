@@ -1,13 +1,13 @@
 import * as React from "react";
 import { addMinutes, differenceInMinutes } from "date-fns";
 import {
-  HOUR_HEIGHT,
   TIMELINE_END_HOUR,
   TIMELINE_START_HOUR,
   calculateTimeFromY,
   snapToInterval,
   MIN_BLOCK_DURATION,
 } from "@/hooks/useCalendarDnd";
+import { useHourHeight } from "@/hooks/calendar-zoom";
 
 const TIMELINE_END_MINUTE = (TIMELINE_END_HOUR + 1) * 60; // 24*60 = 1440
 const DRAG_THRESHOLD_PX = 4;
@@ -82,6 +82,9 @@ export interface EventDragOptions {
  * can use the detail sheet to change the date.
  */
 export function useMultiDayEventDrag(options: EventDragOptions) {
+  const hourHeight = useHourHeight();
+  const hourHeightRef = React.useRef(hourHeight);
+  hourHeightRef.current = hourHeight;
   const [dragState, setDragStateRaw] = React.useState<EventDragState | null>(
     null
   );
@@ -254,7 +257,7 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
         const initialTopPx =
           ((minutesFromMidnight(ds.initialStart) - TIMELINE_START_HOUR * 60) /
             60) *
-          HOUR_HEIGHT;
+          hourHeightRef.current;
         const cursorOffsetWithinEvent =
           ds.startY -
           ds.originColumnRect.top +
@@ -263,7 +266,8 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
         const newTopPx = relativeY - cursorOffsetWithinEvent;
         const rawStart = calculateTimeFromY(
           Math.max(0, newTopPx),
-          activeDayDate
+          activeDayDate,
+          hourHeightRef.current
         );
         let snappedStart = snapToInterval(rawStart);
         // Clamp so the event still fits in the active day. Detect
@@ -292,7 +296,8 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
       } else if (ds.mode === "resize-top") {
         const rawStart = calculateTimeFromY(
           Math.max(0, relativeY),
-          ds.originDayDate
+          ds.originDayDate,
+          hourHeightRef.current
         );
         let snappedStart = snapToInterval(rawStart);
         const minutesBeforeEnd = differenceInMinutes(
@@ -308,7 +313,8 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
         // resize-bottom
         const rawEnd = calculateTimeFromY(
           Math.max(0, relativeY),
-          ds.originDayDate
+          ds.originDayDate,
+          hourHeightRef.current
         );
         let snappedEnd = snapToInterval(rawEnd);
         const minutesAfterStart = differenceInMinutes(
@@ -382,7 +388,7 @@ export function useMultiDayEventDrag(options: EventDragOptions) {
       const rect = column.getBoundingClientRect();
       const relativeY = e.clientY - rect.top;
       let start = snapToInterval(
-        calculateTimeFromY(Math.max(0, relativeY), day)
+        calculateTimeFromY(Math.max(0, relativeY), day, hourHeightRef.current)
       );
       const maxStart = TIMELINE_END_MINUTE - durationMins;
       if (

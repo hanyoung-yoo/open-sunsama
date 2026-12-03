@@ -12,7 +12,7 @@ import { timePattern } from "@/lib/time-format";
 /**
  * Constants for timeline calculations
  */
-export const HOUR_HEIGHT = 64; // pixels per hour
+export const DEFAULT_HOUR_HEIGHT = 48; // pixels per hour (user-adjustable, see calendar-zoom)
 export const SNAP_INTERVAL = 15; // minutes
 export const MIN_BLOCK_DURATION = 15; // minimum duration in minutes
 export const TIMELINE_START_HOUR = 0; // 00:00
@@ -21,9 +21,13 @@ export const TIMELINE_END_HOUR = 23; // 23:00
 /**
  * Calculate time from Y position on timeline
  */
-export function calculateTimeFromY(y: number, baseDate: Date): Date {
+export function calculateTimeFromY(
+  y: number,
+  baseDate: Date,
+  hourHeight: number
+): Date {
   // Calculate hours and minutes from Y position
-  const totalMinutes = (y / HOUR_HEIGHT) * 60;
+  const totalMinutes = (y / hourHeight) * 60;
   const hours = Math.floor(totalMinutes / 60) + TIMELINE_START_HOUR;
   const minutes = totalMinutes % 60;
 
@@ -37,10 +41,19 @@ export function calculateTimeFromY(y: number, baseDate: Date): Date {
 /**
  * Calculate Y position from time
  */
-export function calculateYFromTime(time: Date): number {
+export function calculateYFromTime(time: Date, hourHeight: number): number {
   const hours = time.getHours();
   const minutes = time.getMinutes();
-  return ((hours - TIMELINE_START_HOUR) * 60 + minutes) * (HOUR_HEIGHT / 60);
+  return ((hours - TIMELINE_START_HOUR) * 60 + minutes) * (hourHeight / 60);
+}
+
+/**
+ * Minutes from midnight for a Y offset, snapped to SNAP_INTERVAL and
+ * clamped to the day (0..1440).
+ */
+export function snapMinutesFromY(y: number, hourHeight: number): number {
+  const clamped = Math.max(0, Math.min(24 * hourHeight, y));
+  return Math.round(((clamped / hourHeight) * 60) / SNAP_INTERVAL) * SNAP_INTERVAL;
 }
 
 /**
@@ -67,14 +80,15 @@ export function snapToInterval(time: Date, intervalMinutes: number = SNAP_INTERV
 export function calculateTaskDropPreview(
   y: number,
   baseDate: Date,
-  durationMins: number = 60
+  durationMins: number,
+  hourHeight: number
 ): DropPreview {
-  const rawTime = calculateTimeFromY(y, baseDate);
+  const rawTime = calculateTimeFromY(y, baseDate, hourHeight);
   const startTime = snapToInterval(rawTime);
   const endTime = addMinutes(startTime, durationMins);
 
-  const top = calculateYFromTime(startTime);
-  const height = (durationMins / 60) * HOUR_HEIGHT;
+  const top = calculateYFromTime(startTime, hourHeight);
+  const height = (durationMins / 60) * hourHeight;
 
   return { startTime, endTime, top, height };
 }
@@ -98,17 +112,18 @@ function minutesFromMidnight(d: Date): number {
 export function calculateMovePreview(
   deltaY: number,
   block: TimeBlock,
-  baseDate: Date
+  baseDate: Date,
+  hourHeight: number
 ): DropPreview {
   const originalDuration = differenceInMinutes(
     new Date(block.endTime),
     new Date(block.startTime)
   );
 
-  const originalTop = calculateYFromTime(new Date(block.startTime));
+  const originalTop = calculateYFromTime(new Date(block.startTime), hourHeight);
   const newTop = Math.max(0, originalTop + deltaY);
 
-  const rawStartTime = calculateTimeFromY(newTop, baseDate);
+  const rawStartTime = calculateTimeFromY(newTop, baseDate, hourHeight);
   let startTime = snapToInterval(rawStartTime);
 
   // Clamp the start so the entire event still fits inside the day.
@@ -135,8 +150,8 @@ export function calculateMovePreview(
   }
   const endTime = addMinutes(startTime, originalDuration);
 
-  const top = calculateYFromTime(startTime);
-  const height = (originalDuration / 60) * HOUR_HEIGHT;
+  const top = calculateYFromTime(startTime, hourHeight);
+  const height = (originalDuration / 60) * hourHeight;
 
   return { startTime, endTime, top, height };
 }
@@ -148,7 +163,8 @@ export function calculateResizePreview(
   deltaY: number,
   block: TimeBlock,
   edge: "top" | "bottom",
-  baseDate: Date
+  baseDate: Date,
+  hourHeight: number
 ): DropPreview {
   const originalStart = new Date(block.startTime);
   const originalEnd = new Date(block.endTime);
@@ -157,9 +173,9 @@ export function calculateResizePreview(
   let endTime: Date;
 
   if (edge === "top") {
-    const originalTop = calculateYFromTime(originalStart);
+    const originalTop = calculateYFromTime(originalStart, hourHeight);
     const newTop = Math.max(0, originalTop + deltaY);
-    const rawStartTime = calculateTimeFromY(newTop, baseDate);
+    const rawStartTime = calculateTimeFromY(newTop, baseDate, hourHeight);
     startTime = snapToInterval(rawStartTime);
     endTime = originalEnd;
     
@@ -170,15 +186,15 @@ export function calculateResizePreview(
     }
   } else {
     startTime = originalStart;
-    const originalBottom = calculateYFromTime(originalEnd);
+    const originalBottom = calculateYFromTime(originalEnd, hourHeight);
     const newBottom = originalBottom + deltaY;
-    const rawEndTime = calculateTimeFromY(newBottom, baseDate);
+    const rawEndTime = calculateTimeFromY(newBottom, baseDate, hourHeight);
     endTime = snapToInterval(rawEndTime);
 
     // Clamp end so it can't spill past midnight onto the next day.
     // `snapToInterval(23:53)` rolls to next-day 00:00, which the
     // previous clamp's recomputation would also produce — a no-op,
-    // and `calculateYFromTime(00:00)` renders at top=0 (preview
+    // and `calculateYFromTime(00:00, hourHeight)` renders at top=0 (preview
     // collapses). Pull back to the last full slot of the day instead
     // (24:00 - SNAP_INTERVAL) so the preview stays visible. For an
     // event ending at literal midnight, use the detail sheet.
@@ -208,10 +224,10 @@ export function calculateResizePreview(
     }
   }
 
-  const top = calculateYFromTime(startTime);
+  const top = calculateYFromTime(startTime, hourHeight);
   const height = Math.max(
-    (MIN_BLOCK_DURATION / 60) * HOUR_HEIGHT,
-    (differenceInMinutes(endTime, startTime) / 60) * HOUR_HEIGHT
+    (MIN_BLOCK_DURATION / 60) * hourHeight,
+    (differenceInMinutes(endTime, startTime) / 60) * hourHeight
   );
 
   return { startTime, endTime, top, height };

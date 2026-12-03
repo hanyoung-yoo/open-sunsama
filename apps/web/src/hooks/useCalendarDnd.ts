@@ -14,7 +14,7 @@ import {
 // Re-export types and utilities for backwards compatibility
 export type { DragType, DragState, DropPreview } from "./calendar-dnd-types";
 export {
-  HOUR_HEIGHT,
+  DEFAULT_HOUR_HEIGHT,
   SNAP_INTERVAL,
   MIN_BLOCK_DURATION,
   TIMELINE_START_HOUR,
@@ -27,6 +27,7 @@ export {
   calculateResizePreview,
   formatTimeRange,
 } from "./calendar-dnd-utils";
+import { useHourHeight } from "./calendar-zoom";
 
 /**
  * Custom hook for calendar drag and drop
@@ -35,6 +36,7 @@ export function useCalendarDnd(
   selectedDate: Date,
   options?: CalendarDndOptions
 ) {
+  const hourHeight = useHourHeight("desktop");
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [dropPreview, setDropPreview] = useState<DropPreview | null>(null);
   // Track if we just ended a drag operation to prevent click events from firing
@@ -153,14 +155,24 @@ export function useCalendarDnd(
       switch (dragState.type) {
         case "task-to-timeline": {
           const duration = dragState.task?.estimatedMins ?? 60;
-          const preview = calculateTaskDropPreview(relativeY, selectedDate, duration);
+          const preview = calculateTaskDropPreview(
+            relativeY,
+            selectedDate,
+            duration,
+            hourHeight
+          );
           setDropPreview(preview);
           break;
         }
         case "move-block": {
           if (dragState.block) {
             const deltaY = currentY - dragState.startY;
-            const preview = calculateMovePreview(deltaY, dragState.block, selectedDate);
+            const preview = calculateMovePreview(
+              deltaY,
+              dragState.block,
+              selectedDate,
+              hourHeight
+            );
             setDropPreview(preview);
           }
           break;
@@ -174,7 +186,8 @@ export function useCalendarDnd(
               deltaY,
               dragState.block,
               edge,
-              selectedDate
+              selectedDate,
+              hourHeight
             );
             setDropPreview(preview);
           }
@@ -189,7 +202,8 @@ export function useCalendarDnd(
             const preview = calculateMovePreview(
               deltaY,
               dragState.event as unknown as TimeBlock,
-              selectedDate
+              selectedDate,
+              hourHeight
             );
             setDropPreview(preview);
           }
@@ -205,7 +219,8 @@ export function useCalendarDnd(
               deltaY,
               dragState.event as unknown as TimeBlock,
               edge,
-              selectedDate
+              selectedDate,
+              hourHeight
             );
             setDropPreview(preview);
           }
@@ -213,7 +228,7 @@ export function useCalendarDnd(
         }
       }
     },
-    [dragState, selectedDate]
+    [dragState, selectedDate, hourHeight]
   );
 
   /**
@@ -299,8 +314,9 @@ export function useCalendarDnd(
     cancelDrag,
 
     // Utilities
-    calculateTimeFromY: (y: number) => calculateTimeFromY(y, selectedDate),
-    calculateYFromTime,
+    calculateTimeFromY: (y: number) => calculateTimeFromY(y, selectedDate, hourHeight),
+    calculateYFromTime: (time: Date) => calculateYFromTime(time, hourHeight),
+    hourHeight,
     snapToInterval,
     formatTimeRange,
   };
