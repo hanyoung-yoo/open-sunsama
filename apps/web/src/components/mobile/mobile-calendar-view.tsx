@@ -39,7 +39,9 @@ import {
   useMobileTouchDrag,
 } from "./use-mobile-touch-drag";
 import { BLOCK_DRAG_PREFIX, useMobileBlockMove } from "./use-mobile-block-move";
-import { getSwipeDirection, shiftDateBySwipe } from "@/lib/swipe-nav";
+import { shiftDateBySwipe } from "@/lib/swipe-nav";
+import { navDirection } from "@/lib/swipe-pager";
+import { useSwipePager } from "./use-swipe-pager";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
 import { eventSurface } from "@/lib/event-response";
 import {
@@ -383,44 +385,31 @@ export function MobileCalendarView({
     []
   );
 
-  const goToPrevDay = () => setSelectedDate((d) => subDays(d, dayCount));
-  const goToNextDay = () => setSelectedDate((d) => addDays(d, dayCount));
-  const goToToday = () => setSelectedDate(startOfDay(new Date()));
-
-  // Swipe sideways to change dates: one day in day / 3-day view, one week in
-  // week view. Ignored while an event or time block is being dragged.
-  const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
-  // A block dragged in the 3-day / week view reports in here.
+  // Sideways swipes and the ‹ › / 오늘 buttons slide the timeline: the
+  // current period leaves the way the finger went and the next one comes
+  // in from the other side. Swipes stand down while an event or block is
+  // being dragged, here or in the 3-day / week view.
   const multiDayDraggingRef = React.useRef(false);
   const handleMultiDayDragging = React.useCallback((dragging: boolean) => {
     multiDayDraggingRef.current = dragging;
   }, []);
   const dayDraggingRef = React.useRef(false);
   dayDraggingRef.current = touchDrag.dragState !== null;
-  // Refs, not render values: the 3-day / week drag doesn't re-render us.
-  const swipeDraggingRef = {
-    get current() {
-      return dayDraggingRef.current || multiDayDraggingRef.current;
-    },
-  };
-  const onSwipeTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    swipeStart.current =
-      e.touches.length === 1 && t && !swipeDraggingRef.current
-        ? { x: t.clientX, y: t.clientY }
-        : null;
-  };
-  const onSwipeTouchMove = () => {
-    if (swipeDraggingRef.current) swipeStart.current = null;
-  };
-  const onSwipeTouchEnd = (e: React.TouchEvent) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    const t = e.changedTouches[0];
-    if (!start || !t || swipeDraggingRef.current) return;
-    const direction = getSwipeDirection(t.clientX - start.x, t.clientY - start.y);
-    if (direction === 0) return;
-    setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction));
+  const pager = useSwipePager({
+    onSwipe: (direction) =>
+      setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction)),
+    isBlocked: () => dayDraggingRef.current || multiDayDraggingRef.current,
+  });
+
+  const goToPrevDay = () =>
+    void pager.slide(-1, () => setSelectedDate((d) => subDays(d, dayCount)));
+  const goToNextDay = () =>
+    void pager.slide(1, () => setSelectedDate((d) => addDays(d, dayCount)));
+  const goToToday = () => {
+    const today = startOfDay(new Date());
+    void pager.slide(navDirection(selectedDate, today), () =>
+      setSelectedDate(today)
+    );
   };
 
   return (
@@ -435,12 +424,7 @@ export function MobileCalendarView({
         "flex h-full flex-col overflow-hidden bg-background",
         className
       )}
-      onTouchStart={onSwipeTouchStart}
-      onTouchMove={onSwipeTouchMove}
-      onTouchEnd={onSwipeTouchEnd}
-      onTouchCancel={() => {
-        swipeStart.current = null;
-      }}
+      ref={pager.surfaceRef}
     >
       {/* Header */}
       <header className="flex shrink-0 flex-col gap-2 border-b bg-background px-3 pb-2 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)]">
@@ -546,6 +530,8 @@ export function MobileCalendarView({
       {/* 3-day / week: compact multi-column overview. Tapping a day header
           drops back into this same view at 1 day, where the editing gestures
           (drag to reschedule, tap an empty slot) live. */}
+      {/* The page the swipe pager slides sideways. */}
+      <div ref={pager.pageRef} className="flex min-h-0 flex-1 flex-col">
       {dayCount > 1 && (
         <MobileMultiDayView
           days={visibleDays}
@@ -814,6 +800,7 @@ export function MobileCalendarView({
           </ScrollArea>
         </>
       )}
+      </div>
 
       {/* FAB for creating time blocks — 1-day only; the multi-day overview
           has no slot to anchor a new block to. */}
