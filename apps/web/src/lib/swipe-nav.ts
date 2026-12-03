@@ -16,11 +16,11 @@ export function getSwipeDirection(dx: number, dy: number): SwipeDirection {
 }
 
 /**
- * Days a swipe moves: week view jumps a week, day and 3-day views move one
- * day (the 3-day window slides: 3~5 becomes 4~6).
+ * Days a swipe moves: a whole page. Day view moves one day, the 3-day view
+ * three (3~5 becomes 6~8), the week view a week.
  */
 export function swipeStepDays(dayCount: number): number {
-  return dayCount === 7 ? 7 : 1;
+  return dayCount === 7 ? 7 : dayCount === 3 ? 3 : 1;
 }
 
 export function shiftDateBySwipe(
