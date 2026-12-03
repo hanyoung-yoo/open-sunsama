@@ -24,7 +24,9 @@ export function registerAppServiceWorker(): void {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   const register = () => {
     navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
+      // The server caches /sw.js and /sw-routes.js for a day; updates
+      // must not wait for that.
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then(() => navigator.serviceWorker.ready)
       .then((registration) => {
         // Files fetched before the worker took control never passed it.
