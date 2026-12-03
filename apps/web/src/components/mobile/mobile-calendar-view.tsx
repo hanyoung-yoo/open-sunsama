@@ -1,4 +1,5 @@
 import * as React from "react";
+import { CalendarSyncStatus } from "@/components/calendar/calendar-sync-status";
 import {
   format,
   isSameDay,
@@ -515,6 +516,7 @@ export function MobileCalendarView({
           ))}
         </div>
         <CalendarZoomControls kind="mobile" />
+        <CalendarSyncStatus className="-mr-1.5 shrink-0" />
         </div>
       </header>
 
