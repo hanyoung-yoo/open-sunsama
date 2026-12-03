@@ -390,9 +390,19 @@ export function MobileCalendarView({
   // Swipe sideways to change dates: one day in day / 3-day view, one week in
   // week view. Ignored while an event or time block is being dragged.
   const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
-  const swipeDragging = touchDrag.dragState !== null;
-  const swipeDraggingRef = React.useRef(swipeDragging);
-  swipeDraggingRef.current = swipeDragging;
+  // A block dragged in the 3-day / week view reports in here.
+  const multiDayDraggingRef = React.useRef(false);
+  const handleMultiDayDragging = React.useCallback((dragging: boolean) => {
+    multiDayDraggingRef.current = dragging;
+  }, []);
+  const dayDraggingRef = React.useRef(false);
+  dayDraggingRef.current = touchDrag.dragState !== null;
+  // Refs, not render values: the 3-day / week drag doesn't re-render us.
+  const swipeDraggingRef = {
+    get current() {
+      return dayDraggingRef.current || multiDayDraggingRef.current;
+    },
+  };
   const onSwipeTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
     swipeStart.current =
@@ -547,6 +557,7 @@ export function MobileCalendarView({
           onBlockClick={(block) => {
             onBlockClick?.(block);
           }}
+          onDraggingChange={handleMultiDayDragging}
         />
       )}
 
