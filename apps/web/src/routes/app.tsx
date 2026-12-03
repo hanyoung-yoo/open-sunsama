@@ -13,6 +13,7 @@ import {
   useShortcutsModal,
 } from "@/hooks/useKeyboardShortcuts";
 import { SearchProvider, useSearch } from "@/hooks/useSearch";
+import { useTask } from "@/hooks/useTasks";
 import { UndoRedoProvider } from "@/hooks/useUndoRedo";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import {
@@ -142,6 +143,28 @@ function AppLayoutInner() {
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
   const [isAddTaskModalOpen, setIsAddTaskModalOpen] = React.useState(false);
   const [isImportTaskOpen, setIsImportTaskOpen] = React.useState(false);
+
+  // Push notifications open `/app?task=<id>`: show that task so it can be
+  // completed or rescheduled, then drop the param so a reload doesn't reopen it.
+  const [linkedTaskId, setLinkedTaskId] = React.useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("task");
+  });
+  const { data: linkedTask } = useTask(linkedTaskId ?? "");
+  React.useEffect(() => {
+    if (!linkedTaskId) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("task")) {
+      url.searchParams.delete("task");
+      window.history.replaceState(window.history.state, "", url.toString());
+    }
+  }, [linkedTaskId]);
+  React.useEffect(() => {
+    if (linkedTask && linkedTaskId) {
+      setSelectedTask(linkedTask);
+      setLinkedTaskId(null);
+    }
+  }, [linkedTask, linkedTaskId]);
 
   // Warm the Tiptap chunk during browser idle time. The first time the user
   // hits Cmd+K → Add Task, or opens a task modal, the editor module is

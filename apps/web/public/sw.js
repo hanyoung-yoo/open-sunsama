@@ -62,44 +62,38 @@ self.addEventListener('push', (event) => {
  */
 self.addEventListener('notificationclick', (event) => {
   const notification = event.notification;
-  const action = event.action;
   const data = notification.data || {};
 
   // Close the notification
   notification.close();
 
-  // Determine what URL to open based on action
-  let targetUrl = '/';
+  // Open the URL the server put in the payload; fall back to the task, then the app.
+  // Notifications carry no action buttons: iPhone PWAs ignore them, so a plain
+  // tap must be enough to reach the task and complete or reschedule it.
+  const targetUrl = data.url
+    ? data.url
+    : data.taskId
+      ? `/app?task=${data.taskId}`
+      : '/app';
+  const target = new self.URL(targetUrl, self.location.origin).href;
 
-  if (action === 'complete' && data.taskId) {
-    // User clicked "Mark Complete" - open task with complete action
-    targetUrl = `/?task=${data.taskId}&action=complete`;
-  } else if (action === 'snooze' && data.taskId) {
-    // User clicked "Snooze" - open task with snooze action
-    targetUrl = `/?task=${data.taskId}&action=snooze`;
-  } else if (data.url) {
-    // Use the URL from notification data
-    targetUrl = data.url;
-  } else if (data.taskId) {
-    // Default: open the task
-    targetUrl = `/?task=${data.taskId}`;
-  }
-
-  // Open or focus the app window
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((clientList) => {
-        // Check if app is already open
+      .then(async (clientList) => {
         for (const client of clientList) {
-          if (client.url.includes(self.location.origin) && 'focus' in client) {
-            // Navigate to target URL and focus
-            client.navigate(targetUrl);
-            return client.focus();
+          if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+            try {
+              // navigate() reloads the page onto the target, then focus it.
+              const navigated = await client.navigate(target);
+              return (navigated || client).focus();
+            } catch {
+              // Some browsers refuse to navigate an uncontrolled client.
+              break;
+            }
           }
         }
-        // App not open, open new window
         if (clients.openWindow) {
-          return clients.openWindow(targetUrl);
+          return clients.openWindow(target);
         }
       })
   );

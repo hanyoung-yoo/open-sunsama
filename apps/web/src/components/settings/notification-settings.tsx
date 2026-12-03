@@ -15,8 +15,15 @@ import { TaskReminderDialog, EmailNotificationsDialog } from "@/components/setti
 import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
-  requestNotificationPermission,
   getNotificationPermissionStatus,
+  isPushSupported,
+  isPushSubscribed,
+  subscribeToPush,
+  unsubscribeFromPush,
+  fetchPushDeviceCount,
+  sendTestPush,
+  isIOSDevice,
+  isStandalonePwa,
 } from "@/hooks/useNotificationPreferences";
 
 /** Get task reminders status text */
@@ -46,7 +53,25 @@ export function NotificationSettings() {
   const [taskReminderDialogOpen, setTaskReminderDialogOpen] = React.useState(false);
   const [emailDialogOpen, setEmailDialogOpen] = React.useState(false);
   const [pushLoading, setPushLoading] = React.useState(false);
-  const permissionStatus = React.useMemo(() => getNotificationPermissionStatus(), []);
+  const [testLoading, setTestLoading] = React.useState(false);
+  const [deviceSubscribed, setDeviceSubscribed] = React.useState(false);
+  const [deviceCount, setDeviceCount] = React.useState(0);
+  const [permission, setPermission] = React.useState(
+    () => getNotificationPermissionStatus().permission
+  );
+  // iPhones deliver web push only to apps added to the Home Screen.
+  const iosNeedsInstall = React.useMemo(() => isIOSDevice() && !isStandalonePwa(), []);
+  const pushSupported = React.useMemo(() => isPushSupported(), []);
+
+  const refreshDevice = React.useCallback(async () => {
+    setPermission(getNotificationPermissionStatus().permission);
+    setDeviceSubscribed(await isPushSubscribed());
+    setDeviceCount(await fetchPushDeviceCount());
+  }, []);
+
+  React.useEffect(() => {
+    void refreshDevice();
+  }, [refreshDevice]);
 
   const handleTaskReminderSave = async (taskRemindersEnabled: boolean, reminderTiming: number) => {
     await updatePreferences.mutateAsync({ taskRemindersEnabled, reminderTiming });
@@ -58,28 +83,54 @@ export function NotificationSettings() {
     toast({ title: "이메일 알림을 저장했어요", description: "이메일 알림 설정을 저장했어요." });
   };
 
-  const handlePushToggle = async () => {
-    if (!permissionStatus.supported) {
-      toast({ variant: "destructive", title: "지원하지 않아요", description: "이 브라우저는 브라우저 알림을 지원하지 않아요." });
-      return;
-    }
-    const currentEnabled = preferences?.pushNotificationsEnabled ?? false;
+  // Must call subscribeToPush() before any await: iOS only shows the
+  // permission prompt when it is requested inside the user's tap.
+  const handleEnablePush = async () => {
     setPushLoading(true);
     try {
-      if (!currentEnabled) {
-        const permission = await requestNotificationPermission();
-        if (permission === "granted") {
-          await updatePreferences.mutateAsync({ pushNotificationsEnabled: true });
-          toast({ title: "브라우저 알림을 켰어요", description: "이제 브라우저 알림을 받아요." });
-        } else if (permission === "denied") {
-          toast({ variant: "destructive", title: "권한이 거부됐어요", description: "브라우저 설정에서 알림을 허용해 주세요." });
-        }
-      } else {
+      const result = await subscribeToPush();
+      if (!result.success) {
+        toast({ variant: "destructive", title: "푸시를 켜지 못했어요", description: result.error });
+        return;
+      }
+      await updatePreferences.mutateAsync({ pushNotificationsEnabled: true });
+      toast({ title: "푸시 알림을 켰어요", description: "이 기기로 알림을 받아요." });
+    } finally {
+      await refreshDevice();
+      setPushLoading(false);
+    }
+  };
+
+  const handleDisablePush = async () => {
+    setPushLoading(true);
+    try {
+      const result = await unsubscribeFromPush();
+      if (!result.success) {
+        toast({ variant: "destructive", title: "푸시를 끄지 못했어요", description: result.error });
+        return;
+      }
+      // The preference is account-wide: turn it off only once no device is left.
+      if ((await fetchPushDeviceCount()) === 0) {
         await updatePreferences.mutateAsync({ pushNotificationsEnabled: false });
-        toast({ title: "브라우저 알림을 껐어요", description: "더 이상 브라우저 알림을 받지 않아요." });
+      }
+      toast({ title: "이 기기의 푸시를 껐어요" });
+    } finally {
+      await refreshDevice();
+      setPushLoading(false);
+    }
+  };
+
+  const handleTestPush = async () => {
+    setTestLoading(true);
+    try {
+      const result = await sendTestPush();
+      if (result.success) {
+        toast({ title: "테스트 알림을 보냈어요", description: `기기 ${result.sent}대로 보냈어요. 곧 도착해요.` });
+      } else {
+        toast({ variant: "destructive", title: "테스트 알림을 보내지 못했어요", description: result.error });
       }
     } finally {
-      setPushLoading(false);
+      setTestLoading(false);
     }
   };
 
@@ -143,27 +194,71 @@ export function NotificationSettings() {
               </Button>
             </div>
             <Separator />
-            {/* Browser Notifications */}
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-medium">브라우저 알림</p>
-                <p className="text-xs text-muted-foreground">브라우저에서 알림 받기</p>
-                {!permissionStatus.supported && (
-                  <p className="text-[10px] text-yellow-600 dark:text-yellow-500 mt-0.5">이 브라우저는 알림을 지원하지 않아요</p>
-                )}
-                {permissionStatus.supported && permissionStatus.permission === "denied" && (
-                  <p className="text-[10px] text-yellow-600 dark:text-yellow-500 mt-0.5">브라우저 설정에서 알림이 차단돼 있어요</p>
+            {/* Push Notifications */}
+            <div className="space-y-3">
+              <div>
+                <p className="text-[13px] font-medium">푸시 알림</p>
+                <p className="text-xs text-muted-foreground">이 기기로 할 일 알림 받기</p>
+                {iosNeedsInstall ? (
+                  <p className="text-[10px] text-yellow-600 dark:text-yellow-500 mt-0.5">
+                    아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있어요. Safari 공유 버튼에서 &lsquo;홈 화면에 추가&rsquo;를 누른 뒤 그 앱에서 켜 주세요.
+                  </p>
+                ) : !pushSupported ? (
+                  <p className="text-[10px] text-yellow-600 dark:text-yellow-500 mt-0.5">이 브라우저는 푸시 알림을 지원하지 않아요</p>
+                ) : permission === "denied" ? (
+                  <p className="text-[10px] text-yellow-600 dark:text-yellow-500 mt-0.5">브라우저 설정에서 알림이 차단돼 있어요. 허용으로 바꾼 뒤 다시 시도하세요</p>
+                ) : (
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    이 기기: {deviceSubscribed ? "켜짐" : "꺼짐"}
+                    {deviceCount > 0 ? ` · 등록된 기기 ${deviceCount}대` : ""}
+                  </p>
                 )}
               </div>
-              {isLoading ? (
-                <Skeleton className="h-5 w-9" />
-              ) : (
-                <Switch
-                  checked={preferences?.pushNotificationsEnabled ?? false}
-                  onCheckedChange={handlePushToggle}
-                  disabled={pushLoading || !permissionStatus.supported || permissionStatus.permission === "denied"}
-                />
+              {!iosNeedsInstall && pushSupported && (
+                <div className="flex flex-wrap gap-2">
+                  {deviceSubscribed ? (
+                    <Button variant="outline" size="sm" onClick={handleDisablePush} disabled={pushLoading}>
+                      이 기기에서 끄기
+                    </Button>
+                  ) : (
+                    <Button size="sm" onClick={handleEnablePush} disabled={pushLoading || isLoading || permission === "denied"}>
+                      푸시 켜기
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleTestPush}
+                    disabled={testLoading || deviceCount === 0}
+                  >
+                    테스트 알림 보내기
+                  </Button>
+                </div>
               )}
+              {[
+                { key: "taskRemindersEnabled", label: "시작 전 알림", hint: "블록이 시작되기 전에 알려드려요" },
+                { key: "taskEndRemindersEnabled", label: "종료 시점 알림", hint: "블록이 끝났는데 할 일이 남아 있으면 물어봐요" },
+                { key: "staleTaskAlertsEnabled", label: "방치된 할 일 알림", hint: "매일 오전 9시, 오래 두거나 3번 넘게 미룬 할 일을 모아서 알려요" },
+              ].map(({ key, label, hint }) => (
+                <div key={key} className="flex items-center justify-between gap-4">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-[13px]">{label}</p>
+                    <p className="text-xs text-muted-foreground">{hint}</p>
+                  </div>
+                  {isLoading ? (
+                    <Skeleton className="h-5 w-9" />
+                  ) : (
+                    <Switch
+                      aria-label={label}
+                      checked={preferences?.[key as "taskRemindersEnabled" | "taskEndRemindersEnabled" | "staleTaskAlertsEnabled"] ?? true}
+                      onCheckedChange={(checked) =>
+                        updatePreferences.mutate({ [key]: checked })
+                      }
+                      disabled={updatePreferences.isPending}
+                    />
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </CardContent>
