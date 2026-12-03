@@ -325,9 +325,9 @@ export async function unsubscribeFromPush(): Promise<{
   }
 
   try {
-    const registration = await navigator.serviceWorker.ready;
-    const subscription = await registration.pushManager.getSubscription();
-    
+    const registration = await navigator.serviceWorker.getRegistration();
+    const subscription = await registration?.pushManager.getSubscription();
+
     if (subscription) {
       // Remove from server first
       await removeSubscriptionFromServer(subscription.endpoint);
@@ -355,11 +355,89 @@ export async function isPushSubscribed(): Promise<boolean> {
   }
 
   try {
-    const registration = await navigator.serviceWorker.ready;
+    // getRegistration() resolves even when no worker is registered, unlike
+    // `ready`, which would wait forever on a device that never enabled push.
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return false;
     const subscription = await registration.pushManager.getSubscription();
     return subscription !== null;
   } catch {
     return false;
+  }
+}
+
+/** iPhone/iPad (including iPadOS reporting itself as a Mac). */
+export function isIOSDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+/** True when running as an installed app (iOS "Add to Home Screen" or a desktop PWA). */
+export function isStandalonePwa(): boolean {
+  if (typeof window === "undefined") return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  return (
+    nav.standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches === true
+  );
+}
+
+/** Number of devices the account has registered for push. */
+export async function fetchPushDeviceCount(): Promise<number> {
+  const token = localStorage.getItem("open_sunsama_token");
+  if (!token) return 0;
+  try {
+    const response = await fetch(`${API_BASE_URL}/push/subscriptions`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    return data.success && Array.isArray(data.data) ? data.data.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Ask the server to push a test notification to every registered device. */
+export async function sendTestPush(): Promise<{
+  success: boolean;
+  sent: number;
+  error?: string;
+}> {
+  const token = localStorage.getItem("open_sunsama_token");
+  if (!token) return { success: false, sent: 0, error: "로그인이 필요해요" };
+  try {
+    const response = await fetch(`${API_BASE_URL}/push/test`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await response.json();
+    if (!data.success) {
+      return {
+        success: false,
+        sent: 0,
+        error:
+          response.status === 503
+            ? "서버에 푸시 알림이 설정되지 않았어요"
+            : "테스트 알림을 보내지 못했어요",
+      };
+    }
+    const sent = data.data?.sent ?? 0;
+    if (sent === 0) {
+      return {
+        success: false,
+        sent,
+        error:
+          data.data?.failed > 0
+            ? "기기에 알림을 전달하지 못했어요. 푸시를 껐다 다시 켜 보세요"
+            : "등록된 기기가 없어요. 먼저 이 기기에서 푸시를 켜세요",
+      };
+    }
+    return { success: true, sent };
+  } catch {
+    return { success: false, sent: 0, error: "서버에 연결하지 못했어요" };
   }
 }
 

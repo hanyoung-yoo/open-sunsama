@@ -4,6 +4,7 @@
  */
 import { registerRolloverWorkers } from "./rollover/index.js";
 import { registerEmailWorkers } from "./email/index.js";
+import { registerNotificationWorkers } from "./notifications/index.js";
 import { registerCalendarSyncWorkers } from "./calendar-sync/index.js";
 import { registerRecurringWorkers } from "./recurring/index.js";
 import { setWorkerRegistrationFn } from "../lib/pgboss.js";
@@ -20,6 +21,7 @@ export async function registerAllWorkers(): Promise<void> {
 
   await registerRolloverWorkers();
   await registerEmailWorkers();
+  await registerNotificationWorkers();
   await registerCalendarSyncWorkers();
   await registerRecurringWorkers();
 
@@ -28,5 +30,6 @@ export async function registerAllWorkers(): Promise<void> {
 
 export { registerRolloverWorkers };
 export { registerEmailWorkers };
+export { registerNotificationWorkers };
 export { registerCalendarSyncWorkers };
 export { registerRecurringWorkers };

@@ -48,6 +48,8 @@ export const tasks = pgTable(
     completedAt: timestamp("completed_at"),
     position: integer("position").notNull().default(0),
     subtasksHidden: boolean("subtasks_hidden").notNull().default(false),
+    /** Times the midnight rollover moved this incomplete task. Drives stale-task alerts. */
+    rolloverCount: integer("rollover_count").notNull().default(0),
 
     // Sunsama-parity fields
     channelId: uuid("channel_id").references(() => channels.id, {
