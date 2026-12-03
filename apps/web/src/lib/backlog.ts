@@ -11,12 +11,12 @@ export const HORIZON_ORDER: TimeHorizon[] = [
 ];
 
 export const HORIZON_LABELS: Record<TimeHorizon, string> = {
-  this_week: "This week",
-  next_week: "Next week",
-  this_month: "This month",
-  next_month: "Next month",
-  someday: "Someday",
-  none: "No horizon",
+  this_week: "이번 주",
+  next_week: "다음 주",
+  this_month: "이번 달",
+  next_month: "다음 달",
+  someday: "언젠가",
+  none: "시기 미정",
 };
 
 /** A snoozed task stays out of the backlog until its snooze date arrives. */
@@ -40,11 +40,11 @@ export function dueState(dueDate: string, today: string): DueState {
 
 export function dueLabel(dueDate: string, today: string): string {
   const days = differenceInCalendarDays(parseISO(dueDate), parseISO(today));
-  if (days === 0) return "Due today";
-  if (days === 1) return "Due tomorrow";
-  if (days === -1) return "Due yesterday";
-  if (days < 0) return `${-days}d overdue`;
-  return `Due ${format(parseISO(dueDate), "M월 d일")}`;
+  if (days === 0) return "오늘 마감";
+  if (days === 1) return "내일 마감";
+  if (days === -1) return "어제 마감";
+  if (days < 0) return `${-days}일 지남`;
+  return `${format(parseISO(dueDate), "M월 d일")} 마감`;
 }
 
 export interface TaskGroup {
@@ -75,7 +75,7 @@ export function groupByFolder(
   }));
   groups.push({
     key: "none",
-    label: "No folder",
+    label: "폴더 없음",
     tasks: tasks.filter((t) => !t.backlogFolderId || !known.has(t.backlogFolderId)),
   });
   return groups;

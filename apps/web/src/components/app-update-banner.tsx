@@ -37,7 +37,7 @@ export function AppUpdateBanner() {
             onClick={installUpdate}
           >
             <Download className="mr-1 h-3 w-3" />
-            Update now
+            지금 업데이트
           </Button>
           <button
             onClick={dismiss}
@@ -53,10 +53,10 @@ export function AppUpdateBanner() {
           <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
           <span className="truncate">
             {status === 'installing'
-              ? 'Installing update...'
+              ? '업데이트 설치 중...'
               : progressPercent !== null
-                ? `Downloading update... ${progressPercent}%`
-                : 'Downloading update...'}
+                ? `업데이트 다운로드 중... ${progressPercent}%`
+                : '업데이트 다운로드 중...'}
           </span>
           {progressPercent !== null && (
             <div className="h-1 w-24 rounded-full bg-primary-foreground/20 overflow-hidden">

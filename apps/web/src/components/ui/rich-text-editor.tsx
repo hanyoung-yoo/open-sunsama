@@ -156,7 +156,7 @@ const UploadPlaceholderNode = Node.create({
         "data-type": "upload-placeholder",
         class: "tiptap-upload-placeholder",
       },
-      HTMLAttributes.filename || "Uploading...",
+      HTMLAttributes.filename || "업로드 중...",
     ];
   },
 
@@ -205,7 +205,7 @@ function createFileUploadExtension(onUpload: (file: File) => Promise<UploadResul
                 if (!validation.valid) {
                   toast({
                     variant: "destructive",
-                    title: "Invalid file",
+                    title: "사용할 수 없는 파일이에요",
                     description: validation.error,
                   });
                   return;
@@ -278,7 +278,7 @@ function createFileUploadExtension(onUpload: (file: File) => Promise<UploadResul
                 if (!validation.valid) {
                   toast({
                     variant: "destructive",
-                    title: "Invalid file",
+                    title: "사용할 수 없는 파일이에요",
                     description: validation.error,
                   });
                   return;
@@ -332,7 +332,7 @@ function createFileUploadExtension(onUpload: (file: File) => Promise<UploadResul
 export function RichTextEditor({
   value,
   onChange,
-  placeholder = "Add a description...",
+  placeholder = "설명 추가...",
   className,
   minHeight = "80px",
   enableFileUpload = true,
@@ -450,7 +450,7 @@ export function RichTextEditor({
         if (!validation.valid) {
           toast({
             variant: "destructive",
-            title: "Invalid file",
+            title: "사용할 수 없는 파일이에요",
             description: validation.error,
           });
           continue;
@@ -571,14 +571,14 @@ export function RichTextEditor({
                 "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 "transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               )}
-              title="Insert image"
+              title="이미지 삽입"
             >
               {isUploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <ImageIcon className="h-3.5 w-3.5" />
               )}
-              <span>Image</span>
+              <span>이미지</span>
             </button>
 
             <button
@@ -590,14 +590,14 @@ export function RichTextEditor({
                 "text-muted-foreground hover:text-foreground hover:bg-muted/50",
                 "transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               )}
-              title="Attach file"
+              title="파일 첨부"
             >
               {isUploading ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
                 <Paperclip className="h-3.5 w-3.5" />
               )}
-              <span>Attach</span>
+              <span>첨부</span>
             </button>
 
             {isUploading && (

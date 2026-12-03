@@ -19,7 +19,7 @@ export function useCreateBacklogFolder() {
   return useMutation({
     mutationFn: (name: string) => getApi().backlogFolders.create(name),
     onSuccess: () => qc.invalidateQueries({ queryKey: backlogFolderKeys.all }),
-    onError: () => toast({ title: "Couldn't create the folder", variant: "destructive" }),
+    onError: () => toast({ title: "폴더를 만들 수 없어요", variant: "destructive" }),
   });
 }
 

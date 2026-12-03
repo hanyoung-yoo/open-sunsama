@@ -85,8 +85,8 @@ export function useCreateIdeaBoard() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to create board",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "보드를 만들지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -121,8 +121,8 @@ export function useUpdateIdeaBoard() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to update board",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "보드를 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSettled: () => {
@@ -145,8 +145,8 @@ export function useDeleteIdeaBoard() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to delete board",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "보드를 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -182,8 +182,8 @@ export function useReorderIdeaBoards() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to reorder boards",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "보드 순서를 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSettled: () => {
@@ -209,8 +209,8 @@ export function useCreateIdeaColumn() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to add column",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "열을 추가하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -248,8 +248,8 @@ export function useUpdateIdeaColumn(boardId: string | undefined) {
       }
       toast({
         variant: "destructive",
-        title: "Failed to rename column",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "열 이름을 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSettled: () => {
@@ -281,8 +281,8 @@ export function useDeleteIdeaColumn(boardId: string | undefined) {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to delete column",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "열을 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -321,8 +321,8 @@ export function useReorderIdeaColumns(boardId: string | undefined) {
       }
       toast({
         variant: "destructive",
-        title: "Failed to reorder columns",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "열 순서를 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSettled: () => {
@@ -385,8 +385,8 @@ export function useCreateIdea(boardId: string | undefined) {
       }
       toast({
         variant: "destructive",
-        title: "Failed to add idea",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "아이디어를 추가하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -435,8 +435,8 @@ export function useUpdateIdea(boardId: string | undefined) {
       }
       toast({
         variant: "destructive",
-        title: "Failed to update idea",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "아이디어를 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (_data, { id, input }, context) => {
@@ -446,7 +446,7 @@ export function useUpdateIdea(boardId: string | undefined) {
       const nextCompletedAt = input.completedAt;
       try {
         record({
-          label: nextCompletedAt ? "Complete idea" : "Uncomplete idea",
+          label: nextCompletedAt ? "아이디어 완료" : "아이디어 완료 취소",
           undo: async () => {
             await getApi().ideas.update(id, { completedAt: prevCompletedAt });
             if (boardId) {
@@ -500,8 +500,8 @@ export function useDeleteIdea(boardId: string | undefined) {
       }
       toast({
         variant: "destructive",
-        title: "Failed to delete idea",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "아이디어를 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -540,8 +540,8 @@ export function useReorderIdeas(boardId: string | undefined) {
       }
       toast({
         variant: "destructive",
-        title: "Failed to reorder ideas",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "아이디어 순서를 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSettled: () => {
@@ -577,20 +577,20 @@ export function usePromoteIdea(_boardId: string | undefined) {
       const scheduled = result.task.scheduledDate;
       const today = new Date().toISOString().slice(0, 10);
       const title = !scheduled
-        ? "Added to Backlog"
+        ? "백로그에 추가했어요"
         : scheduled === today
-          ? "Added to Today"
-          : "Scheduled";
+          ? "오늘에 추가했어요"
+          : "일정에 배치했어요";
       toast({
         title,
-        description: `"${result.task.title}" is now in your planner.`,
+        description: `"${result.task.title}"을(를) 플래너에 담았어요.`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to promote idea",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "아이디어를 할 일로 옮기지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -602,8 +602,8 @@ export function useSaveTaskAsIdea() {
     mutationFn: async (input: {taskId:string; boardId:string; columnId:string}) => getApi().ideas.fromTask(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({queryKey:ideaKeys.all});
-      toast({title:"Saved to Ideas",description:"The idea links to your existing task."});
+      toast({title:"아이디어에 저장했어요",description:"아이디어가 기존 할 일과 연결돼요."});
     },
-    onError: (error) => toast({variant:"destructive",title:"Could not save idea",description:error.message}),
+    onError: (error) => toast({variant:"destructive",title:"아이디어를 저장할 수 없어요",description:error.message}),
   });
 }

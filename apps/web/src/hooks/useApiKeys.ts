@@ -45,15 +45,15 @@ export function useCreateApiKey() {
       queryClient.invalidateQueries({ queryKey: apiKeyKeys.lists() });
 
       toast({
-        title: "API key created",
-        description: `"${response.apiKey.name}" has been created. Make sure to copy it now!`,
+        title: "API 키를 만들었어요",
+        description: `"${response.apiKey.name}" 키를 만들었어요. 지금 바로 복사해 두세요!`,
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to create API key",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "API 키를 만들지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -76,15 +76,15 @@ export function useRevokeApiKey() {
       queryClient.invalidateQueries({ queryKey: apiKeyKeys.lists() });
 
       toast({
-        title: "API key revoked",
-        description: "The API key has been permanently revoked.",
+        title: "API 키를 폐기했어요",
+        description: "이 API 키는 영구적으로 폐기됐어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to revoke API key",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "API 키를 폐기하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });

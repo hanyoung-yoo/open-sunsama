@@ -24,8 +24,8 @@ export function ChannelFilterMenu() {
         <Button
           variant="ghost"
           size="sm"
-          aria-label="Filter by channel"
-          title="Filter by channel"
+          aria-label="채널로 필터"
+          title="채널로 필터"
           className={cn(
             "relative h-7 gap-1 px-1.5 text-muted-foreground hover:text-foreground",
             active && "text-foreground"
@@ -39,10 +39,10 @@ export function ChannelFilterMenu() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-56 p-1">
         <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          Channels
+          채널
           {active && (
             <button type="button" onClick={clear} className="font-normal normal-case hover:text-foreground">
-              Clear
+              지우기
             </button>
           )}
         </div>
@@ -75,7 +75,7 @@ export function ChannelFilterMenu() {
             onChange={() => toggle("none")}
             className="h-3.5 w-3.5"
           />
-          No channel
+          채널 없음
         </label>
       </PopoverContent>
     </Popover>

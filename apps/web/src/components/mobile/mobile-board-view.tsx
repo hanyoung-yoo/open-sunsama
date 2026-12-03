@@ -61,7 +61,7 @@ export function MobileBoardView({
               <ViewSearch
                 value={searchQuery}
                 onChange={setSearchQuery}
-                placeholder="Search tasks…"
+                placeholder="할 일 검색…"
               />
               {!searchQuery && (
                 <MobileViewControls

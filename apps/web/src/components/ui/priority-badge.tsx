@@ -96,13 +96,13 @@ export const PRIORITY_META: Record<
   TaskPriority,
   { description: string; key: string; flagClass: string; filled: boolean }
 > = {
-  P0: { description: "Urgent", key: "0", flagClass: "text-red-500", filled: true },
-  P1: { description: "High", key: "1", flagClass: "text-orange-500", filled: true },
-  P2: { description: "Normal", key: "2", flagClass: "text-muted-foreground", filled: false },
-  P3: { description: "Low", key: "3", flagClass: "text-muted-foreground/60", filled: true },
+  P0: { description: "긴급", key: "0", flagClass: "text-red-500", filled: true },
+  P1: { description: "높음", key: "1", flagClass: "text-orange-500", filled: true },
+  P2: { description: "보통", key: "2", flagClass: "text-muted-foreground", filled: false },
+  P3: { description: "낮음", key: "3", flagClass: "text-muted-foreground/60", filled: true },
 };
 
-/** "P1 · High" */
+/** "P1 · 높음" */
 const PRIORITY_LABELS: Record<TaskPriority, string> = {
   P0: `P0 · ${PRIORITY_META.P0.description}`,
   P1: `P1 · ${PRIORITY_META.P1.description}`,

@@ -60,7 +60,7 @@ export function useCreateChannel() {
     mutationFn: (input: CreateChannelInput) => getApi().channels.create(input),
     onSuccess: invalidate,
     onError: (error: Error) =>
-      toast({ title: "Couldn't create channel", description: error.message, variant: "destructive" }),
+      toast({ title: "채널을 만들 수 없어요", description: error.message, variant: "destructive" }),
   });
 }
 
@@ -71,7 +71,7 @@ export function useUpdateChannel() {
       getApi().channels.update(id, data),
     onSuccess: invalidate,
     onError: (error: Error) =>
-      toast({ title: "Couldn't update channel", description: error.message, variant: "destructive" }),
+      toast({ title: "채널을 수정할 수 없어요", description: error.message, variant: "destructive" }),
   });
 }
 
@@ -85,7 +85,7 @@ export function useDeleteChannel() {
       qc.invalidateQueries({ queryKey: ["tasks"] });
     },
     onError: (error: Error) =>
-      toast({ title: "Couldn't delete channel", description: error.message, variant: "destructive" }),
+      toast({ title: "채널을 삭제할 수 없어요", description: error.message, variant: "destructive" }),
   });
 }
 

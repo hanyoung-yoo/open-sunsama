@@ -8,7 +8,7 @@ export const MAX_DURATION_MINS = 24 * 60;
  * past 59 in "h:mm", and for more than a day.
  */
 export function parseDuration(input: string): number | null {
-  const s = input.trim().toLowerCase().replace(/\s+/g, "");
+  const s = input.trim().toLowerCase().replace(/시간/g, "h").replace(/분/g, "m").replace(/\s+/g, "");
   if (!s) return null;
   let mins: number | null = null;
   let m: RegExpMatchArray | null;
@@ -34,10 +34,10 @@ export function isZeroDuration(input: string): boolean {
   return /^\s*0+(?::0{1,2})?\s*$/.test(input);
 }
 
-/** 90 → "1 hr 30 min", 45 → "45 min", 120 → "2 hr". */
+/** 90 → "1시간 30분", 45 → "45분", 120 → "2시간". */
 export function describeDuration(mins: number): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (!h) return `${m} min`;
-  return m ? `${h} hr ${m} min` : `${h} hr`;
+  if (!h) return `${m}분`;
+  return m ? `${h}시간 ${m}분` : `${h}시간`;
 }

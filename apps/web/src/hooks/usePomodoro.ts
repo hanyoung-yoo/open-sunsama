@@ -132,10 +132,10 @@ export function usePomodoro(task: Task) {
         if (status === "completed") {
           chime(next.phase);
           notify(
-            next.phase === "break" ? "Time for a break" : "Back to focus",
+            next.phase === "break" ? "휴식 시간이에요" : "다시 집중할 시간이에요",
             next.phase === "break"
-              ? `${state.targetMins} minutes done. Rest for ${next.targetMins}.`
-              : "Break's over. Next focus block starts now."
+              ? `${state.targetMins}분을 마쳤어요. ${next.targetMins}분 쉬세요.`
+              : "휴식이 끝났어요. 다음 집중을 시작해요."
           );
         }
         const sessionId = await record(next);

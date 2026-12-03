@@ -10,7 +10,7 @@ import { ritualKeys } from "@/lib/query-keys";
 import { toast } from "@/hooks/use-toast";
 
 const onError = (error: Error) =>
-  toast({ title: "Couldn't save", description: error.message, variant: "destructive" });
+  toast({ title: "저장할 수 없어요", description: error.message, variant: "destructive" });
 
 export function useDailyPlan(date: string) {
   const { user } = useAuth();

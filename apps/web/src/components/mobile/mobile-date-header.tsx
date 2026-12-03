@@ -75,7 +75,7 @@ export function MobileDateHeader({
             className="ml-0.5 flex h-7 shrink-0 animate-[today-pill-in_220ms_cubic-bezier(0.34,1.56,0.64,1)] items-center gap-1 rounded-full bg-primary/10 px-2.5 text-[13px] font-semibold text-primary active:scale-95"
           >
             <CornerUpLeft className="h-3.5 w-3.5" strokeWidth={2.5} />
-            Today
+            오늘
           </button>
         )}
 

@@ -73,7 +73,7 @@ export function FocusTimer({
     <div className="flex shrink-0 items-end gap-5">
       {isTimerRunning ? (
         <div className="flex flex-col items-center gap-1">
-          <span className={label}>Actual</span>
+          <span className={label}>실제</span>
           <span
             className={cn(value, over ? "text-amber-500" : "text-emerald-500")}
             aria-live="off"
@@ -86,8 +86,8 @@ export function FocusTimer({
           ref={actualTimeRef}
           value={task.actualMins ?? null}
           onChange={onActualMinsChange}
-          label="Actual"
-          dropdownHeader="Actual"
+          label="실제"
+          dropdownHeader="실제"
           shortcutHint={TIME_EDIT_KEYS.actual.toUpperCase()}
           placeholder="0:00"
           className={cn(value, !task.actualMins && "text-muted-foreground/60")}
@@ -97,20 +97,20 @@ export function FocusTimer({
         ref={plannedTimeRef}
         value={task.estimatedMins ?? null}
         onChange={onPlannedMinsChange}
-        label="Planned"
-        dropdownHeader="Planned"
+        label="예상 시간"
+        dropdownHeader="예상 시간"
         shortcutHint={TIME_EDIT_KEYS.planned.toUpperCase()}
         placeholder="--:--"
         className={cn(value, "text-muted-foreground")}
       />
       <WithShortcut
-        label={isTimerRunning ? "Stop timer" : "Start timer"}
+        label={isTimerRunning ? "타이머 정지" : "타이머 시작"}
         keys={["Space"]}
       >
         <button
           type="button"
           onClick={(e) => isSingleClick(e) && toggle()}
-          aria-label={isTimerRunning ? "Stop timer" : "Start timer"}
+          aria-label={isTimerRunning ? "타이머 정지" : "타이머 시작"}
           className={cn(
             "mb-0.5 flex h-10 items-center gap-2 rounded-md border px-4 text-xs font-semibold uppercase tracking-wider transition-colors",
             isTimerRunning
@@ -123,7 +123,7 @@ export function FocusTimer({
           ) : (
             <Play className="h-4 w-4" />
           )}
-          {isTimerRunning ? "Stop" : "Start"}
+          {isTimerRunning ? "정지" : "시작"}
         </button>
       </WithShortcut>
     </div>

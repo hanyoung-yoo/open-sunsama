@@ -314,7 +314,7 @@ export function Lightbox({ items, initialIndex = 0, open, onClose }: LightboxPro
             autoPlay
             className="max-h-full max-w-full"
           >
-            Your browser does not support the video tag.
+            이 브라우저는 동영상 재생을 지원하지 않아요.
           </video>
         )}
 
@@ -336,7 +336,7 @@ export function Lightbox({ items, initialIndex = 0, open, onClose }: LightboxPro
             <div className="space-y-1">
               <p className="text-base font-medium">{currentItem.filename}</p>
               <p className="text-sm text-white/50">
-                Preview isn’t available for this file type.
+                이 파일 형식은 미리 볼 수 없어요.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -346,7 +346,7 @@ export function Lightbox({ items, initialIndex = 0, open, onClose }: LightboxPro
                 className="gap-2"
               >
                 <Download className="h-4 w-4" />
-                Download
+다운로드
               </Button>
               <Button
                 variant="outline"
@@ -354,7 +354,7 @@ export function Lightbox({ items, initialIndex = 0, open, onClose }: LightboxPro
                 className="gap-2 border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
               >
                 <ExternalLink className="h-4 w-4" />
-                Open in new tab
+                새 탭에서 열기
               </Button>
             </div>
           </div>

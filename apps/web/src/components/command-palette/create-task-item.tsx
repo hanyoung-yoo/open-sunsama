@@ -26,7 +26,7 @@ export function CreateTaskItem({
       )}
     >
       <Plus className="h-4 w-4 text-primary shrink-0" />
-      <span className="text-[13px] text-primary flex-1">Create "{query}"</span>
+      <span className="text-[13px] text-primary flex-1">"{query}" 만들기</span>
       {isCreating && <Loader2 className="h-3 w-3 animate-spin" />}
     </button>
   );

@@ -1,5 +1,5 @@
 /**
- * "Check for updates" menu item for the desktop app.
+ * "업데이트 확인" menu item for the desktop app.
  *
  * Renders the current app version plus a manual update check that always gives
  * feedback via toast — "you're on the latest" when current, an actionable
@@ -40,33 +40,33 @@ export function DesktopUpdateMenuItem() {
 
       if (update) {
         toast({
-          title: `Version ${update.version} available`,
-          description: "A new version of HyCalendar is ready to install.",
+          title: `버전 ${update.version}을(를) 사용할 수 있어요`,
+          description: "HyCalendar 새 버전을 설치할 수 있어요.",
           action: (
             <ToastAction
-              altText="Update now"
+              altText="지금 업데이트"
               onClick={() => {
                 void handleInstall(update.version);
               }}
             >
-              Update now
+              지금 업데이트
             </ToastAction>
           ),
         });
       } else {
         toast({
-          title: "You're up to date",
+          title: "최신 버전이에요",
           description: version
-            ? `HyCalendar ${version} is the latest version.`
-            : "You're on the latest version.",
+            ? `HyCalendar ${version}이(가) 최신 버전이에요.`
+            : "최신 버전을 사용 중이에요.",
         });
       }
     } catch (err) {
       toast({
         variant: "destructive",
-        title: "Couldn't check for updates",
+        title: "업데이트를 확인할 수 없어요",
         description:
-          err instanceof Error ? err.message : String(err || "Please try again later."),
+          err instanceof Error ? err.message : String(err || "잠시 후 다시 시도해 주세요."),
       });
     } finally {
       setChecking(false);
@@ -75,8 +75,8 @@ export function DesktopUpdateMenuItem() {
 
   const handleInstall = async (nextVersion: string) => {
     const { id, update, dismiss } = toast({
-      title: `Installing ${nextVersion}…`,
-      description: "Downloading update. The app will restart when ready.",
+      title: `${nextVersion} 설치 중…`,
+      description: "업데이트를 다운로드하고 있어요. 준비되면 앱이 다시 시작돼요.",
       duration: Infinity,
     });
 
@@ -88,9 +88,9 @@ export function DesktopUpdateMenuItem() {
       update({
         id,
         variant: "destructive",
-        title: "Update failed",
+        title: "업데이트 실패",
         description:
-          err instanceof Error ? err.message : String(err || "Please try again later."),
+          err instanceof Error ? err.message : String(err || "잠시 후 다시 시도해 주세요."),
       });
     }
   };
@@ -105,7 +105,7 @@ export function DesktopUpdateMenuItem() {
       <RefreshCw
         className={`mr-2 h-3.5 w-3.5 ${checking ? "animate-spin" : ""}`}
       />
-      <span className="flex-1">Check for updates</span>
+      <span className="flex-1">업데이트 확인</span>
       {version && (
         <span className="ml-2 text-[11px] text-muted-foreground tabular-nums">
           {version}

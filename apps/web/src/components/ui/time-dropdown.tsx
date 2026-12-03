@@ -109,7 +109,7 @@ export const TimeDropdown = React.forwardRef<
         >
           <DurationPicker
             value={value}
-            label={dropdownHeader ?? label ?? "Time"}
+            label={dropdownHeader ?? label ?? "시간"}
             shortcut={shortcutHint}
             onChange={(mins) => {
               onChange(mins);

@@ -14,7 +14,7 @@ import { TaskCardContent } from "@/components/kanban/task-card-content";
 import { TaskContextMenu } from "@/components/kanban/task-context-menu";
 
 // ============================================================================
-// Unscheduled Tasks Drawer
+// 미배정 할 일 Drawer
 // ============================================================================
 
 interface UnscheduledTasksDrawerProps {
@@ -66,9 +66,9 @@ export function UnscheduledTasksDrawer({
       <SheetHeader className="border-b p-4 shrink-0">
         <div className="flex items-center justify-between">
           <div>
-            <SheetTitle className="text-lg">Unscheduled Tasks</SheetTitle>
+            <SheetTitle className="text-lg">미배정 할 일</SheetTitle>
             <p className="text-sm text-muted-foreground">
-              {tasks.length} task{tasks.length !== 1 ? "s" : ""}
+              {tasks.length}개
             </p>
           </div>
           <Button
@@ -78,7 +78,7 @@ export function UnscheduledTasksDrawer({
             onClick={() => setIsAddingTask(true)}
           >
             <Plus className="h-5 w-5" />
-            <span className="sr-only">Add task</span>
+            <span className="sr-only">할 일 추가</span>
           </Button>
         </div>
       </SheetHeader>
@@ -91,7 +91,7 @@ export function UnscheduledTasksDrawer({
             value={newTaskTitle}
             onChange={(e) => setNewTaskTitle(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="What needs to be done?"
+            placeholder="무엇을 해야 하나요?"
             className="mb-3 h-12 text-base"
           />
           <div className="flex gap-2">
@@ -100,7 +100,7 @@ export function UnscheduledTasksDrawer({
               className="h-11 flex-1"
               disabled={!newTaskTitle.trim() || createTask.isPending}
             >
-              {createTask.isPending ? "Adding..." : "Add Task"}
+              {createTask.isPending ? "추가 중..." : "할 일 추가"}
             </Button>
             <Button
               type="button"
@@ -111,7 +111,7 @@ export function UnscheduledTasksDrawer({
                 setIsAddingTask(false);
               }}
             >
-              Cancel
+취소
             </Button>
           </div>
         </form>
@@ -131,9 +131,9 @@ export function UnscheduledTasksDrawer({
               <div className="mb-4 rounded-full bg-muted p-4">
                 <Check className="h-8 w-8 text-muted-foreground" />
               </div>
-              <p className="text-base font-medium">All scheduled!</p>
+              <p className="text-base font-medium">모두 배정했어요!</p>
               <p className="text-sm text-muted-foreground mt-1">
-                No unscheduled tasks for today
+                오늘 미배정 할 일이 없어요
               </p>
             </div>
           ) : (
@@ -157,7 +157,7 @@ export function UnscheduledTasksDrawer({
       {!isLoading && tasks.length > 0 && (
         <div className="border-t p-3 shrink-0">
           <p className="text-xs text-center text-muted-foreground">
-            Tap a task to view details
+            할 일을 탭하면 상세를 볼 수 있어요
           </p>
         </div>
       )}

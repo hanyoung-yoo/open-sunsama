@@ -53,8 +53,8 @@ export function useUpdateNotificationPreferences() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to update preferences",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "설정을 저장하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -67,8 +67,8 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   if (!("Notification" in window)) {
     toast({
       variant: "destructive",
-      title: "Not supported",
-      description: "Browser notifications are not supported in this browser.",
+      title: "지원하지 않아요",
+      description: "이 브라우저는 알림을 지원하지 않아요.",
     });
     return "denied";
   }
@@ -80,8 +80,8 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
   if (Notification.permission === "denied") {
     toast({
       variant: "destructive",
-      title: "Permission denied",
-      description: "Please enable notifications in your browser settings.",
+      title: "권한이 거부됐어요",
+      description: "브라우저 설정에서 알림을 허용해 주세요.",
     });
     return "denied";
   }
@@ -264,25 +264,25 @@ export async function subscribeToPush(): Promise<{
 }> {
   // Check browser support
   if (!isPushSupported()) {
-    return { success: false, error: "Push notifications not supported in this browser" };
+    return { success: false, error: "이 브라우저는 푸시 알림을 지원하지 않아요" };
   }
 
   // Request permission
   const permission = await requestNotificationPermission();
   if (permission !== "granted") {
-    return { success: false, error: "Notification permission denied" };
+    return { success: false, error: "알림 권한이 거부됐어요" };
   }
 
   // Register service worker
   const registration = await registerServiceWorker();
   if (!registration) {
-    return { success: false, error: "Failed to register service worker" };
+    return { success: false, error: "서비스 워커를 등록하지 못했어요" };
   }
 
   // Get VAPID public key
   const vapidPublicKey = await getVapidPublicKey();
   if (!vapidPublicKey) {
-    return { success: false, error: "Push notifications not configured on server" };
+    return { success: false, error: "서버에 푸시 알림이 설정되지 않았어요" };
   }
 
   try {
@@ -300,7 +300,7 @@ export async function subscribeToPush(): Promise<{
     // Send subscription to server
     const sent = await sendSubscriptionToServer(subscription);
     if (!sent) {
-      return { success: false, error: "Failed to save subscription on server" };
+      return { success: false, error: "서버에 구독 정보를 저장하지 못했어요" };
     }
 
     return { success: true };
@@ -308,7 +308,7 @@ export async function subscribeToPush(): Promise<{
     console.error("[Push] Subscription failed:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: error instanceof Error ? error.message : "알 수 없는 오류",
     };
   }
 }
@@ -341,7 +341,7 @@ export async function unsubscribeFromPush(): Promise<{
     console.error("[Push] Unsubscribe failed:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: error instanceof Error ? error.message : "알 수 없는 오류",
     };
   }
 }
@@ -375,12 +375,12 @@ export function useUpdatePushSubscription() {
       if (enabled) {
         const result = await subscribeToPush();
         if (!result.success) {
-          throw new Error(result.error || "Failed to enable push notifications");
+          throw new Error(result.error || "푸시 알림을 켜지 못했어요");
         }
       } else {
         const result = await unsubscribeFromPush();
         if (!result.success) {
-          throw new Error(result.error || "Failed to disable push notifications");
+          throw new Error(result.error || "푸시 알림을 끄지 못했어요");
         }
       }
       
@@ -391,17 +391,17 @@ export function useUpdatePushSubscription() {
     },
     onSuccess: (enabled) => {
       toast({
-        title: enabled ? "Push notifications enabled" : "Push notifications disabled",
+        title: enabled ? "푸시 알림을 켰어요" : "푸시 알림을 껐어요",
         description: enabled
-          ? "You will receive push notifications for task reminders."
-          : "Push notifications have been turned off.",
+          ? "할 일 알림을 푸시로 받아요."
+          : "푸시 알림을 껐어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to update push notifications",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "푸시 알림을 변경하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });

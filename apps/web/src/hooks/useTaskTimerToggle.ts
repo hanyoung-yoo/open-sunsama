@@ -126,7 +126,7 @@ export function useTaskTimerToggle() {
         for (const [key, data] of snapshots) qc.setQueryData(key, data);
         toast({
           variant: "destructive",
-          title: wasRunning ? "Couldn't stop the timer" : "Couldn't start the timer",
+          title: wasRunning ? "타이머를 멈출 수 없어요" : "타이머를 시작할 수 없어요",
           description: error instanceof Error ? error.message : undefined,
         });
       } finally {
@@ -228,7 +228,7 @@ export function useSubtaskTimerToggle() {
         for (const [key, data] of snapshots) qc.setQueryData(key, data);
         toast({
           variant: "destructive",
-          title: wasRunning ? "Couldn't stop the timer" : "Couldn't start the timer",
+          title: wasRunning ? "타이머를 멈출 수 없어요" : "타이머를 시작할 수 없어요",
           description: error instanceof Error ? error.message : undefined,
         });
       } finally {

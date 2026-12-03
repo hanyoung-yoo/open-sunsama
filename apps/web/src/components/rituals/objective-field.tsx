@@ -24,9 +24,9 @@ export function ObjectiveField({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={className} aria-label={current ? `Objective: ${current.text}` : "Set objective"}>
+        <button type="button" className={className} aria-label={current ? `목표: ${current.text}` : "목표 설정"}>
           <Target className="h-3.5 w-3.5" />
-          <span className="max-w-[9rem] truncate">{current ? current.text : value ? "Objective" : "Objective"}</span>
+          <span className="max-w-[9rem] truncate">{current ? current.text : "목표"}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-1" align="start">
@@ -52,7 +52,7 @@ export function ObjectiveField({
             }}
             className="w-full rounded px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-accent"
           >
-            No objective
+            목표 없음
           </button>
         )}
       </PopoverContent>

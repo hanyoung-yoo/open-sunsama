@@ -23,11 +23,11 @@ const PRIORITY_DOT: Record<TaskPriority, string> = {
 
 /** Age buckets, ordered oldest-first so the stalest pile surfaces at the top. */
 const BUCKETS: Array<{ key: string; label: string; minDays: number }> = [
-  { key: "6mo", label: "6 months +", minDays: 180 },
-  { key: "3-6mo", label: "3–6 months", minDays: 90 },
-  { key: "1-3mo", label: "1–3 months", minDays: 30 },
-  { key: "8-30d", label: "8–30 days", minDays: 8 },
-  { key: "0-7d", label: "Last 7 days", minDays: 0 },
+  { key: "6mo", label: "6개월 이상", minDays: 180 },
+  { key: "3-6mo", label: "3–6개월", minDays: 90 },
+  { key: "1-3mo", label: "1–3개월", minDays: 30 },
+  { key: "8-30d", label: "8–30일", minDays: 8 },
+  { key: "0-7d", label: "최근 7일", minDays: 0 },
 ];
 
 function ageDays(task: Task): number {
@@ -39,18 +39,18 @@ function ageDays(task: Task): number {
 // Label thresholds mirror the bucket boundaries (days < 30 → days/weeks,
 // 30+ → months) so a row's age reads coherently within its section.
 function ageLabel(days: number): string {
-  if (days <= 0) return "today";
-  if (days < 7) return `${days} day${days === 1 ? "" : "s"}`;
+  if (days <= 0) return "오늘";
+  if (days < 7) return `${days}일`;
   if (days < 30) {
     const weeks = Math.round(days / 7);
-    return `${weeks} week${weeks === 1 ? "" : "s"}`;
+    return `${weeks}주`;
   }
   if (days < 365) {
     const months = Math.round(days / 30);
-    return `${months} month${months === 1 ? "" : "s"}`;
+    return `${months}개월`;
   }
   const years = Math.floor(days / 365);
-  return `${years} year${years === 1 ? "" : "s"}`;
+  return `${years}년`;
 }
 
 type CheckState = "off" | "on" | "mixed";
@@ -77,7 +77,7 @@ interface CleanUpBacklogModalProps {
 }
 
 /**
- * Clean up Backlog — groups the undated, pending backlog by age since created
+ * 백로그 정리 — groups the undated, pending backlog by age since created
  * and lets the user bulk hard-delete whole strata or hand-picked tasks.
  * Opened from the Backlog rail (desktop) and Backlog sheet (mobile).
  *
@@ -223,7 +223,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
   return (
     <>
       <DialogHeader className="space-y-0.5 px-5 py-4 text-left">
-        <DialogTitle className="text-base">Clean up Backlog</DialogTitle>
+        <DialogTitle className="text-base">백로그 정리</DialogTitle>
         <DialogDescription className="text-xs">
           {total} undated task{total === 1 ? "" : "s"} · oldest first
         </DialogDescription>
@@ -239,7 +239,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
         >
           <CheckBox state={masterState} />
           <span>
-            {selected.size === 0 ? "Select all" : `${selected.size} selected`}
+            {selected.size === 0 ? "전체 선택" : `${selected.size}개 선택됨`}
           </span>
         </button>
         <div className="flex-1" />
@@ -249,7 +249,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
             onClick={clearAll}
             className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-accent hover:text-foreground"
           >
-            Deselect all
+            전체 선택 해제
           </button>
         )}
       </div>
@@ -270,9 +270,9 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
               <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-muted">
                 <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
               </div>
-              <p className="text-sm font-medium">Backlog's clean</p>
+              <p className="text-sm font-medium">백로그가 깨끗해요</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                No unscheduled tasks to review.
+                검토할 미배정 할 일이 없어요.
               </p>
             </div>
           ) : (
@@ -291,7 +291,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
                       type="button"
                       onClick={() => toggleCollapse(group.key)}
                       className="shrink-0 text-muted-foreground"
-                      aria-label={isCollapsed ? "Expand" : "Collapse"}
+                      aria-label={isCollapsed ? "펼치기" : "접기"}
                     >
                       <ChevronRight
                         className={cn(
@@ -309,7 +309,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
                           ? "opacity-100"
                           : "opacity-0 group-hover/sec:opacity-100"
                       )}
-                      aria-label={`Select ${group.label}`}
+                      aria-label={`${group.label} 선택`}
                     >
                       <CheckBox state={bucketState(group)} />
                     </button>
@@ -390,7 +390,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
           onClick={() => setConfirmOpen(true)}
         >
           <Trash2 className="mr-1.5 h-4 w-4" />
-          {selected.size === 0 ? "Delete" : `Delete ${selected.size}`}
+          {selected.size === 0 ? "삭제" : `${selected.size}개 삭제`}
         </Button>
       </DialogFooter>
 
@@ -399,10 +399,9 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
         <DialogContent className="max-w-sm">
           <DialogHeader className="text-left">
             <DialogTitle className="text-base">
-              Delete {selectedTasks.length} task
-              {selectedTasks.length === 1 ? "" : "s"} permanently?
+              할 일 {selectedTasks.length}개를 영구 삭제할까요?
             </DialogTitle>
-            <DialogDescription>This can't be undone.</DialogDescription>
+            <DialogDescription>되돌릴 수 없어요.</DialogDescription>
           </DialogHeader>
           <div className="max-h-40 divide-y overflow-auto rounded-md border">
             {selectedTasks.slice(0, 4).map((task) => (
@@ -430,7 +429,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancel
+  취소
             </Button>
             <Button variant="destructive" onClick={handleConfirmDelete}>
               Delete {selectedTasks.length}

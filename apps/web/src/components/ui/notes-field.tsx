@@ -20,7 +20,7 @@ export function NotesField({
   notes,
   onChange,
   onBlur,
-  placeholder = "Add notes...",
+  placeholder = "메모 추가...",
   minHeight = "60px",
 }: NotesFieldProps) {
   const [isEditing, setIsEditing] = React.useState(false);

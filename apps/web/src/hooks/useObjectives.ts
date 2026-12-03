@@ -19,7 +19,7 @@ function useInvalidate() {
   return () => qc.invalidateQueries({ queryKey: objectiveKeys.all });
 }
 const onError = (error: Error) =>
-  toast({ title: "Couldn't save objective", description: error.message, variant: "destructive" });
+  toast({ title: "목표를 저장할 수 없어요", description: error.message, variant: "destructive" });
 
 export function useCreateObjective() {
   const invalidate = useInvalidate();

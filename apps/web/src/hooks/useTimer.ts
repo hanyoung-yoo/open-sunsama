@@ -340,11 +340,11 @@ export function formatTime(seconds: number): string {
  * Format minutes into readable time string
  */
 export function formatMins(mins: number | null): string {
-  if (mins === null || mins === 0) return "No estimate";
+  if (mins === null || mins === 0) return "예상 시간 없음";
   const hours = Math.floor(mins / 60);
   const minutes = mins % 60;
   if (hours > 0 && minutes > 0) {
-    return `${hours}h ${minutes}m`;
+    return `${hours}시간 ${minutes}분`;
   }
   if (hours > 0) {
     return `${hours}h`;

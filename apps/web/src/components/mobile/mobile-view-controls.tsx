@@ -13,16 +13,16 @@ import type { SortOption } from "@/components/kanban/kanban-board-toolbar";
 export type MobileTasksViewMode = "list" | "board";
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "position", label: "Manual" },
-  { value: "priority-desc", label: "Priority (P0 → P3)" },
-  { value: "priority-asc", label: "Priority (P3 → P0)" },
-  { value: "createdAt-desc", label: "Date (Newest first)" },
-  { value: "createdAt-asc", label: "Date (Oldest first)" },
+  { value: "position", label: "직접 정렬" },
+  { value: "priority-desc", label: "우선순위 (P0 → P3)" },
+  { value: "priority-asc", label: "우선순위 (P3 → P0)" },
+  { value: "createdAt-desc", label: "날짜 (최신순)" },
+  { value: "createdAt-asc", label: "날짜 (오래된순)" },
 ];
 
 const VIEWS = [
-  { mode: "list" as const, icon: List, label: "List" },
-  { mode: "board" as const, icon: LayoutGrid, label: "Board" },
+  { mode: "list" as const, icon: List, label: "목록" },
+  { mode: "board" as const, icon: LayoutGrid, label: "보드" },
 ];
 
 interface MobileViewControlsProps {
@@ -52,7 +52,7 @@ export function MobileViewControls({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="View options"
+          aria-label="보기 옵션"
           className={cn(
             "relative flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors active:bg-muted",
             className
@@ -66,7 +66,7 @@ export function MobileViewControls({
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-          View
+          보기
         </DropdownMenuLabel>
         <div className="mx-1 mb-1 grid grid-cols-2 gap-1 rounded-lg bg-muted/60 p-1">
           {VIEWS.map(({ mode, icon: Icon, label }) => (
@@ -88,7 +88,7 @@ export function MobileViewControls({
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-          Sort
+          정렬
         </DropdownMenuLabel>
         {SORT_OPTIONS.map((option) => (
           <DropdownMenuItem

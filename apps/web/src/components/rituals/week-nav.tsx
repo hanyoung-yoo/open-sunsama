@@ -19,7 +19,7 @@ export function WeekNav({ weekStart, tab }: { weekStart: string; tab: Tab }) {
             key={d}
             to={to[tab]}
             search={{ week: shiftWeek(weekStart, d) }}
-            aria-label={d < 0 ? "Previous week" : "Next week"}
+            aria-label={d < 0 ? "이전 주" : "다음 주"}
             className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-accent"
           >
             {d < 0 ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
@@ -40,7 +40,7 @@ export function WeekNav({ weekStart, tab }: { weekStart: string; tab: Tab }) {
               tab === t ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"
             )}
           >
-            {t === "overview" ? "This week" : t}
+            {t === "overview" ? "이번 주" : t === "plan" ? "계획" : "회고"}
           </Link>
         ))}
       </div>

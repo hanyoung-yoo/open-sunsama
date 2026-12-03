@@ -30,12 +30,12 @@ const groupedShortcuts = Object.entries(SHORTCUTS).reduce<
 }, {});
 
 const categoryLabels: Record<string, string> = {
-  general: "General",
-  navigation: "Navigation",
-  task: "Task Actions",
-  calendar: "Calendar",
-  focus: "Focus Mode",
-  desktop: "Desktop App",
+  general: "일반",
+  navigation: "이동",
+  task: "할 일 작업",
+  calendar: "캘린더",
+  focus: "집중 모드",
+  desktop: "데스크톱 앱",
 };
 
 const categoryOrder = ["general", "desktop", "navigation", "task", "calendar", "focus"];
@@ -47,7 +47,7 @@ export function ShortcutsModal({ open, onOpenChange }: ShortcutsModalProps) {
         {/* Header */}
         <div className="flex items-center gap-2 px-4 py-3 border-b">
           <Keyboard className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-sm font-semibold">Keyboard Shortcuts</h2>
+          <h2 className="text-sm font-semibold">단축키</h2>
         </div>
 
         {/* Shortcuts List */}

@@ -34,10 +34,10 @@ export function useDisconnectMcpConnection() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: connectionsKey });
-      toast({ title: "Disconnected", description: "The app can no longer access your account." });
+      toast({ title: "연결 해제됨", description: "이 앱은 더 이상 계정에 접근할 수 없어요." });
     },
     onError: () => {
-      toast({ variant: "destructive", title: "Couldn't disconnect", description: "Please try again." });
+      toast({ variant: "destructive", title: "연결을 해제할 수 없어요", description: "다시 시도해 주세요." });
     },
   });
 }

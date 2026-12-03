@@ -26,34 +26,34 @@ import { withChannelEventColors } from "@/lib/channel-colors";
  * unknown errors.
  */
 function describeWriteBackError(error: unknown, action: "update" | "delete" | "create"): { title: string; description: string } {
-  const verb = action === "update" ? "updated" : action === "delete" ? "deleted" : "created";
+  const verb = action === "update" ? "수정" : action === "delete" ? "삭제" : "생성";
   if (isApiError(error)) {
     if (error.code === "EVENT_OUT_OF_SYNC" || error.code === "CALENDAR_OUT_OF_SYNC") {
       return {
-        title: "Event out of sync",
+        title: "일정이 동기화되지 않았어요",
         description: error.message,
       };
     }
     if (error.code === "PROVIDER_AUTH_FAILED") {
       return {
-        title: "Reconnect your calendar",
+        title: "캘린더를 다시 연결하세요",
         description: error.message,
       };
     }
     if (error.code === "PROVIDER_READ_ONLY" || error.code === "CALENDAR_READ_ONLY") {
       return {
-        title: "Read-only calendar",
+        title: "읽기 전용 캘린더",
         description: error.message,
       };
     }
     return {
-      title: `Failed to ${action} event`,
+      title: `일정을 ${verb}하지 못했어요`,
       description: error.message,
     };
   }
   return {
-    title: `Failed to ${action} event`,
-    description: error instanceof Error ? error.message : `Couldn't be ${verb}.`,
+    title: `일정을 ${verb}하지 못했어요`,
+    description: error instanceof Error ? error.message : `${verb}할 수 없어요.`,
   };
 }
 
@@ -163,15 +163,15 @@ export function useDisconnectAccount() {
       queryClient.invalidateQueries({ queryKey: calendarKeys.calendars() });
 
       toast({
-        title: "Account disconnected",
-        description: "The calendar account has been removed.",
+        title: "계정 연결을 해제했어요",
+        description: "캘린더 계정을 제거했어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to disconnect account",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "계정 연결을 해제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -210,17 +210,17 @@ export function useSyncAccount() {
       queryClient.invalidateQueries({ queryKey: calendarKeys.all });
 
       toast({
-        title: vars.force ? "Reset & re-sync started" : "Sync started",
+        title: vars.force ? "초기화 후 다시 동기화를 시작했어요" : "동기화를 시작했어요",
         description: vars.force
-          ? "Wiping local events and re-fetching from your provider."
-          : "Calendar sync has been initiated.",
+          ? "로컬 일정을 지우고 제공업체에서 다시 가져오는 중이에요."
+          : "캘린더 동기화를 시작했어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to start sync",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "동기화를 시작하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -253,8 +253,8 @@ export function useUpdateCalendar() {
     onError: (error) => {
       // Reuse the same friendly mapper used by the event mutations.
       // Most importantly, server 409 CALENDAR_READ_ONLY now produces
-      // "Read-only calendar" + the actionable server message instead
-      // of the generic "Failed to update calendar".
+      // "읽기 전용 캘린더" + the actionable server message instead
+      // of the generic "캘린더를 수정하지 못했어요".
       if (isApiError(error)) {
         if (
           error.code === "CALENDAR_READ_ONLY" ||
@@ -262,7 +262,7 @@ export function useUpdateCalendar() {
         ) {
           toast({
             variant: "destructive",
-            title: "Read-only calendar",
+            title: "읽기 전용 캘린더",
             description: error.message,
           });
           return;
@@ -270,8 +270,8 @@ export function useUpdateCalendar() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to update calendar",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "캘린더를 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -298,15 +298,15 @@ export function useConnectICloud() {
       queryClient.invalidateQueries({ queryKey: calendarKeys.calendars() });
 
       toast({
-        title: "iCloud connected",
-        description: "Your iCloud calendar has been connected successfully.",
+        title: "iCloud를 연결했어요",
+        description: "iCloud 캘린더를 연결했어요.",
       });
     },
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to connect iCloud",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "iCloud를 연결하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -576,8 +576,8 @@ export function useRespondToCalendarEvent() {
       }
       toast({
         variant: "destructive",
-        title: "Couldn't send your answer",
-        description: isApiError(error) ? error.message : "Please try again.",
+        title: "응답을 보낼 수 없어요",
+        description: isApiError(error) ? error.message : "다시 시도해 주세요.",
       });
     },
     onSettled: () => {
@@ -672,8 +672,8 @@ export function useInitiateOAuth() {
         const { invoke } = await import("@tauri-apps/api/core");
         await invoke("plugin:shell|open", { path: authUrl });
         toast({
-          title: "Finish connecting in your browser",
-          description: "Your calendars appear here once you approve access.",
+          title: "브라우저에서 연결을 마무리하세요",
+          description: "접근을 승인하면 캘린더가 여기에 나타나요.",
         });
         focusQueryClient = queryClient;
         window.addEventListener("focus", refetchCalendarsOnFocus);
@@ -689,8 +689,8 @@ export function useInitiateOAuth() {
     onError: (error) => {
       toast({
         variant: "destructive",
-        title: "Failed to connect calendar",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "캘린더를 연결하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });

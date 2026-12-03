@@ -87,9 +87,9 @@ interface MobileCalendarViewProps {
 type CalendarDayCount = 1 | 3 | 7;
 const DAY_COUNT_KEY = "open-sunsama-mobile-calendar-days";
 const DAY_COUNT_OPTIONS: { value: CalendarDayCount; label: string }[] = [
-  { value: 1, label: "Day" },
-  { value: 3, label: "3 days" },
-  { value: 7, label: "Week" },
+  { value: 1, label: "하루" },
+  { value: 3, label: "3일" },
+  { value: 7, label: "주" },
 ];
 
 function generateHours(): number[] {
@@ -385,7 +385,7 @@ export function MobileCalendarView({
                   "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg",
                   "hover:bg-accent active:bg-accent/80 transition-colors"
                 )}
-                aria-label="Open unscheduled tasks"
+                aria-label="미배정 할 일 열기"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -426,7 +426,7 @@ export function MobileCalendarView({
               variant="ghost"
               size="icon"
               onClick={goToPrevDay}
-              aria-label="Previous day"
+              aria-label="이전"
               className="h-9 w-9"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -436,13 +436,13 @@ export function MobileCalendarView({
               onClick={goToToday}
               className="h-9 px-3 text-xs"
             >
-              Today
+오늘
             </Button>
             <Button
               variant="ghost"
               size="icon"
               onClick={goToNextDay}
-              aria-label={dayCount === 1 ? "Next day" : "Next period"}
+              aria-label={"다음"}
               className="h-9 w-9"
             >
               <ChevronRight className="h-4 w-4" />
@@ -737,7 +737,7 @@ export function MobileCalendarView({
             "hover:bg-primary/90 active:scale-95 transition-all",
             "lg:hidden"
           )}
-          aria-label="Add event"
+          aria-label="일정 추가"
         >
           <Plus className="h-6 w-6" />
         </button>

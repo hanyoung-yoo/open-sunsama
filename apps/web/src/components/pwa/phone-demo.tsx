@@ -1,4 +1,5 @@
 import * as React from "react";
+import { format } from "date-fns";
 import { Share, MoreHorizontal, MoreVertical, Menu, Plus, Copy, Star, Search, Clock, Bookmark, Settings, SquarePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { InstallGuide } from "./install-guides";
@@ -29,13 +30,13 @@ const menuIcons = {
 };
 
 const rowIcons: Record<string, React.ElementType> = {
-  Copy,
-  "Add to Favorites": Star,
-  "Find on Page": Search,
-  History: Clock,
-  Bookmarks: Bookmark,
-  Settings,
-  "New tab": Plus,
+  "복사": Copy,
+  "즐겨찾기에 추가": Star,
+  "페이지에서 찾기": Search,
+  "방문 기록": Clock,
+  "북마크": Bookmark,
+  "설정": Settings,
+  "새 탭": Plus,
 };
 
 /**
@@ -230,9 +231,9 @@ function AddressBar({ icon, top, pressed }: { icon: React.ReactNode; top?: boole
 function MiniApp({ top }: { top: number }) {
   return (
     <div className="absolute inset-x-0 px-[12px]" style={{ top }}>
-      <div className="mt-[8px] text-[12px] font-bold tracking-tight">September</div>
+      <div className="mt-[8px] text-[12px] font-bold tracking-tight">{format(new Date(), "M월")}</div>
       <div className="mt-[6px] grid grid-cols-7 gap-[2px]">
-        {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
+        {["일", "월", "화", "수", "목", "금", "토"].map((d, i) => (
           <div key={i} className="flex flex-col items-center gap-[2px]">
             <span className="text-[6px] text-black/40">{d}</span>
             <span
@@ -282,7 +283,7 @@ function ConfirmDialog({ guide, show }: { guide: InstallGuide; show: boolean }) 
         style={{ transform: show ? "translateY(0)" : "translateY(-110%)" }}
       >
         <div className="flex items-center justify-between px-[12px] text-[9.5px]">
-          <span className="text-[#007aff]">Cancel</span>
+          <span className="text-[#007aff]">취소</span>
           <span className="font-semibold">{guide.confirm.title}</span>
           <span className="font-semibold text-[#007aff]">{guide.confirm.action}</span>
         </div>
@@ -307,7 +308,7 @@ function ConfirmDialog({ guide, show }: { guide: InstallGuide; show: boolean }) 
         <div className="text-[9.5px]">HyCalendar</div>
       </div>
       <div className="mt-[14px] flex justify-end gap-[14px] text-[9.5px] font-semibold text-[#1a73e8]">
-        <span>Cancel</span>
+        <span>취소</span>
         <span>{guide.confirm.action}</span>
       </div>
     </div>

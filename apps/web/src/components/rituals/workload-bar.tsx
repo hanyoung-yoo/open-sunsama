@@ -29,7 +29,7 @@ export function WorkloadBar({
           <span className={cn("font-semibold tabular-nums", over && "text-destructive")}>
             {formatMins(plannedMins)}
           </span>{" "}
-          <span className="text-muted-foreground">planned</span>
+          <span className="text-muted-foreground">계획</span>
         </span>
         <span className="text-muted-foreground tabular-nums">
           {formatMins(availableMins)} available · limit {formatMins(thresholdMins)}
@@ -52,7 +52,7 @@ export function WorkloadBar({
       {over && (
         <p className="flex items-center gap-1.5 text-xs text-destructive" role="alert">
           <AlertTriangle className="h-3.5 w-3.5" />
-          {formatMins(plannedMins - Math.min(availableMins, thresholdMins))} over what fits in this day.
+          {formatMins(plannedMins - Math.min(availableMins, thresholdMins))} 만큼 이 날에 들어가는 양을 넘었어요.
         </p>
       )}
     </div>

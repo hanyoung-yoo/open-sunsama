@@ -19,7 +19,7 @@ export function DueChip({ dueDate }: { dueDate: string }) {
       data-testid="due-chip"
       data-state={state}
       className={cn("flex items-center gap-0.5 text-[11px] font-medium", TONE[state])}
-      title={`Due ${dueDate}`}
+      title={`마감 ${dueDate}`}
     >
       <CalendarClock className="h-3 w-3" />
       {dueLabel(dueDate, today)}

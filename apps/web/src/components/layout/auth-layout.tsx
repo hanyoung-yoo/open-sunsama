@@ -47,11 +47,11 @@ export function AuthLayout({ children, className }: AuthLayoutProps) {
             to="/privacy"
             className="hover:text-foreground transition-colors"
           >
-            Privacy
+            개인정보처리방침
           </Link>
           <span className="text-border">•</span>
           <Link to="/terms" className="hover:text-foreground transition-colors">
-            Terms
+            이용약관
           </Link>
         </div>
       </div>

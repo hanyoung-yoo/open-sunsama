@@ -105,7 +105,7 @@ export function ApiKeysSettings() {
             <div className="flex items-center gap-2">
               <AlertCircle className="h-5 w-5 text-destructive" />
               <p className="text-sm text-destructive">
-                Failed to load API keys: {error instanceof Error ? error.message : "Unknown error"}
+                Failed to load API keys: {error instanceof Error ? error.message : "알 수 없는 오류"}
               </p>
             </div>
           </div>

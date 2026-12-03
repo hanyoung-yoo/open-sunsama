@@ -31,7 +31,7 @@ export function ChannelField({
         <button
           type="button"
           className={className}
-          aria-label={channel ? `Channel: ${channel.name}` : "Set channel"}
+          aria-label={channel ? `채널: ${channel.name}` : "채널 설정"}
         >
           {channel ? (
             <>
@@ -41,7 +41,7 @@ export function ChannelField({
           ) : (
             <>
               <Hash className="h-3.5 w-3.5" />
-              {showLabel && <span>Channel</span>}
+              {showLabel && <span>채널</span>}
             </>
           )}
         </button>

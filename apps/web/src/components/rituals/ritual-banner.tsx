@@ -62,18 +62,18 @@ export function RitualBanner() {
       className="mx-3 mb-2 flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-sm sm:mx-4"
     >
       <span className="flex-1">
-        {kind === "plan" ? "Start the day by planning it." : "Time to shut the day down."}
+        {kind === "plan" ? "하루 계획으로 시작해 보세요." : "하루를 마무리할 시간이에요."}
       </span>
       {kind === "plan" ? (
         <Link to="/app/plan/$date" params={{ date: today }} className={linkClass}>
-          Plan my day
+          하루 계획
         </Link>
       ) : (
         <Link to="/app/shutdown/$date" params={{ date: today }} className={linkClass}>
-          Shut down
+하루 마무리
         </Link>
       )}
-      <button type="button" onClick={dismiss} aria-label="Dismiss" className="text-muted-foreground hover:text-foreground">
+      <button type="button" onClick={dismiss} aria-label="닫기" className="text-muted-foreground hover:text-foreground">
         <X className="h-4 w-4" />
       </button>
     </div>

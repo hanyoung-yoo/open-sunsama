@@ -146,7 +146,7 @@ export function AppErrorScreen({ error }: { error: unknown }) {
   if (autoRecovering) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background p-6 text-sm text-muted-foreground">
-        Something went wrong. Reloading…
+        문제가 생겼어요. 다시 불러오는 중…
       </div>
     );
   }
@@ -157,30 +157,29 @@ export function AppErrorScreen({ error }: { error: unknown }) {
   const secondary = `${button} border border-border bg-background text-foreground hover:bg-muted`;
 
   const updateLabel: Record<UpdateState, string> = {
-    idle: "Install latest version",
-    checking: "Checking for updates…",
-    installing: "Installing update…",
-    none: "You're on the latest version",
-    failed: "Update failed. Try again",
+    idle: "최신 버전 설치",
+    checking: "업데이트 확인 중…",
+    installing: "업데이트 설치 중…",
+    none: "최신 버전이에요",
+    failed: "업데이트에 실패했어요. 다시 시도하세요",
   };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
       <div className="w-full max-w-md space-y-5">
         <div className="space-y-2">
-          <h1 className="text-lg font-semibold">HyCalendar hit an error</h1>
+          <h1 className="text-lg font-semibold">HyCalendar에 오류가 발생했어요</h1>
           <p className="text-sm text-muted-foreground">
-            Your tasks are safe on the server. Reload to try again. If it keeps happening, reset
-            local data: it clears this device's cached copy and keeps you signed in.
+            할 일은 서버에 안전하게 저장돼 있어요. 다시 불러와 보세요. 계속 문제가 생기면 로컬 데이터를 초기화하세요. 이 기기의 캐시만 지워지고 로그인은 유지돼요.
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button type="button" className={primary} onClick={reload}>
-            Reload
+새로고침
           </button>
           <button type="button" className={secondary} onClick={resetAndReload}>
-            Reset local data
+            로컬 데이터 초기화
           </button>
           {desktop && (
             <button
@@ -193,22 +192,22 @@ export function AppErrorScreen({ error }: { error: unknown }) {
             </button>
           )}
           <button type="button" className={secondary} onClick={signOut}>
-            Sign out
+로그아웃
           </button>
         </div>
 
         <details className="rounded-md border border-border bg-muted/40 p-3 text-xs">
-          <summary className="cursor-pointer select-none font-medium">Error details</summary>
+          <summary className="cursor-pointer select-none font-medium">오류 상세</summary>
           <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap wrap-break-word text-muted-foreground">
             {message}
             {stack ? `\n\n${stack}` : ""}
           </pre>
           <div className="mt-3 flex gap-3">
             <button type="button" className="underline underline-offset-2" onClick={copyDetails}>
-              {copied ? "Copied" : "Copy details"}
+              {copied ? "복사됨" : "상세 복사"}
             </button>
             <a className="underline underline-offset-2" href={ISSUES_URL} target="_blank" rel="noreferrer">
-              Report the issue
+              문제 신고
             </a>
           </div>
         </details>
@@ -225,7 +224,7 @@ export class RootErrorBoundary extends React.Component<
   state: { error: unknown } = { error: null };
 
   static getDerivedStateFromError(error: unknown) {
-    return { error: error ?? new Error("Unknown error") };
+    return { error: error ?? new Error("알 수 없는 오류") };
   }
 
   render() {

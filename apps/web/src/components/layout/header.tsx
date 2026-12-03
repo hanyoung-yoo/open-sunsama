@@ -91,19 +91,19 @@ export function Header({ className }: HeaderProps) {
         {/* Navigation - Hidden on mobile (using bottom nav instead) */}
         <nav className="hidden lg:flex items-center gap-0.5">
           <NavLink href="/app/board" icon={<LayoutGrid className="h-3.5 w-3.5" />}>
-            Board
+            보드
           </NavLink>
           <NavLink href="/app/tasks" icon={<List className="h-3.5 w-3.5" />}>
-            Tasks
+            할 일
           </NavLink>
           <NavLink
             href="/app/calendar"
             icon={<Calendar className="h-3.5 w-3.5" />}
           >
-            Calendar
+            캘린더
           </NavLink>
           <NavLink href="/app/ideas" icon={<Lightbulb className="h-3.5 w-3.5" />}>
-            Ideas
+            아이디어
           </NavLink>
           <RitualsMenu />
         </nav>
@@ -126,7 +126,7 @@ export function Header({ className }: HeaderProps) {
           className="mr-1 hidden lg:flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <Search className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Search</span>
+          <span className="hidden sm:inline">검색</span>
           <ShortcutHint shortcutKey="search" />
         </button>
 
@@ -136,8 +136,8 @@ export function Header({ className }: HeaderProps) {
           <button
             type="button"
             onClick={() => setShowShortcutsModal(true)}
-            title="Keyboard shortcuts · ?"
-            aria-label="Keyboard shortcuts"
+            title="단축키 · ?"
+            aria-label="단축키"
             className="mr-1 hidden lg:flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             <Keyboard className="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ export function Header({ className }: HeaderProps) {
                 <Avatar className="h-6 w-6">
                   <AvatarImage
                     src={getAvatarUrl(user?.avatarUrl)}
-                    alt={user?.name ?? "User"}
+                    alt={user?.name ?? "사용자"}
                   />
                   <AvatarFallback className="text-[10px]">
                     {userInitials}
@@ -164,7 +164,7 @@ export function Header({ className }: HeaderProps) {
               <DropdownMenuLabel className="font-normal py-1.5">
                 <div className="flex flex-col space-y-0.5">
                   <p className="text-[13px] font-medium leading-none">
-                    {user?.name ?? "User"}
+                    {user?.name ?? "사용자"}
                   </p>
                   <p className="text-[11px] leading-none text-muted-foreground">
                     {user?.email}
@@ -175,13 +175,13 @@ export function Header({ className }: HeaderProps) {
               <DropdownMenuItem asChild className="text-[13px] py-1.5">
                 <Link to="/app/settings" className="w-full cursor-pointer">
                   <User className="mr-2 h-3.5 w-3.5" />
-                  Profile
+                  프로필
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="text-[13px] py-1.5">
                 <Link to="/app/settings" className="w-full cursor-pointer">
                   <Settings className="mr-2 h-3.5 w-3.5" />
-                  Settings
+                  설정
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem
@@ -189,18 +189,18 @@ export function Header({ className }: HeaderProps) {
                 onClick={() => setShowShortcutsModal(true)}
               >
                 <Keyboard className="mr-2 h-3.5 w-3.5" />
-                Keyboard shortcuts
+                단축키
                 <span className="ml-auto text-[11px] text-muted-foreground">?</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuLabel className="py-1 text-[11px] font-normal text-muted-foreground">
-                Theme
+                테마
               </DropdownMenuLabel>
               {(
                 [
-                  ["system", "System", Monitor],
-                  ["light", "Light", Sun],
-                  ["dark", "Dark", Moon],
+                  ["system", "시스템", Monitor],
+                  ["light", "라이트", Sun],
+                  ["dark", "다크", Moon],
                 ] as const
               ).map(([mode, label, Icon]) => (
                 <DropdownMenuItem
@@ -225,7 +225,7 @@ export function Header({ className }: HeaderProps) {
                   className="w-full cursor-pointer"
                 >
                   <BookOpen className="mr-2 h-3.5 w-3.5" />
-                  Documentation
+                  문서
                 </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className="text-[13px] py-1.5">
@@ -236,14 +236,14 @@ export function Header({ className }: HeaderProps) {
                   className="w-full cursor-pointer"
                 >
                   <MessageSquare className="mr-2 h-3.5 w-3.5" />
-                  Send feedback
+                  피드백 보내기
                 </a>
               </DropdownMenuItem>
               {!isDesktopApp && (
                 <DropdownMenuItem asChild className="text-[13px] py-1.5">
                   <a href="/download" className="w-full cursor-pointer">
                     <Download className="mr-2 h-3.5 w-3.5" />
-                    Get Desktop App
+                    데스크톱 앱 받기
                   </a>
                 </DropdownMenuItem>
               )}
@@ -254,7 +254,7 @@ export function Header({ className }: HeaderProps) {
                 onClick={logout}
               >
                 <LogOut className="mr-2 h-3.5 w-3.5" />
-                Log out
+                로그아웃
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

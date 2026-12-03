@@ -119,8 +119,8 @@ export function autoFill(
 export function formatMins(mins: number): string {
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+if (h === 0) return `${m}분`;
+return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
 }
 
 export function plannedMinsOf(tasks: Pick<Task, "estimatedMins">[]): number {
@@ -136,13 +136,13 @@ export function buildPlanText(
   tasks: Pick<Task, "title" | "estimatedMins" | "channelId">[],
   channels: Map<string, Channel>
 ): string {
-  if (tasks.length === 0) return `Plan for ${dayLabel}\n\n(no tasks)`;
+  if (tasks.length === 0) return `${dayLabel} 계획\n\n(할 일 없음)`;
   const groups = new Map<string, typeof tasks>();
   for (const t of tasks) {
     const key = t.channelId && channels.has(t.channelId) ? t.channelId : "";
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }
-  const lines = [`Plan for ${dayLabel}`, ""];
+  const lines = [`${dayLabel} 계획`, ""];
   const ordered = [...groups.entries()].sort(([a], [b]) => {
     if (a === b) return 0;
     if (a === "") return 1;
@@ -150,12 +150,12 @@ export function buildPlanText(
     return (channels.get(a)!.position ?? 0) - (channels.get(b)!.position ?? 0);
   });
   for (const [id, list] of ordered) {
-    lines.push(id ? `#${channels.get(id)!.name}` : "No channel");
+    lines.push(id ? `#${channels.get(id)!.name}` : "채널 없음");
     for (const t of list) {
       lines.push(`- ${t.title}${t.estimatedMins ? ` (${formatMins(t.estimatedMins)})` : ""}`);
     }
     lines.push("");
   }
-  lines.push(`Total: ${formatMins(plannedMinsOf(tasks))}`);
+  lines.push(`합계: ${formatMins(plannedMinsOf(tasks))}`);
   return lines.join("\n");
 }

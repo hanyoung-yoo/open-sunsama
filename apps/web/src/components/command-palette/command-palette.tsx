@@ -220,7 +220,7 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search tasks, ideas, events — or run a command…"
+            placeholder="할 일, 아이디어, 일정 검색 또는 명령 실행…"
             className="flex-1 bg-transparent text-[13px] outline-hidden placeholder:text-muted-foreground/60"
           />
           {isSearchingTasks && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground/60" />}
@@ -237,7 +237,7 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
             <div className="flex flex-col items-center justify-center py-10 text-center">
               <Search className="h-6 w-6 text-muted-foreground/40 mb-2" />
               <p className="text-[13px] text-muted-foreground">
-                No tasks, ideas or events match “{debouncedQuery.trim()}”
+                “{debouncedQuery.trim()}”에 맞는 할 일, 아이디어, 일정이 없어요
               </p>
             </div>
           ) : (
@@ -258,12 +258,12 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
                     {!query.trim() ? (
                       <>
                         <Sparkles className="h-3 w-3" />
-                        Suggested
+                        추천
                       </>
                     ) : isMcpQuery(query) ? (
-                      "AI Setup"
+                      "AI 연결"
                     ) : (
-                      "Commands"
+                      "명령"
                     )}
                   </div>
                   {commandItems.map((cmd, index) => (
@@ -279,7 +279,7 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
               {taskItems.length > 0 && (
                 <>
                   <SectionHeader
-                    label="Tasks"
+                    label="할 일"
                     shown={taskItems.length}
                     total={tasks.length}
                   />
@@ -302,7 +302,7 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
               {ideaItems.length > 0 && (
                 <>
                   <SectionHeader
-                    label="Ideas"
+                    label="아이디어"
                     shown={ideaItems.length}
                     total={ideaResults.length}
                   />
@@ -322,7 +322,7 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
               {eventItems.length > 0 && (
                 <>
                   <SectionHeader
-                    label="Events"
+                    label="일정"
                     shown={eventItems.length}
                     total={eventResults.length}
                   />
@@ -353,9 +353,9 @@ export function CommandPalette({ open, onOpenChange, onSelectTask, onAddTask, on
 
         <div className="flex items-center justify-between px-3 py-1.5 border-t bg-muted/20 text-[11px] text-muted-foreground">
           <div className="flex items-center gap-2">
-            <span className="flex items-center gap-0.5"><Kbd>↑↓</Kbd> navigate</span>
-            <span className="flex items-center gap-0.5"><Kbd>↵</Kbd> select</span>
-            <span className="flex items-center gap-0.5"><Kbd>esc</Kbd> close</span>
+            <span className="flex items-center gap-0.5"><Kbd>↑↓</Kbd> 이동</span>
+            <span className="flex items-center gap-0.5"><Kbd>↵</Kbd> 선택</span>
+            <span className="flex items-center gap-0.5"><Kbd>esc</Kbd> 닫기</span>
           </div>
         </div>
       </DialogContent>
@@ -377,18 +377,18 @@ function SectionHeader({
     <div className="mt-1 flex items-center justify-between px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">
       <span>{label}</span>
       <span className="font-normal normal-case tracking-normal">
-        {total > shown ? `${shown} of ${total}` : `${total}`}
+        {total > shown ? `${shown}/${total}` : `${total}`}
       </span>
     </div>
   );
 }
 
-/** Today / Tomorrow / "Mar 3" / Backlog, for a task's scheduled date. */
+/** 오늘 / 내일 / "3월 3일" / 백로그, for a task's scheduled date. */
 function formatTaskDate(scheduledDate: string | null | undefined) {
-  if (!scheduledDate) return "Backlog";
+  if (!scheduledDate) return "백로그";
   const date = new Date(`${scheduledDate}T00:00:00`);
-  if (isToday(date)) return "Today";
-  if (isTomorrow(date)) return "Tomorrow";
+  if (isToday(date)) return "오늘";
+  if (isTomorrow(date)) return "내일";
   return format(date, "M월 d일");
 }
 
@@ -396,7 +396,7 @@ function formatTaskDate(scheduledDate: string | null | undefined) {
 function formatEventWhen(startTime: string, isAllDay: boolean) {
   const start = new Date(startTime);
   if (isAllDay) return format(start, "M월 d일");
-  if (isSameDay(start, new Date())) return format(start, timePattern()).toLowerCase();
+  if (isSameDay(start, new Date())) return format(start, timePattern());
   return format(start, "M월 d일");
 }
 

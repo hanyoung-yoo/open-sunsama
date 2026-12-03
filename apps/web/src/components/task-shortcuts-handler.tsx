@@ -162,8 +162,8 @@ export function TaskShortcutsHandler({
             });
             toast({
               title: subtask.completed
-                ? "Subtask uncompleted"
-                : "Subtask completed",
+                ? "하위 할 일 완료 취소"
+                : "하위 할 일 완료",
               description: `"${subtask.title}"`,
             });
             return;
@@ -179,7 +179,7 @@ export function TaskShortcutsHandler({
             completed: !isCompleted,
           });
           toast({
-            title: isCompleted ? "Task uncompleted" : "Task completed",
+            title: isCompleted ? "할 일 완료 취소" : "할 일 완료",
             description: `"${current.title}"`,
           });
         }
@@ -239,7 +239,7 @@ export function TaskShortcutsHandler({
             {
               onSuccess: () => {
                 toast({
-                  title: "Moved to backlog",
+                  title: "백로그로 옮겼어요",
                   description: `"${hoveredTask.title}"`,
                 });
               },
@@ -266,7 +266,7 @@ export function TaskShortcutsHandler({
             {
               onSuccess: () => {
                 toast({
-                  title: "Deferred to tomorrow",
+                  title: "내일로 미뤘어요",
                   description: `"${hoveredTask.title}" moved to ${format(tomorrow, "M월 d일")}`,
                 });
               },
@@ -299,7 +299,7 @@ export function TaskShortcutsHandler({
             {
               onSuccess: () => {
                 toast({
-                  title: "Deferred to next week",
+                  title: "다음 주로 미뤘어요",
                   description: `"${hoveredTask.title}" → ${format(nextMonday, "M월 d일")}`,
                 });
               },
@@ -337,7 +337,7 @@ export function TaskShortcutsHandler({
           }
           autoSchedule.mutate({ taskId: hoveredTask.id, currentTime });
           toast({
-            title: "Added to calendar",
+            title: "캘린더에 추가했어요",
             description: `"${hoveredTask.title}"`,
           });
         }
@@ -356,7 +356,7 @@ export function TaskShortcutsHandler({
             notes: hoveredTask.notes ?? undefined,
           });
           toast({
-            title: "Task duplicated",
+            title: "할 일을 복제했어요",
             description: `"${hoveredTask.title}"`,
           });
         }
@@ -376,7 +376,7 @@ export function TaskShortcutsHandler({
             data: { subtasksHidden: newHiddenState },
           });
           toast({
-            title: newHiddenState ? "Subtasks hidden" : "Subtasks shown",
+            title: newHiddenState ? "하위 할 일 숨김" : "하위 할 일 표시",
             description: `"${hoveredTask.title}"`,
           });
         }
@@ -409,7 +409,7 @@ export function TaskShortcutsHandler({
                 taskIds,
               });
               toast({
-                title: "Moved to top",
+                title: "맨 위로 옮겼어요",
                 description: `"${hoveredTask.title}"`,
               });
             }
@@ -447,7 +447,7 @@ export function TaskShortcutsHandler({
                 taskIds,
               });
               toast({
-                title: "Moved to bottom",
+                title: "맨 아래로 옮겼어요",
                 description: `"${hoveredTask.title}"`,
               });
             }

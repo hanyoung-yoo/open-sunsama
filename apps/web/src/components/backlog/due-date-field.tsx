@@ -16,16 +16,16 @@ export function DueDateField({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" className={className} aria-label={value ? `Due ${value}` : "Set due date"}>
+        <button type="button" className={className} aria-label={value ? `마감 ${value}` : "마감일 설정"}>
           <CalendarClock className="h-3.5 w-3.5" />
-          <span>{value ?? "Due date"}</span>
+          <span>{value ?? "마감일"}</span>
         </button>
       </PopoverTrigger>
       <PopoverContent className="flex w-auto items-center gap-2 p-2" align="start">
         <input
           type="date"
           value={value ?? ""}
-          aria-label="Due date"
+          aria-label="마감일"
           onChange={(e) => {
             onChange(e.target.value || null);
             setOpen(false);
@@ -35,7 +35,7 @@ export function DueDateField({
         {value && (
           <button
             type="button"
-            aria-label="Clear due date"
+            aria-label="마감일 지우기"
             onClick={() => {
               onChange(null);
               setOpen(false);

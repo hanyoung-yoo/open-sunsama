@@ -101,62 +101,62 @@ export function resolveUploadUrl(
  * Standard time presets for task estimation dropdowns (string values)
  */
 export const TIME_PRESETS = [
-  { label: "5 min", value: "5" },
-  { label: "10 min", value: "10" },
-  { label: "15 min", value: "15" },
-  { label: "30 min", value: "30" },
-  { label: "45 min", value: "45" },
-  { label: "1 hour", value: "60" },
-  { label: "1.5 hours", value: "90" },
-  { label: "2 hours", value: "120" },
-  { label: "4 hours", value: "240" },
-  { label: "6 hours", value: "360" },
-  { label: "8 hours", value: "480" },
+  { label: "5분", value: "5" },
+  { label: "10분", value: "10" },
+  { label: "15분", value: "15" },
+  { label: "30분", value: "30" },
+  { label: "45분", value: "45" },
+  { label: "1시간", value: "60" },
+  { label: "1.5시간", value: "90" },
+  { label: "2시간", value: "120" },
+  { label: "4시간", value: "240" },
+  { label: "6시간", value: "360" },
+  { label: "8시간", value: "480" },
 ] as const;
 
 /**
  * Standard time presets for task estimation (numeric values)
  */
 export const TIME_PRESETS_NUMERIC = [
-  { label: "5 min", value: 5 },
-  { label: "10 min", value: 10 },
-  { label: "15 min", value: 15 },
-  { label: "30 min", value: 30 },
-  { label: "45 min", value: 45 },
-  { label: "1 hour", value: 60 },
-  { label: "1.5 hours", value: 90 },
-  { label: "2 hours", value: 120 },
-  { label: "4 hours", value: 240 },
-  { label: "6 hours", value: 360 },
-  { label: "8 hours", value: 480 },
+  { label: "5분", value: 5 },
+  { label: "10분", value: 10 },
+  { label: "15분", value: 15 },
+  { label: "30분", value: 30 },
+  { label: "45분", value: 45 },
+  { label: "1시간", value: 60 },
+  { label: "1.5시간", value: 90 },
+  { label: "2시간", value: 120 },
+  { label: "4시간", value: 240 },
+  { label: "6시간", value: 360 },
+  { label: "8시간", value: 480 },
 ] as const;
 
 /**
- * Format minutes to human-readable time display (e.g., "30 min", "1 hour", "2h 30m")
+ * Format minutes to human-readable time display (e.g., "30분", "1시간", "2시간 30분")
  */
 export function formatTimeDisplay(mins: string | number | null | undefined): string {
   if (mins === null || mins === undefined || mins === "") return "";
   const num = typeof mins === "string" ? parseInt(mins, 10) : mins;
   if (isNaN(num) || num <= 0) return "";
-  if (num < 60) return `${num} min`;
+  if (num < 60) return `${num}분`;
   const hours = Math.floor(num / 60);
   const remaining = num % 60;
-  if (remaining === 0) return hours === 1 ? "1 hour" : `${hours} hours`;
-  return `${hours}h ${remaining}m`;
+  if (remaining === 0) return `${hours}시간`;
+  return `${hours}시간 ${remaining}분`;
 }
 
 /**
- * Format minutes to compact time display (e.g., "30m", "1h", "2h 30m")
+ * Format minutes to compact time display (e.g., "30분", "1시간", "2시간 30분")
  */
 export function formatTimeDisplayCompact(mins: string | number | null | undefined): string {
   if (mins === null || mins === undefined || mins === "") return "";
   const num = typeof mins === "string" ? parseInt(mins, 10) : mins;
   if (isNaN(num) || num <= 0) return "";
-  if (num < 60) return `${num}m`;
+  if (num < 60) return `${num}분`;
   const hours = Math.floor(num / 60);
   const remaining = num % 60;
-  if (remaining === 0) return `${hours}h`;
-  return `${hours}h ${remaining}m`;
+  if (remaining === 0) return `${hours}시간`;
+  return `${hours}시간 ${remaining}분`;
 }
 
 /**

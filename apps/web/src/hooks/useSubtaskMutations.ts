@@ -62,8 +62,8 @@ export function useCreateSubtask() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to create subtask",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "하위 할 일을 만들지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (newSubtask, { taskId }, context) => {
@@ -136,8 +136,8 @@ export function useUpdateSubtask() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to update subtask",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "하위 할 일을 수정하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (updatedSubtask, { taskId, subtaskId, data }, context) => {
@@ -159,7 +159,7 @@ export function useUpdateSubtask() {
         const nextCompleted = data.completed;
         try {
           record({
-            label: nextCompleted ? "Complete subtask" : "Uncomplete subtask",
+            label: nextCompleted ? "하위 할 일 완료" : "하위 할 일 완료 취소",
             undo: async () => {
               await getApi().subtasks.update(taskId, subtaskId, {
                 completed: prevCompleted,
@@ -220,8 +220,8 @@ export function useDeleteSubtask() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to delete subtask",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "하위 할 일을 삭제하지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
   });
@@ -272,8 +272,8 @@ export function useReorderSubtasks() {
       }
       toast({
         variant: "destructive",
-        title: "Failed to reorder subtasks",
-        description: error instanceof Error ? error.message : "Unknown error",
+        title: "하위 할 일 순서를 바꾸지 못했어요",
+        description: error instanceof Error ? error.message : "알 수 없는 오류",
       });
     },
     onSuccess: (subtasks, { taskId }) => {

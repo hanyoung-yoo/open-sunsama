@@ -111,7 +111,7 @@ export function TaskSettings() {
           <div className="text-center py-4">
             <p className="text-destructive text-[13px]">Failed to load task settings</p>
             <p className="text-xs text-muted-foreground mt-1">
-              {error instanceof Error ? error.message : "Unknown error"}
+              {error instanceof Error ? error.message : "알 수 없는 오류"}
             </p>
           </div>
         </CardContent>
