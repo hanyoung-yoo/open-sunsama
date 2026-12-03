@@ -35,6 +35,7 @@ import {
   prefetchTaskModal,
 } from "@/components/kanban/task-modal.lazy";
 import { ImportTaskDialog } from "@/components/kanban/import-task-dialog";
+import { ReasonSheet } from "@/components/metacognition/reason-sheet";
 import { AppUpdateBanner } from "@/components/app-update-banner.lazy";
 import { prefetchRichTextEditor } from "@/components/ui/rich-text-editor.lazy";
 
@@ -250,6 +251,9 @@ function AppLayoutInner() {
         onAddTask={handleAddTask}
         onImportTask={() => setIsImportTaskOpen(true)}
       />
+
+      {/* One-tap "why?" sheet for won't-do and late completions */}
+      <ReasonSheet />
 
       {/* ⌘K → Import Task from Link */}
       <ImportTaskDialog open={isImportTaskOpen} onOpenChange={setIsImportTaskOpen} />

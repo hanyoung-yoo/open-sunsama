@@ -17,7 +17,9 @@ import {
   AlarmClock,
   FolderOpen,
   Hourglass,
+  Ban,
 } from "lucide-react";
+import { openReasonPrompt } from "@/lib/reason-prompt";
 import type { Task, CreateTaskSeriesInput, TaskPriority } from "@open-sunsama/types";
 import {
   ContextMenu,
@@ -400,6 +402,17 @@ export function TaskContextMenu({
             <Archive className="mr-2 h-4 w-4" />
             보관
           </ContextMenuItem>
+
+          {!task.completedAt && (
+            <ContextMenuItem
+              onClick={() =>
+                openReasonPrompt({ kind: "wont_do", taskId: task.id, title: task.title })
+              }
+            >
+              <Ban className="mr-2 h-4 w-4" />
+              Won't do
+            </ContextMenuItem>
+          )}
 
           <ContextMenuSeparator />
 

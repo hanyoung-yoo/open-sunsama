@@ -24,7 +24,9 @@ import {
   Play,
   Pause,
   Copy,
+  Ban,
 } from "lucide-react";
+import { openReasonPrompt } from "@/lib/reason-prompt";
 import { useNavigate } from "@tanstack/react-router";
 import type {
   Task,
@@ -706,6 +708,17 @@ export function TaskModal({
                   <DropdownMenuItem onSelect={() => setRepeatDialogOpen(true)}>
                     <Repeat className="mr-2 h-4 w-4" />
                     Repeat…
+                  </DropdownMenuItem>
+                )}
+                {!renderTask.completedAt && task && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      onOpenChange(false);
+                      openReasonPrompt({ kind: "wont_do", taskId: task.id, title: task.title });
+                    }}
+                  >
+                    <Ban className="mr-2 h-4 w-4" />
+                    Won't do
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem

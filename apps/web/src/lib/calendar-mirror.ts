@@ -6,6 +6,8 @@ import { getTaskCalendarId, selectTaskCalendarId } from "@/lib/task-calendar";
 /** What the API returns for a block: a date plus HH:MM strings (the shared TimeBlock type lags behind). */
 export type MirrorBlock = Pick<TimeBlock, "id" | "title" | "calendarId" | "externalEventId"> & {
   taskId?: string | null;
+  /** Drafts stay off the calendar until confirmed. */
+  isDraft?: boolean;
   date: string | Date;
   startTime: string | Date;
   endTime: string | Date;
@@ -81,12 +83,18 @@ export async function resolveBlockCalendarId(taskId: string | null | undefined):
   }
 }
 
+/** Draft blocks are proposals: they are never written to an external calendar. */
+export function shouldMirror(block: Pick<MirrorBlock, "isDraft">): boolean {
+  return !block.isDraft;
+}
+
 /**
  * Brings a block's event in line with its current task: creates it when the
  * block has none yet, moves it (delete + recreate) when the task's channel now
  * points at another calendar, and otherwise just updates it.
  */
 export async function mirrorSync(block: MirrorBlock): Promise<void> {
+  if (!shouldMirror(block)) return;
   const target = await resolveBlockCalendarId(block.taskId);
   if (!block.externalEventId) {
     if (target) await mirrorCreate(block, target);
