@@ -30,7 +30,8 @@ export async function runHousekeeping(
         isNotNull(tasks.snoozeUntil),
         lte(tasks.snoozeUntil, today),
         isNull(tasks.completedAt),
-        isNull(tasks.archivedAt)
+        isNull(tasks.archivedAt),
+        isNull(tasks.wontDoAt)
       )
     );
 
@@ -72,6 +73,7 @@ export async function runHousekeeping(
         isNull(tasks.scheduledDate),
         isNull(tasks.completedAt),
         isNull(tasks.archivedAt),
+        isNull(tasks.wontDoAt),
         isNull(tasks.snoozeUntil),
         lt(tasks.updatedAt, cutoff)
       )

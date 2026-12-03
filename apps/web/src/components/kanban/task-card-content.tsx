@@ -15,6 +15,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { TaskTimeBadge } from "./task-time-badge";
+import { EstimateDeltaBadge } from "@/components/metacognition/estimate-delta-badge";
+import { estimateDelta } from "@open-sunsama/utils/metacognition";
 import { DurationPicker } from "@/components/ui/duration-picker";
 import { WithShortcut } from "@/components/ui/with-shortcut";
 import { EDIT_ESTIMATE_EVENT } from "@/components/task-shortcuts-handler";
@@ -203,8 +205,9 @@ export function TaskCardContent({
   );
 
   const hasSubtasks = !!subtasks?.length && !subtasksHidden;
+  const showDelta = isCompleted && estimateDelta(task.estimatedMins, task.actualMins) !== null;
   const showMeta =
-    !!formattedTime || task.priority !== "P2" || !!tag || !!channel || !!task.dueDate;
+    !!formattedTime || task.priority !== "P2" || !!tag || !!channel || !!task.dueDate || showDelta;
 
   return (
     <div
@@ -291,6 +294,9 @@ export function TaskCardContent({
             </span>
           )}
           {priorityChip}
+          {showDelta && (
+            <EstimateDeltaBadge estimatedMins={task.estimatedMins} actualMins={task.actualMins} />
+          )}
           {task.dueDate && !isCompleted && <DueChip dueDate={task.dueDate} />}
           {channel && (
             <Popover open={channelOpen} onOpenChange={setChannelOpen}>

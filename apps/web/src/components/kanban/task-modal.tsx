@@ -24,7 +24,10 @@ import {
   Play,
   Pause,
   Copy,
+  Ban,
 } from "lucide-react";
+import { openReasonPrompt } from "@/lib/reason-prompt";
+import { EstimateDeltaBadge } from "@/components/metacognition/estimate-delta-badge";
 import { useNavigate } from "@tanstack/react-router";
 import type {
   Task,
@@ -708,6 +711,17 @@ export function TaskModal({
                     Repeat…
                   </DropdownMenuItem>
                 )}
+                {!renderTask.completedAt && task && (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      onOpenChange(false);
+                      openReasonPrompt({ kind: "wont_do", taskId: task.id, title: task.title });
+                    }}
+                  >
+                    <Ban className="mr-2 h-4 w-4" />
+                    Won't do
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem
                   onSelect={handleDelete}
                   className="text-destructive focus:text-destructive"
@@ -816,6 +830,9 @@ export function TaskModal({
     <div className="flex shrink-0 items-center gap-4">
       {actualColumn}
       {plannedColumn}
+      {!isCompose && !isTimerRunning && (
+        <EstimateDeltaBadge estimatedMins={plannedMins} actualMins={actualMins} />
+      )}
       {timerButton}
     </div>
   );

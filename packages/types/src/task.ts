@@ -84,6 +84,12 @@ export interface Task {
   /** When the task was archived; null = active */
   archivedAt: Date | null;
 
+  /** When the task was closed as "won't do"; null = not dropped */
+  wontDoAt?: Date | string | null;
+
+  /** Times the task was carried to a later day (midnight rollover or retro) */
+  rolloverCount?: number;
+
   /** Backlog folder the task sits in */
   backlogFolderId: string | null;
 
@@ -303,6 +309,9 @@ export interface TaskFilterInput {
 
   /** "true" = only archived, "all" = include archived. Default hides archived. */
   archived?: "true" | "false" | "all";
+
+  /** "true" = only won't-do, "all" = include them. Default hides won't-do. */
+  wontDo?: "true" | "false" | "all";
 
   /** Backlog folder id, or "none" */
   backlogFolderId?: string;

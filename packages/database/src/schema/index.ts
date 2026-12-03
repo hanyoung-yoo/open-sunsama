@@ -103,6 +103,13 @@ export {
 } from "./time-blocks";
 export type { TimeBlock, NewTimeBlock, UpdateTimeBlock } from "./time-blocks";
 
+export {
+  taskReasons,
+  taskReasonsRelations,
+  TASK_REASON_KINDS,
+} from "./task-reasons";
+export type { TaskReason, NewTaskReason, TaskReasonKind } from "./task-reasons";
+
 export { workSessions, workSessionsRelations } from "./work-sessions";
 export type { WorkSession, NewWorkSession } from "./work-sessions";
 

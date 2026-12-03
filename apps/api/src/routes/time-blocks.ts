@@ -5,15 +5,17 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { getDb, eq, and, asc, timeBlocks, tasks, users, sql } from '@open-sunsama/database';
+import { getDb, eq, and, asc, inArray, gte, lte, timeBlocks, tasks, users, calendars, calendarEvents, sql } from '@open-sunsama/database';
 import { NotFoundError, uuidSchema } from '@open-sunsama/utils';
 import { auth, requireScopes, type AuthVariables } from '../middleware/auth.js';
 import { calculateCascadeShifts } from '../services/time-block-cascade.js';
 import {
   createTimeBlockSchema, updateTimeBlockSchema, timeBlockFilterSchema, calculateDuration,
   quickScheduleSchema, calculateEndTime, cascadeResizeSchema, autoScheduleSchema,
-  timeToMinutes, minutesToTime,
+  timeToMinutes, minutesToTime, dayQuerySchema,
 } from '../validation/time-blocks.js';
+import { localDayWindow } from '../lib/calendar-day-window.js';
+import { computeBusyIntervals, mergeBusy } from '../services/busy-intervals.js';
 
 // Default working hours for auto-scheduling (used when user has no preference)
 const DEFAULT_WORK_START_HOUR = 9;  // 9:00 AM
@@ -125,6 +127,7 @@ timeBlocksRouter.get('/', requireScopes('time-blocks:read'), zValidator('query',
   if (filters.from) conditions.push(sql`${timeBlocks.date} >= ${filters.from}`);
   if (filters.to) conditions.push(sql`${timeBlocks.date} <= ${filters.to}`);
   if (filters.taskId) conditions.push(eq(timeBlocks.taskId, filters.taskId));
+  if (filters.draft) conditions.push(eq(timeBlocks.isDraft, filters.draft === 'true'));
 
   const offset = (filters.page - 1) * filters.limit;
   const [countResult] = await db.select({ count: sql<number>`count(*)::int` }).from(timeBlocks).where(and(...conditions));
@@ -170,7 +173,9 @@ timeBlocksRouter.post('/', requireScopes('time-blocks:write'), zValidator('json'
   const [newTimeBlock] = await db.insert(timeBlocks).values({
     userId, taskId: data.taskId ?? null, title: data.title, description: data.description ?? null,
     date: data.date, startTime: data.startTime, endTime: data.endTime, durationMins, color: data.color, position,
-    calendarId: data.calendarId ?? null, externalEventId: data.externalEventId ?? null,
+    calendarId: data.isDraft ? null : data.calendarId ?? null,
+    externalEventId: data.isDraft ? null : data.externalEventId ?? null,
+    isDraft: data.isDraft ?? false,
   }).returning();
 
   let task = null;
@@ -301,6 +306,96 @@ timeBlocksRouter.post('/auto-schedule', requireScopes('time-blocks:write'), zVal
   return c.json({ success: true, data: { ...newTimeBlock, task } }, 201);
 });
 
+/**
+ * GET /time-blocks/busy?date=YYYY-MM-DD - Busy parts of a local day: synced
+ * calendar events plus confirmed (non-draft) blocks, in the user's timezone.
+ * `intervals` keeps each source; `merged` joins overlaps for free-slot math.
+ */
+timeBlocksRouter.get('/busy', requireScopes('time-blocks:read'), zValidator('query', dayQuerySchema), async (c) => {
+  const userId = c.get('userId');
+  const { date } = c.req.valid('query');
+  const db = getDb();
+
+  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  const window = localDayWindow(date, date, user?.timezone || 'UTC');
+
+  const enabled = await db
+    .select({ id: calendars.id })
+    .from(calendars)
+    .where(and(eq(calendars.userId, userId), eq(calendars.isEnabled, true)));
+  const events = enabled.length === 0 ? [] : await db
+    .select({
+      id: calendarEvents.id, title: calendarEvents.title, startTime: calendarEvents.startTime,
+      endTime: calendarEvents.endTime, isAllDay: calendarEvents.isAllDay, status: calendarEvents.status,
+      responseStatus: calendarEvents.responseStatus,
+    })
+    .from(calendarEvents)
+    .where(and(
+      eq(calendarEvents.userId, userId),
+      inArray(calendarEvents.calendarId, enabled.map((e) => e.id)),
+      lte(calendarEvents.startTime, window.end),
+      gte(calendarEvents.endTime, window.start),
+    ));
+  const blocks = await db
+    .select({
+      id: timeBlocks.id, title: timeBlocks.title, startTime: timeBlocks.startTime, endTime: timeBlocks.endTime,
+      isDraft: timeBlocks.isDraft, externalEventId: timeBlocks.externalEventId,
+    })
+    .from(timeBlocks)
+    .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, date)));
+
+  const intervals = computeBusyIntervals(events, blocks, window);
+  return c.json({
+    success: true,
+    data: { date, timezone: window.timezone, intervals, merged: mergeBusy(intervals) },
+  });
+});
+
+/**
+ * POST /time-blocks/drafts/confirm - Confirm every draft on a day. Returns the
+ * confirmed blocks; the web app mirrors them to the calendar afterwards.
+ */
+timeBlocksRouter.post('/drafts/confirm', requireScopes('time-blocks:write'), zValidator('json', dayQuerySchema), async (c) => {
+  const userId = c.get('userId');
+  const { date } = c.req.valid('json');
+  const db = getDb();
+  const confirmed = await db
+    .update(timeBlocks)
+    .set({ isDraft: false, updatedAt: new Date() })
+    .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, date), eq(timeBlocks.isDraft, true)))
+    .returning();
+  if (confirmed.length > 0) publishEvent(userId, 'timeblock:updated', { date });
+  return c.json({ success: true, data: confirmed });
+});
+
+/** DELETE /time-blocks/drafts?date=YYYY-MM-DD - Delete every draft on a day. */
+timeBlocksRouter.delete('/drafts', requireScopes('time-blocks:write'), zValidator('query', dayQuerySchema), async (c) => {
+  const userId = c.get('userId');
+  const { date } = c.req.valid('query');
+  const db = getDb();
+  const deleted = await db
+    .delete(timeBlocks)
+    .where(and(eq(timeBlocks.userId, userId), eq(timeBlocks.date, date), eq(timeBlocks.isDraft, true)))
+    .returning({ id: timeBlocks.id });
+  if (deleted.length > 0) publishEvent(userId, 'timeblock:deleted', { date });
+  return c.json({ success: true, data: { deleted: deleted.length } });
+});
+
+/** POST /time-blocks/:id/confirm - Confirm one draft block. */
+timeBlocksRouter.post('/:id/confirm', requireScopes('time-blocks:write'), zValidator('param', z.object({ id: uuidSchema })), async (c) => {
+  const userId = c.get('userId');
+  const { id } = c.req.valid('param');
+  const db = getDb();
+  const [updated] = await db
+    .update(timeBlocks)
+    .set({ isDraft: false, updatedAt: new Date() })
+    .where(and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId)))
+    .returning();
+  if (!updated) throw new NotFoundError('Time block', id);
+  publishEvent(userId, 'timeblock:updated', { timeBlockId: id, date: updated.date });
+  return c.json({ success: true, data: updated });
+});
+
 /** GET /time-blocks/:id - Get a single time block by ID */
 timeBlocksRouter.get('/:id', requireScopes('time-blocks:read'), zValidator('param', z.object({ id: uuidSchema })), async (c) => {
   const userId = c.get('userId');
@@ -344,6 +439,7 @@ timeBlocksRouter.patch('/:id', requireScopes('time-blocks:write'), zValidator('p
   if (updates.position !== undefined) updateData.position = updates.position;
   if (updates.calendarId !== undefined) updateData.calendarId = updates.calendarId;
   if (updates.externalEventId !== undefined) updateData.externalEventId = updates.externalEventId;
+  if (updates.isDraft !== undefined) updateData.isDraft = updates.isDraft;
 
   if (updates.startTime !== undefined || updates.endTime !== undefined) {
     updateData.durationMins = calculateDuration(updates.startTime ?? existing.startTime, updates.endTime ?? existing.endTime);

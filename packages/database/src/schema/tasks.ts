@@ -59,6 +59,13 @@ export const tasks = pgTable(
     /** Hidden from the backlog until this date, then back in today's column. */
     snoozeUntil: date("snooze_until"),
     archivedAt: timestamp("archived_at"),
+    /**
+     * Set when the user decides not to do the task ("Won't do"). Separate from
+     * completedAt (done) and archivedAt (tidied away): a won't-do task is
+     * closed on purpose, stays out of lists, rollover and reminders, and is
+     * counted on its own in the weekly review.
+     */
+    wontDoAt: timestamp("wont_do_at"),
     backlogFolderId: uuid("backlog_folder_id").references(
       () => backlogFolders.id,
       { onDelete: "set null" }

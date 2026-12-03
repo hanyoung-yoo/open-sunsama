@@ -1,5 +1,7 @@
 import * as React from "react";
-import { Plus, Eraser, Archive, FolderPlus, ListFilter } from "lucide-react";
+import { Plus, Eraser, Archive, FolderPlus, ListFilter,
+  Ban,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useDroppable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
@@ -24,6 +26,7 @@ import {
   type TaskGroup,
 } from "@/lib/backlog";
 import { ArchiveDialog } from "@/components/backlog/archive-dialog";
+import { WontDoDialog } from "@/components/metacognition/wont-do-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -108,6 +111,7 @@ export function BacklogPanel({ className }: { className?: string }) {
   const [isCleanupOpen, setIsCleanupOpen] = React.useState(false);
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
   const [isArchiveOpen, setIsArchiveOpen] = React.useState(false);
+  const [isWontDoOpen, setIsWontDoOpen] = React.useState(false);
   const [view, setViewState] = React.useState<BacklogView>(readView);
   const setView = (v: BacklogView) => {
     setViewState(v);
@@ -260,6 +264,16 @@ export function BacklogPanel({ className }: { className?: string }) {
               </span>
             )}
           </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            className="h-7 w-7 text-muted-foreground"
+            onClick={() => setIsWontDoOpen(true)}
+            title="Won't do"
+            aria-label="Won't do 목록"
+          >
+            <Ban className="h-3.5 w-3.5" />
+          </Button>
           {pendingTasks.length > 0 && (
             <Button
               variant="ghost"
@@ -389,6 +403,7 @@ export function BacklogPanel({ className }: { className?: string }) {
         scheduledDate={null}
       />
       <ArchiveDialog open={isArchiveOpen} onOpenChange={setIsArchiveOpen} />
+      <WontDoDialog open={isWontDoOpen} onOpenChange={setIsWontDoOpen} />
       <CleanUpBacklogModal
         open={isCleanupOpen}
         onOpenChange={setIsCleanupOpen}

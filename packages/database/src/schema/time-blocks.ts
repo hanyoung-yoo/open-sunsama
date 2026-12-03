@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, timestamp, integer, date, index } from 'drizzle-orm/pg-core';
+import { pgTable, uuid, varchar, timestamp, integer, date, index, boolean } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { createInsertSchema, createSelectSchema } from 'drizzle-zod';
 import { z } from 'zod';
@@ -24,6 +24,12 @@ export const timeBlocks = pgTable(
     /** Calendar this block is mirrored to as an event, and that event's local id. */
     calendarId: uuid('calendar_id'),
     externalEventId: uuid('external_event_id'),
+    /**
+     * A proposed block (e.g. from an AI planning agent). Drafts are never
+     * written to an external calendar and never trigger reminders; confirming
+     * flips this to false, and only then is the block mirrored.
+     */
+    isDraft: boolean('is_draft').notNull().default(false),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },

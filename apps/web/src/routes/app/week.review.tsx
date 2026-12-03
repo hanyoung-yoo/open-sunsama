@@ -9,6 +9,7 @@ import { formatMins } from "@/lib/planning";
 import { shiftWeek } from "@/lib/week";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { WeeklyInsightsSection } from "@/components/metacognition/weekly-insights-section";
 
 export default function WeekReviewPage() {
   const { week } = useSearch({ from: "/app/week/review" });
@@ -42,6 +43,8 @@ export default function WeekReviewPage() {
       <WeekNav weekStart={weekStart} tab="review" />
       <h2 className="text-xl font-semibold">주간 회고</h2>
       <p className="mb-5 mt-1 text-sm text-muted-foreground">이번 주를 돌아봐요.</p>
+
+      <WeeklyInsightsSection weekStart={weekStart} />
 
       <h3 className="mb-2 text-sm font-medium">끝낸 일</h3>
       <p className="mb-3 text-sm text-muted-foreground" data-testid="week-done-summary">

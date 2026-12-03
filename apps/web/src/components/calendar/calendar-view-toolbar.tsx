@@ -4,6 +4,7 @@ import { Button } from "@/components/ui";
 import type { TimeBlock, CalendarViewMode } from "@open-sunsama/types";
 import { cn } from "@/lib/utils";
 import { CalendarZoomControls } from "./calendar-zoom-controls";
+import { DraftsBar } from "./drafts-bar";
 
 interface CalendarViewToolbarProps {
   /**
@@ -100,6 +101,7 @@ export function CalendarViewToolbar({
   const { primary, secondary } = describeRange(rangeStart, rangeEnd, viewMode, selectedDate);
 
   return (
+    <>
     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between px-3 sm:px-4 py-2 sm:py-3 gap-2 sm:gap-4">
       <div className="flex items-center justify-between sm:justify-start gap-2 sm:gap-4">
         {/* Date Navigation */}
@@ -180,5 +182,7 @@ export function CalendarViewToolbar({
         )}
       </div>
     </div>
+    <DraftsBar timeBlocks={timeBlocks} />
+    </>
   );
 }

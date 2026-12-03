@@ -53,6 +53,19 @@ export type {
   TaskWithMeta,
 } from "./task.js";
 
+// Metacognition (won't-do, reasons, weekly insights, draft plans)
+export type {
+  TaskReasonKind,
+  TaskReason,
+  ReasonInput,
+  InsightsDayStat,
+  ChipCount,
+  WeeklyInsights,
+  RawTimeBlockRow,
+  BusyInterval,
+  BusyDay,
+} from "./metacognition.js";
+
 // Task Series (Recurring Tasks) types
 export type {
   TaskSeries,

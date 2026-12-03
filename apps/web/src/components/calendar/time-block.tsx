@@ -12,6 +12,8 @@ import { timePattern, timePatternNoPeriod } from "@/lib/time-format";
 
 const COLUMN_GAP_PCT = 1; // gap between side-by-side overlapping items
 
+import { DRAFT_BLOCK_CLASS, DRAFT_LABEL, DraftTag } from "./draft-block";
+
 interface TimeBlockProps {
   block: TimeBlockType;
   /**
@@ -128,9 +130,11 @@ export function TimeBlock({
     >
       <div
         data-time-block
+        data-draft={block.isDraft ? "true" : undefined}
         className={cn(
           "absolute z-10 my-0.5 rounded-md border-l-[3px] transition-all select-none",
           "hover:brightness-95 hover:z-20",
+          block.isDraft && DRAFT_BLOCK_CLASS,
           isSelected && "ring-2 ring-primary ring-offset-1",
           isDragging && "opacity-50 cursor-grabbing",
           !isDragging && "cursor-grab",
@@ -152,9 +156,9 @@ export function TimeBlock({
         onMouseDown={handleMouseDown}
         role="button"
         tabIndex={0}
-        aria-label={`타임블록: ${block.title}, ${format(startTime, timePattern())}부터 ${format(endTime, timePattern())}까지`}
+        aria-label={`${block.isDraft ? "초안 " : ""}타임블록: ${block.title}, ${format(startTime, timePattern())}부터 ${format(endTime, timePattern())}까지`}
         // Hover tooltip, so the time is readable on short blocks that hide it.
-        title={blockTooltip(block.title, startTime, endTime)}
+        title={`${block.isDraft ? `${DRAFT_LABEL} · ` : ""}${blockTooltip(block.title, startTime, endTime)}`}
       >
         {/* Top resize handle - Larger touch target on mobile */}
         <div
@@ -180,6 +184,7 @@ export function TimeBlock({
             "truncate font-medium text-foreground",
             isCompact ? "text-xs" : "text-sm"
           )}>
+            {block.isDraft && <DraftTag />}
             {block.title}
           </p>
 

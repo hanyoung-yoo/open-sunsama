@@ -81,6 +81,8 @@ export const userPreferencesSchema = z.object({
     .optional(),
   dailyPlanningTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
   shutdownTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  /** The user's own reason chips (without "#"). */
+  reasonChips: z.array(z.string().trim().min(1).max(40)).max(20).optional(),
 });
 
 /**

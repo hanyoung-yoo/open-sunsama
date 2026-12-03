@@ -234,6 +234,15 @@ describe("processTaskReminderCheck", () => {
     );
     expect(q.sql).toContain('"completed_at" is null');
   });
+
+  it("skips draft blocks and won't-do tasks", async () => {
+    state.results = [[user({})], []];
+    await processTaskReminderCheck(job);
+    const q = whereSql(1);
+    expect(q.sql).toMatch(/"time_blocks"\."is_draft" = \$\d+/);
+    expect(q.params).toContain(false);
+    expect(q.sql).toContain('"wont_do_at" is null');
+  });
 });
 
 describe("processTaskEndCheck", () => {
@@ -266,6 +275,15 @@ describe("processTaskEndCheck", () => {
     expect(q.params).toContain("14:30");
     expect(q.params).toContain("2026-12-03");
     expect(q.sql).toContain('"completed_at" is null');
+  });
+
+  it("skips draft blocks and won't-do tasks", async () => {
+    state.results = [[{ userId: "u1", timezone: "Asia/Seoul" }], []];
+    await processTaskEndCheck(job);
+    const q = whereSql(1);
+    expect(q.sql).toMatch(/"time_blocks"\."is_draft" = \$\d+/);
+    expect(q.params).toContain(false);
+    expect(q.sql).toContain('"wont_do_at" is null');
   });
 });
 

@@ -191,6 +191,7 @@ function filtersToSearchParams(
       ? filters.channelIds.join(",")
       : undefined,
     archived: filters.archived,
+    wontDo: filters.wontDo,
     backlogFolderId: filters.backlogFolderId,
     timeHorizon: filters.timeHorizon,
     objectiveId: filters.objectiveId,

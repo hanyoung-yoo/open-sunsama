@@ -1,6 +1,7 @@
 import * as React from "react";
 import { format } from "date-fns";
-import { Trash2 } from "lucide-react";
+import { Check, Trash2 } from "lucide-react";
+import { useConfirmDraft } from "@/hooks/useMetacognition";
 import type { TimeBlock } from "@open-sunsama/types";
 import {
   useUpdateTimeBlock,
@@ -49,6 +50,7 @@ export function TimeBlockDetailSheet({
 
   const updateTimeBlock = useUpdateTimeBlock();
   const deleteTimeBlock = useDeleteTimeBlock();
+  const confirmDraft = useConfirmDraft();
 
   // Fetch associated task and subtasks if linked
   const { data: linkedTask } = useTask(timeBlock?.taskId ?? "");
@@ -247,7 +249,20 @@ export function TimeBlockDetailSheet({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end pt-3 border-t">
+        <div className="flex items-center justify-between gap-2 pt-3 border-t">
+          {timeBlock.isDraft ? (
+            <Button
+              size="sm"
+              className="h-7 text-xs"
+              disabled={confirmDraft.isPending}
+              onClick={() => confirmDraft.mutate(timeBlock.id, { onSuccess: () => onOpenChange(false) })}
+            >
+              <Check className="h-3.5 w-3.5" />
+              초안 확정
+            </Button>
+          ) : (
+            <span />
+          )}
           {showDeleteConfirm ? (
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">삭제할까요?</span>

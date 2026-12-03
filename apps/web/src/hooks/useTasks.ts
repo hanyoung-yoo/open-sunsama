@@ -11,6 +11,7 @@ import type {
   UpdateTaskInput,
   TaskFilterInput,
   ReorderTasksInput,
+  TimeBlock,
 } from "@open-sunsama/types";
 import { format } from "date-fns";
 import { getApi } from "@/lib/api";
@@ -19,6 +20,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { trackGoal } from "@/lib/analytics";
 import { taskKeys, timeBlockKeys } from "@/lib/query-keys";
+import { lateCompletionDetail } from "@/lib/late-completion";
+import { openReasonPrompt } from "@/lib/reason-prompt";
 
 /**
  * Write an authoritative task into every cache that can hold it: the detail
@@ -921,6 +924,26 @@ export function useCompleteTask() {
     onSuccess: (updatedTask, variables, context) => {
       if (variables.completed) trackGoal("complete_task");
       writeTaskToCaches(queryClient, updatedTask);
+
+      // Ran over its estimate or past its last block? Ask why, one tap.
+      if (variables.completed) {
+        try {
+          const blocks = queryClient
+            .getQueriesData<TimeBlock[]>({ queryKey: timeBlockKeys.lists() })
+            .flatMap(([, list]) => (Array.isArray(list) ? list : []));
+          const detail = lateCompletionDetail(updatedTask, blocks, new Date());
+          if (detail) {
+            openReasonPrompt({
+              kind: "late",
+              taskId: updatedTask.id,
+              title: updatedTask.title,
+              detail,
+            });
+          }
+        } catch {
+          // The prompt is a nicety; completion already succeeded.
+        }
+      }
 
       // Undo toggles completion back. When completing also moved the task to
       // today (movedFromDate set), undo restores its original planned day.
