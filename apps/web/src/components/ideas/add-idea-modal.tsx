@@ -31,14 +31,14 @@ export function AddIdeaModal({
         className="top-[18vh] max-w-xl translate-y-0 gap-0 overflow-visible rounded-xl border-border/40 bg-popover p-0 shadow-2xl [&>button]:hidden"
         aria-describedby={undefined}
       >
-        <DialogTitle className="sr-only">Add idea to {columnName}</DialogTitle>
+        <DialogTitle className="sr-only">{columnName}에 아이디어 추가</DialogTitle>
         {open && (
           <AddTaskComposer
             scheduledDate={null}
             showDate={false}
             showPosition={false}
-            placeholder="Idea…"
-            context={`Adding to ${columnName}`}
+            placeholder="아이디어…"
+            context={`${columnName}에 추가 중`}
             onDone={() => onOpenChange(false)}
             onSubmit={(values) => {
               void createIdea

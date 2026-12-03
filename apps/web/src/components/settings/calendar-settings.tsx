@@ -43,7 +43,7 @@ function WorkingHoursCard() {
   const handleStartChange = async (value: string) => {
     const hour = parseInt(value, 10);
     if (hour >= workEndHour) {
-      toast({ variant: "destructive", title: "Start time must be before end time" });
+      toast({ variant: "destructive", title: "시작 시간은 종료 시간보다 빨라야 해요" });
       return;
     }
     setIsSaving(true);
@@ -55,13 +55,13 @@ function WorkingHoursCard() {
       },
     });
     setIsSaving(false);
-    toast({ title: "Working hours updated" });
+    toast({ title: "근무 시간을 저장했어요" });
   };
 
   const handleEndChange = async (value: string) => {
     const hour = parseInt(value, 10);
     if (hour <= workStartHour) {
-      toast({ variant: "destructive", title: "End time must be after start time" });
+      toast({ variant: "destructive", title: "종료 시간은 시작 시간보다 늦어야 해요" });
       return;
     }
     setIsSaving(true);
@@ -73,7 +73,7 @@ function WorkingHoursCard() {
       },
     });
     setIsSaving(false);
-    toast({ title: "Working hours updated" });
+    toast({ title: "근무 시간을 저장했어요" });
   };
 
   return (
@@ -81,7 +81,7 @@ function WorkingHoursCard() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Clock className="h-5 w-5" />
-          Working Hours
+          근무 시간
         </CardTitle>
         <CardDescription>
           Set your working hours for auto-scheduling. Tasks will be scheduled within these hours when possible.
@@ -90,7 +90,7 @@ function WorkingHoursCard() {
       <CardContent>
         <div className="flex items-end gap-3">
           <div className="min-w-0 flex-1 space-y-2">
-            <Label>Start time</Label>
+            <Label>시작 시간</Label>
             <Select value={String(workStartHour)} onValueChange={handleStartChange} disabled={isSaving}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -104,9 +104,9 @@ function WorkingHoursCard() {
               </SelectContent>
             </Select>
           </div>
-          <span className="pb-2 text-muted-foreground">to</span>
+          <span className="pb-2 text-muted-foreground">~</span>
           <div className="min-w-0 flex-1 space-y-2">
-            <Label>End time</Label>
+            <Label>종료 시간</Label>
             <Select value={String(workEndHour)} onValueChange={handleEndChange} disabled={isSaving}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -153,14 +153,14 @@ function CalendarDisplayCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Calendar Display</CardTitle>
+        <CardTitle>캘린더 표시</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <Label htmlFor="show-declined-events">Show declined events</Label>
+            <Label htmlFor="show-declined-events">거절한 일정 표시</Label>
             <p className="text-sm text-muted-foreground">
-              Keep meetings you declined on your calendar, faded and struck through
+              거절한 회의를 흐리게, 취소선과 함께 캘린더에 남겨요
             </p>
           </div>
           <Switch
@@ -170,7 +170,7 @@ function CalendarDisplayCard() {
               savePreference(
                 "showDeclinedEvents",
                 checked,
-                checked ? "Declined events shown" : "Declined events hidden"
+                checked ? "거절한 일정을 표시해요" : "거절한 일정을 숨겨요"
               )
             }
             disabled={isSaving}
@@ -178,9 +178,9 @@ function CalendarDisplayCard() {
         </div>
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <Label htmlFor="show-projected-tasks">Show projected tasks</Label>
+            <Label htmlFor="show-projected-tasks">예정된 할 일 표시</Label>
             <p className="text-sm text-muted-foreground">
-              Draw dotted blocks on the board's calendar for tasks with no time block yet
+              아직 타임블록이 없는 할 일을 캘린더에 점선 블록으로 그려요
             </p>
           </div>
           <Switch
@@ -190,7 +190,7 @@ function CalendarDisplayCard() {
               savePreference(
                 "showProjectedTasks",
                 checked,
-                checked ? "Projected tasks shown" : "Projected tasks hidden"
+                checked ? "예정된 할 일을 표시해요" : "예정된 할 일을 숨겨요"
               )
             }
             disabled={isSaving}
@@ -198,9 +198,9 @@ function CalendarDisplayCard() {
         </div>
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <Label htmlFor="show-actual-time">Show actual time on calendar</Label>
+            <Label htmlFor="show-actual-time">캘린더에 실제 시간 표시</Label>
             <p className="text-sm text-muted-foreground">
-              Show when you worked on tasks, from their timers, next to your planned time blocks
+              타이머로 기록한 실제 작업 시간을 계획한 타임블록 옆에 보여줘요
             </p>
           </div>
           <Switch
@@ -210,7 +210,7 @@ function CalendarDisplayCard() {
               savePreference(
                 "showActualTime",
                 checked,
-                checked ? "Actual time shown" : "Actual time hidden"
+                checked ? "실제 시간을 표시해요" : "실제 시간을 숨겨요"
               )
             }
             disabled={isSaving}
@@ -286,15 +286,15 @@ export function CalendarSettings() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Calendar Integration</CardTitle>
+          <CardTitle>캘린더 연동</CardTitle>
           <CardDescription>
-            Connect your calendars to see events alongside tasks
+            캘린더를 연결해 할 일과 일정을 함께 보세요
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-center py-12">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            <span className="ml-2 text-sm text-muted-foreground">Loading...</span>
+            <span className="ml-2 text-sm text-muted-foreground">불러오는 중…</span>
           </div>
         </CardContent>
       </Card>
@@ -308,10 +308,9 @@ export function CalendarSettings() {
       <TaskCalendarSetting />
       <Card>
         <CardHeader>
-          <CardTitle>Calendar Integration</CardTitle>
+          <CardTitle>캘린더 연동</CardTitle>
           <CardDescription>
-            Connect your calendars to see events alongside tasks and avoid
-            double-booking
+            캘린더를 연결해 할 일과 일정을 함께 보고 일정 겹침을 피하세요
           </CardDescription>
         </CardHeader>
 
@@ -328,7 +327,7 @@ export function CalendarSettings() {
               ) : (
                 <GoogleIcon className="mr-2 h-4 w-4" />
               )}
-              Add Google Calendar
+              Google 캘린더 추가
             </Button>
             <Button 
               variant="outline" 
@@ -340,18 +339,18 @@ export function CalendarSettings() {
               ) : (
                 <OutlookIcon className="mr-2 h-4 w-4" />
               )}
-              Add Outlook
+              Outlook 추가
             </Button>
             <Button variant="outline" onClick={() => setICloudDialogOpen(true)}>
               <ICloudIcon className="mr-2 h-4 w-4" />
-              Add iCloud
+              iCloud 추가
             </Button>
           </div>
 
           {/* Connected accounts */}
           {accounts && accounts.length > 0 ? (
             <div className="space-y-4">
-              <h3 className="text-sm font-medium">Connected Accounts</h3>
+              <h3 className="text-sm font-medium">연결된 계정</h3>
               {accounts.map((account) => (
                 <AccountCard
                   key={account.id}
@@ -380,9 +379,9 @@ export function CalendarSettings() {
           ) : (
             <div className="rounded-lg border border-dashed p-8 text-center">
               <Plus className="mx-auto h-8 w-8 text-muted-foreground/50" />
-              <h3 className="mt-2 text-sm font-medium">No calendars connected</h3>
+              <h3 className="mt-2 text-sm font-medium">연결된 캘린더가 없어요</h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                Connect a calendar account to see your events alongside tasks
+                캘린더 계정을 연결하면 일정을 할 일과 함께 볼 수 있어요
               </p>
             </div>
           )}

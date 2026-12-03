@@ -51,9 +51,9 @@ export function ChannelSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Channels</CardTitle>
+        <CardTitle>채널</CardTitle>
         <CardDescription>
-          Group tasks by area of life or work. A channel&apos;s color shows on cards and calendar blocks.
+          할 일을 삶이나 업무 영역별로 묶어요. 채널 색은 카드와 캘린더 블록에 표시돼요.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -67,18 +67,18 @@ export function ChannelSettings() {
           <Input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="New channel name"
-            aria-label="New channel name"
+            placeholder="새 채널 이름"
+            aria-label="새 채널 이름"
             maxLength={80}
           />
           <Button type="submit" disabled={!name.trim() || create.isPending}>
             <Plus className="mr-1 h-4 w-4" />
-            Add
+            추가
           </Button>
         </form>
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p className="text-sm text-muted-foreground">불러오는 중…</p>
         ) : (
           <ul className="divide-y divide-border/60 rounded-md border border-border/60">
             {active.map((c, i) => (
@@ -96,7 +96,7 @@ export function ChannelSettings() {
         {archived.length > 0 && (
           <div>
             <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Archived
+              보관됨
             </h4>
             <ul className="divide-y divide-border/60 rounded-md border border-border/60">
               {archived.map((c) => (
@@ -136,7 +136,7 @@ function ChannelRowEditor({
 
   return (
     <li className={cn("flex flex-wrap items-center gap-2 px-3 py-2", channel.archived && "opacity-60")}>
-      <div className="flex items-center gap-1" role="group" aria-label={`Color for ${channel.name}`}>
+      <div className="flex items-center gap-1" role="group" aria-label={`${channel.name} 색상`}>
         {CHANNEL_COLORS.map((color) => (
           <button
             key={color}
@@ -158,7 +158,7 @@ function ChannelRowEditor({
         disabled={isDefault}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() && name.trim() !== channel.name && save({ name: name.trim() })}
-        aria-label={`Name of ${channel.name}`}
+        aria-label={`${channel.name} 이름`}
         className="h-8 min-w-[8rem] flex-1"
         maxLength={80}
       />
@@ -166,17 +166,17 @@ function ChannelRowEditor({
         value={category}
         onChange={(e) => setCategory(e.target.value)}
         onBlur={() => category.trim() !== (channel.category ?? "") && save({ category: category.trim() || null })}
-        placeholder="Category"
-        aria-label={`Category of ${channel.name}`}
+        placeholder="카테고리"
+        aria-label={`${channel.name} 카테고리`}
         className="h-8 w-32"
         maxLength={80}
       />
       {!channel.archived && (
         <>
-          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={!canUp} onClick={() => onMove(-1)} aria-label="Move up">
+          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={!canUp} onClick={() => onMove(-1)} aria-label="위로 이동">
             <ArrowUp className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={!canDown} onClick={() => onMove(1)} aria-label="Move down">
+          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={!canDown} onClick={() => onMove(1)} aria-label="아래로 이동">
             <ArrowDown className="h-4 w-4" />
           </Button>
         </>
@@ -187,7 +187,7 @@ function ChannelRowEditor({
             variant="ghost"
             size="icon"
             className="h-8 w-8"
-            aria-label={channel.archived ? "Restore channel" : "Archive channel"}
+            aria-label={channel.archived ? "채널 복원" : "채널 보관"}
             onClick={() => update.mutate({ id: channel.id, data: { archived: !channel.archived } })}
           >
             {channel.archived ? <ArchiveRestore className="h-4 w-4" /> : <Archive className="h-4 w-4" />}
@@ -196,9 +196,9 @@ function ChannelRowEditor({
             variant="ghost"
             size="icon"
             className="h-8 w-8 text-destructive"
-            aria-label="Delete channel"
+            aria-label="채널 삭제"
             onClick={() => {
-              if (window.confirm(`Delete #${channel.name}? Its tasks keep existing without a channel.`)) {
+              if (window.confirm(`#${channel.name} 채널을 삭제할까요? 속한 할 일은 채널 없이 남아요.`)) {
                 remove.mutate(channel.id);
               }
             }}

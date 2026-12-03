@@ -69,10 +69,9 @@ export function RoutinesSettings() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold">Routines</h2>
+        <h2 className="text-lg font-semibold">루틴</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your recurring tasks. Create a routine by right-clicking any
-          task and selecting "Repeat..."
+          반복되는 할 일을 관리해요. 할 일을 우클릭하고 "반복…"을 선택하면 루틴을 만들 수 있어요.
         </p>
       </div>
 
@@ -80,7 +79,7 @@ export function RoutinesSettings() {
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search routines..."
+          placeholder="루틴 검색…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9"
@@ -100,7 +99,7 @@ export function RoutinesSettings() {
       ) : seriesList.length === 0 ? (
         <div className="text-center py-8 border border-dashed rounded-lg">
           <Repeat className="h-8 w-8 text-muted-foreground/50 mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">No routines yet</p>
+          <p className="text-sm text-muted-foreground">루틴이 아직 없어요</p>
         </div>
       ) : (
         <div className="space-y-2">
@@ -121,13 +120,13 @@ export function RoutinesSettings() {
           <DialogHeader>
             <DialogTitle>
               {confirmAction?.type === "stop"
-                ? "Stop repeating?"
-                : "Stop and delete?"}
+                ? "반복을 멈출까요?"
+                : "멈추고 삭제할까요?"}
             </DialogTitle>
             <DialogDescription>
               {confirmAction?.type === "stop"
-                ? `"${confirmAction.series.title}" will stop repeating. Existing instances will be kept.`
-                : `"${confirmAction?.series.title}" will stop repeating and all incomplete instances will be deleted.`}
+                ? `"${confirmAction.series.title}" 반복을 멈춰요. 이미 만들어진 할 일은 남아요.`
+                : `"${confirmAction?.series.title}" 반복을 멈추고 완료하지 않은 할 일을 모두 삭제해요.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -135,7 +134,7 @@ export function RoutinesSettings() {
               variant="outline"
               onClick={() => setConfirmDialogOpen(false)}
             >
-              Cancel
+              취소
             </Button>
             <Button
               onClick={handleConfirmAction}
@@ -185,13 +184,13 @@ function RoutineRow({ series, onStop, onDelete }: RoutineRowProps) {
         <h3 className="font-medium text-sm truncate">{series.title}</h3>
         <p className="text-xs text-muted-foreground">
           {scheduleDesc}
-          {formattedTime && ` · at ~${formattedTime}`}
+          {formattedTime && ` · ${formattedTime}경`}
         </p>
       </div>
 
       <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
         <div className="text-right hidden sm:block">
-          <div className="text-muted-foreground/70">Started</div>
+          <div className="text-muted-foreground/70">시작일</div>
           <div className="font-medium text-foreground">
             {format(startDate, "yyyy년 M월 d일")}
           </div>
@@ -199,7 +198,7 @@ function RoutineRow({ series, onStop, onDelete }: RoutineRowProps) {
 
         {series.instanceCount !== undefined && (
           <div className="text-right hidden sm:block">
-            <div className="text-muted-foreground/70">Instances</div>
+            <div className="text-muted-foreground/70">생성된 할 일</div>
             <div className="font-medium text-foreground">
               {series.instanceCount}
             </div>
@@ -215,7 +214,7 @@ function RoutineRow({ series, onStop, onDelete }: RoutineRowProps) {
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuItem onSelect={onStop}>
               <Square className="mr-2 h-4 w-4" />
-              Stop repeating
+              반복 멈추기
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -223,7 +222,7 @@ function RoutineRow({ series, onStop, onDelete }: RoutineRowProps) {
               className="text-destructive focus:text-destructive"
             >
               <Trash2 className="mr-2 h-4 w-4" />
-              Stop and delete
+              멈추고 삭제
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

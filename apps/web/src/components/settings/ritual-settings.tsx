@@ -17,7 +17,7 @@ export function RitualSettings() {
   const save = (patch: Partial<UserPreferences>) => {
     const merged: UserPreferences = { ...DEFAULT_PREFERENCES, ...(prefs ?? {}), ...patch };
     void updateUser({ preferences: merged }).catch(() =>
-      toast({ title: "Couldn't save settings", variant: "destructive" })
+      toast({ title: "설정을 저장하지 못했어요", variant: "destructive" })
     );
   };
 
@@ -49,14 +49,14 @@ export function RitualSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Planning &amp; shutdown</CardTitle>
+        <CardTitle>하루 계획·마무리</CardTitle>
         <CardDescription>
-          Limits and times used by the daily planning and shutdown rituals.
+          하루 계획과 하루 마무리 루틴에 쓰는 한도와 시간이에요.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <label className="flex items-center justify-between gap-4 text-sm">
-          <span>Workload limit per day (hours)</span>
+          <span>하루 업무량 한도(시간)</span>
           <Input
             type="number"
             min={0.5}
@@ -69,12 +69,12 @@ export function RitualSettings() {
               const mins = Math.round(Number(e.target.value) * 60);
               if (mins >= 30 && mins <= 1440 && mins !== prefs?.workloadThresholdMins) save({ workloadThresholdMins: mins });
             }}
-            aria-label="Workload limit per day in hours"
+            aria-label="하루 업무량 한도(시간)"
           />
         </label>
 
         <div>
-          <p className="mb-2 text-sm">Working hours</p>
+          <p className="mb-2 text-sm">근무 시간</p>
           <ul className="space-y-1.5">
             {DAYS.map((name, i) => {
               const h = dayHours(i);
@@ -85,18 +85,18 @@ export function RitualSettings() {
                       type="checkbox"
                       checked={!!h}
                       onChange={(e) => setDay(i, e.target.checked ? DEFAULT_HOURS : null)}
-                      aria-label={`Work on ${name}`}
+                      aria-label={`${name} 근무`}
                     />
                     {name}
                   </label>
                   {h ? (
                     <>
-                      <Input type="time" className="h-8 w-28" value={h.start} onChange={(e) => e.target.value && setDay(i, { ...h, start: e.target.value })} aria-label={`${name} start`} />
-                      <span className="text-muted-foreground">to</span>
-                      <Input type="time" className="h-8 w-28" value={h.end} onChange={(e) => e.target.value && setDay(i, { ...h, end: e.target.value })} aria-label={`${name} end`} />
+                      <Input type="time" className="h-8 w-28" value={h.start} onChange={(e) => e.target.value && setDay(i, { ...h, start: e.target.value })} aria-label={`${name} 시작`} />
+                      <span className="text-muted-foreground">~</span>
+                      <Input type="time" className="h-8 w-28" value={h.end} onChange={(e) => e.target.value && setDay(i, { ...h, end: e.target.value })} aria-label={`${name} 종료`} />
                     </>
                   ) : (
-                    <span className="text-muted-foreground">Off</span>
+                    <span className="text-muted-foreground">쉬는 날</span>
                   )}
                 </li>
               );
@@ -105,8 +105,8 @@ export function RitualSettings() {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <TimeField label="Daily planning reminder" value={prefs?.dailyPlanningTime ?? "09:00"} onChange={(v) => save({ dailyPlanningTime: v })} />
-          <TimeField label="Shutdown time" value={prefs?.shutdownTime ?? "17:30"} onChange={(v) => save({ shutdownTime: v })} />
+          <TimeField label="하루 계획 알림 시간" value={prefs?.dailyPlanningTime ?? "09:00"} onChange={(v) => save({ dailyPlanningTime: v })} />
+          <TimeField label="하루 마무리 시간" value={prefs?.shutdownTime ?? "17:30"} onChange={(v) => save({ shutdownTime: v })} />
         </div>
       </CardContent>
     </Card>

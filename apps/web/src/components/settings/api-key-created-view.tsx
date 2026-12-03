@@ -33,15 +33,15 @@ export function ApiKeyCreatedView({
       await navigator.clipboard.writeText(createdKey.key);
       setCopied(true);
       toast({
-        title: "Copied!",
-        description: "API key copied to clipboard",
+        title: "복사했어요!",
+        description: "API 키를 클립보드에 복사했어요",
       });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       toast({
         variant: "destructive",
-        title: "Copy failed",
-        description: "Could not copy to clipboard",
+        title: "복사에 실패했어요",
+        description: "클립보드에 복사할 수 없어요",
       });
     }
   };
@@ -55,7 +55,7 @@ export function ApiKeyCreatedView({
               <Key className="h-5 w-5 text-green-500" />
             </div>
             <div>
-              <DialogTitle>API Key Created</DialogTitle>
+              <DialogTitle>API 키를 만들었어요</DialogTitle>
               <DialogDescription>
                 {createdKey.apiKey.name}
               </DialogDescription>
@@ -69,18 +69,17 @@ export function ApiKeyCreatedView({
               <AlertTriangle className="mt-0.5 h-4 w-4 text-yellow-500" />
               <div>
                 <p className="text-sm font-medium text-yellow-500">
-                  Copy your API key now
+                  지금 API 키를 복사하세요
                 </p>
                 <p className="text-xs text-yellow-500/80">
-                  This is the only time you'll see this key. Store it securely - 
-                  you won't be able to retrieve it later.
+                  이 키는 지금만 볼 수 있어요. 안전한 곳에 보관하세요. 나중에는 다시 확인할 수 없어요.
                 </p>
               </div>
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label>Your API Key</Label>
+            <Label>내 API 키</Label>
             <div className="flex gap-2">
               <div className="relative flex-1">
                 <Input
@@ -104,14 +103,14 @@ export function ApiKeyCreatedView({
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}
-                <span className="sr-only">Copy</span>
+                <span className="sr-only">복사</span>
               </Button>
             </div>
           </div>
         </div>
 
         <DialogFooter>
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>완료</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

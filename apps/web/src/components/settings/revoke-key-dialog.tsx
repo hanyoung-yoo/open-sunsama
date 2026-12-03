@@ -38,9 +38,9 @@ export function RevokeKeyDialog({
               <AlertTriangle className="h-5 w-5 text-destructive" />
             </div>
             <div>
-              <DialogTitle>Revoke API Key</DialogTitle>
+              <DialogTitle>API 키 폐기</DialogTitle>
               <DialogDescription>
-                This action cannot be undone
+                되돌릴 수 없어요
               </DialogDescription>
             </div>
           </div>
@@ -48,8 +48,7 @@ export function RevokeKeyDialog({
 
         <div className="space-y-4 py-4">
           <p className="text-sm text-muted-foreground">
-            Are you sure you want to revoke this API key? Any applications or
-            services using this key will immediately lose access.
+            이 API 키를 폐기할까요? 이 키를 쓰는 앱과 서비스는 즉시 접근할 수 없게 돼요.
           </p>
 
           {apiKey && (
@@ -63,11 +62,10 @@ export function RevokeKeyDialog({
 
           <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3">
             <p className="text-sm font-medium text-destructive">
-              Warning: This action is permanent
+              주의: 되돌릴 수 없어요
             </p>
             <p className="text-xs text-destructive/80">
-              Once revoked, this key cannot be reactivated. You will need to
-              create a new key and update all applications using this key.
+              폐기한 키는 다시 활성화할 수 없어요. 새 키를 만들고 이 키를 쓰던 앱을 모두 업데이트해야 해요.
             </p>
           </div>
         </div>
@@ -78,7 +76,7 @@ export function RevokeKeyDialog({
             onClick={() => onOpenChange(false)}
             disabled={isLoading}
           >
-            Cancel
+            취소
           </Button>
           <Button
             variant="destructive"
@@ -86,7 +84,7 @@ export function RevokeKeyDialog({
             disabled={isLoading}
           >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Revoke Key
+            키 폐기
           </Button>
         </DialogFooter>
       </DialogContent>

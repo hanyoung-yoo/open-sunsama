@@ -27,8 +27,8 @@ export function ApiKeyCard({ apiKey, onRevoke }: ApiKeyCardProps) {
   const isActive = !isExpired;
 
   const formatLastUsed = (date: Date | null) => {
-    if (!date) return "Never used";
-    return `Last used ${formatDistanceToNow(new Date(date), { addSuffix: true })}`;
+    if (!date) return "사용 기록 없음";
+    return `마지막 사용 ${formatDistanceToNow(new Date(date), { addSuffix: true })}`;
   };
 
   const formatCreatedDate = (date: Date) => {
@@ -46,9 +46,9 @@ export function ApiKeyCard({ apiKey, onRevoke }: ApiKeyCardProps) {
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{apiKey.name}</span>
               {isActive ? (
-                <Badge variant="success">Active</Badge>
+                <Badge variant="success">활성</Badge>
               ) : (
-                <Badge variant="warning">Expired</Badge>
+                <Badge variant="warning">만료됨</Badge>
               )}
             </div>
             {/* Stack the prefix above the dates so they don't cram onto one
@@ -58,7 +58,7 @@ export function ApiKeyCard({ apiKey, onRevoke }: ApiKeyCardProps) {
                 {apiKey.keyPrefix}...
               </code>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span>Created {formatCreatedDate(apiKey.createdAt)}</span>
+                <span>생성 {formatCreatedDate(apiKey.createdAt)}</span>
                 <span className="text-muted-foreground/40">·</span>
                 <span>{formatLastUsed(apiKey.lastUsedAt)}</span>
               </div>
@@ -81,7 +81,7 @@ export function ApiKeyCard({ apiKey, onRevoke }: ApiKeyCardProps) {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon">
                   <MoreVertical className="h-4 w-4" />
-                  <span className="sr-only">More options</span>
+                  <span className="sr-only">더보기</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -90,7 +90,7 @@ export function ApiKeyCard({ apiKey, onRevoke }: ApiKeyCardProps) {
                   onClick={() => onRevoke(apiKey)}
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Revoke Key
+                  키 폐기
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

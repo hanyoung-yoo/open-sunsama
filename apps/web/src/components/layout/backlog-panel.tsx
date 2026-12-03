@@ -183,7 +183,7 @@ export function BacklogPanel({ className }: { className?: string }) {
   return (
     <div
       ref={setNodeRef}
-      aria-label="Backlog"
+      aria-label="백로그"
       className={cn(
         "relative flex h-full flex-col",
         isOver && "ring-1 ring-inset ring-primary/30",
@@ -196,7 +196,7 @@ export function BacklogPanel({ className }: { className?: string }) {
       {/* Header */}
       <div className="flex h-12 flex-shrink-0 items-center justify-between px-3">
         <div className="flex items-center gap-1.5">
-          <span className="text-sm font-semibold">Backlog</span>
+          <span className="text-sm font-semibold">백로그</span>
           {pendingTasks.length > 0 && (
             <span className="text-xs text-muted-foreground">
               {pendingTasks.length}
@@ -295,10 +295,10 @@ export function BacklogPanel({ className }: { className?: string }) {
           ) : pendingTasks.length === 0 && completedTasks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <p className="text-sm text-muted-foreground">
-                No unscheduled tasks
+                배정되지 않은 할 일이 없어요
               </p>
               <p className="text-xs text-muted-foreground/70 mt-1">
-                Drag a card here to take it off its day
+                카드를 여기로 끌어오면 날짜에서 빼요
               </p>
             </div>
           ) : (

@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui";
 
 const THEME_MODES: { id: ThemeMode; label: string; icon: React.ElementType }[] = [
-  { id: "system", label: "System", icon: Monitor },
-  { id: "light", label: "Light", icon: Sun },
-  { id: "dark", label: "Dark", icon: Moon },
+  { id: "system", label: "시스템", icon: Monitor },
+  { id: "light", label: "라이트", icon: Sun },
+  { id: "dark", label: "다크", icon: Moon },
 ];
 
 export function AppearanceSettings() {
@@ -18,15 +18,15 @@ export function AppearanceSettings() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h2 className="text-lg font-semibold">Appearance</h2>
+        <h2 className="text-lg font-semibold">화면</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Customize the look and feel of your workspace
+          작업 공간의 모양을 바꿔요
         </p>
       </div>
 
       {/* Theme Mode - Segmented Control */}
       <div className="space-y-3">
-        <Label className="text-sm font-medium">Theme</Label>
+        <Label className="text-sm font-medium">테마</Label>
         <div className="inline-flex items-center rounded-lg border border-border bg-muted/30 p-1">
           {THEME_MODES.map((mode) => {
             const Icon = mode.icon;
@@ -52,7 +52,7 @@ export function AppearanceSettings() {
 
       {/* Color Themes - Grid Picker */}
       <div className="space-y-3">
-        <Label className="text-sm font-medium">Accent Color</Label>
+        <Label className="text-sm font-medium">강조 색상</Label>
         <div className="grid grid-cols-4 gap-3">
           {COLOR_THEMES.map((theme) => {
             const isActive = colorTheme === theme.id;
@@ -101,7 +101,7 @@ export function AppearanceSettings() {
 
       {/* Font Family */}
       <div className="space-y-3">
-        <Label className="text-sm font-medium">Font</Label>
+        <Label className="text-sm font-medium">글꼴</Label>
         <div className="space-y-2">
           {FONT_OPTIONS.map((font) => {
             const isActive = fontFamily === font.id;

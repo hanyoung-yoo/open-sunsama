@@ -97,7 +97,7 @@ export function TaskAttachments({ taskId }: TaskAttachmentsProps) {
           next.set(file.name, {
             progress: 0,
             status: "error",
-            error: err instanceof Error ? err.message : "Upload failed",
+            error: err instanceof Error ? err.message : "업로드하지 못했어요",
           });
           return next;
         });

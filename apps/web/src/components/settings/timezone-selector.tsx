@@ -51,11 +51,11 @@ export function TimezoneSelector({
           role="combobox"
           aria-expanded={open}
           aria-controls="timezone-options"
-          aria-label="Timezone"
+          aria-label="시간대"
           disabled={disabled}
           className="h-10 w-full justify-between px-3 font-normal"
         >
-          <span className="truncate">{value || "Select a timezone"}</span>
+          <span className="truncate">{value || "시간대 선택"}</span>
           <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -69,18 +69,18 @@ export function TimezoneSelector({
             ref={searchRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search timezones..."
+            placeholder="시간대 검색…"
             role="combobox"
             aria-controls="timezone-options"
             aria-expanded={open}
-            aria-label="Search timezones"
+            aria-label="시간대 검색"
             className="h-9 pl-9"
           />
         </div>
         <div
           id="timezone-options"
           role="listbox"
-          aria-label="Timezones"
+          aria-label="시간대 목록"
           className="mt-2 max-h-64 overflow-y-auto"
         >
           {filteredTimezones.length > 0 ? (
@@ -110,7 +110,7 @@ export function TimezoneSelector({
             ))
           ) : (
             <p className="px-2 py-4 text-center text-sm text-muted-foreground">
-              No timezone found.
+              시간대를 찾을 수 없어요.
             </p>
           )}
         </div>

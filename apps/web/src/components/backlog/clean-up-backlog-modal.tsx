@@ -382,7 +382,7 @@ function CleanUpBacklogBody({ onClose }: { onClose: () => void }) {
       <DialogFooter className="flex-row items-center gap-2 border-t px-5 py-3 sm:justify-end">
         <div className="flex-1" />
         <Button variant="outline" onClick={onClose}>
-          Cancel
+          취소
         </Button>
         <Button
           variant="destructive"

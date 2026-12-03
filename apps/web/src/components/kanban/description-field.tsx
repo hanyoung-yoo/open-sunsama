@@ -48,7 +48,7 @@ export function DescriptionField({
           {description ? (
             <HtmlContent html={description} />
           ) : (
-            <span className="text-sm">Notes...</span>
+            <span className="text-sm">메모…</span>
           )}
         </div>
       )}

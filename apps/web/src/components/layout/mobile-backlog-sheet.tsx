@@ -88,7 +88,7 @@ export function MobileBacklogSheet({ trigger, onTaskClick }: MobileBacklogSheetP
       style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
       <InboxIcon className="h-4 w-4" />
-      <span>Backlog</span>
+      <span>백로그</span>
       {/* Badge - subtle inline style */}
       {backlogTasks.length > 0 && (
         <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-muted px-1.5 text-xs font-medium text-muted-foreground">

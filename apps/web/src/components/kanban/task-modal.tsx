@@ -774,7 +774,7 @@ export function TaskModal({
     isTimerRunning ? (
       <div className="flex flex-col items-center gap-1">
         <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground/70">
-          Actual
+          실제
         </span>
         <span
           className={cn(

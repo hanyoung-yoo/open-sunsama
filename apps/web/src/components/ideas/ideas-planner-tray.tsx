@@ -39,19 +39,19 @@ export function IdeasPlannerTray() {
     disabled: !column,
   });
   return (
-    <section aria-label="Ideas tray" className="flex h-full min-h-0 flex-col">
+    <section aria-label="아이디어 트레이" className="flex h-full min-h-0 flex-col">
       <header className="flex h-12 shrink-0 items-center gap-1 px-3">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              aria-label="Choose ideas board"
+              aria-label="아이디어 보드 선택"
               className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-sm font-medium hover:bg-accent"
             >
               <Lightbulb
                 className="h-4 w-4 shrink-0"
                 style={{ color: board?.color }}
               />
-              <span className="truncate">{board?.name ?? "Ideas"}</span>
+              <span className="truncate">{board?.name ?? "아이디어"}</span>
               <ChevronDown className="h-3 w-3 shrink-0 text-muted-foreground" />
             </button>
           </DropdownMenuTrigger>
@@ -73,8 +73,8 @@ export function IdeasPlannerTray() {
         <Link
           to="/app/ideas"
           search={{ board: board?.id } as never}
-          aria-label="Open ideas board"
-          title="Open ideas board"
+          aria-label="아이디어 보드 열기"
+          title="아이디어 보드 열기"
           className="rounded-md p-1.5 text-muted-foreground hover:bg-accent"
         >
           <ArrowUpRight className="h-4 w-4" />
@@ -84,7 +84,7 @@ export function IdeasPlannerTray() {
         <>
           <div
             role="tablist"
-            aria-label="Idea columns"
+            aria-label="아이디어 열"
             className="flex shrink-0 gap-1 overflow-x-auto px-3 pb-2"
           >
             {columns.map((c) => (
@@ -139,7 +139,7 @@ export function IdeasPlannerTray() {
             )}
           >
             {isOver && active?.data.current?.task && (
-              <p className="px-3 pt-2 text-xs text-primary">Save linked idea</p>
+              <p className="px-3 pt-2 text-xs text-primary">연결된 아이디어 저장</p>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto p-2">
               <SortableContext
@@ -159,7 +159,7 @@ export function IdeasPlannerTray() {
               </SortableContext>
               {!cards.length && (
                 <p className="px-3 py-8 text-center text-xs text-muted-foreground">
-                  Ideas for {column.name.toLowerCase()} go here.
+                  {column.name} 아이디어가 여기에 들어가요.
                 </p>
               )}
             </div>
@@ -168,7 +168,7 @@ export function IdeasPlannerTray() {
               className="flex items-center gap-2 rounded-b-xl px-3 py-2.5 text-xs text-muted-foreground hover:text-foreground"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add idea
+              아이디어 추가
             </button>
           </div>
           <AddIdeaModal
@@ -181,11 +181,10 @@ export function IdeasPlannerTray() {
         </>
       ) : (
         <div className="p-4 text-sm text-muted-foreground">
-          Create a board in{" "}
           <Link to="/app/ideas" className="text-primary underline">
-            Ideas
-          </Link>{" "}
-          to collect and plan your next tasks.
+            아이디어
+          </Link>
+          에서 보드를 만들면 다음 할 일을 모아 계획할 수 있어요.
         </div>
       )}
     </section>

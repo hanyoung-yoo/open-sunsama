@@ -81,19 +81,19 @@ export function DesktopSettings() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h2 className="text-lg font-semibold">Desktop App</h2>
+        <h2 className="text-lg font-semibold">데스크톱 앱</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Download the native desktop app for a faster experience
+          데스크톱 앱을 설치하면 더 빠르게 쓸 수 있어요
         </p>
       </div>
 
       {/* Features */}
       <div className="grid grid-cols-2 gap-3">
         {[
-          { title: "Global Hotkeys", desc: "Quick capture from anywhere" },
-          { title: "System Tray", desc: "Always accessible" },
-          { title: "Native Notifications", desc: "Never miss a reminder" },
-          { title: "Offline Support", desc: "Work without internet" },
+          { title: "전역 단축키", desc: "어디서나 빠르게 추가" },
+          { title: "시스템 트레이", desc: "언제든 열기" },
+          { title: "기본 알림", desc: "알림을 놓치지 않아요" },
+          { title: "오프라인 지원", desc: "인터넷 없이도 사용" },
         ].map((feature) => (
           <div key={feature.title} className="flex items-start gap-2 p-3 rounded-lg bg-muted/30 border border-border/40">
             <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 shrink-0" />
@@ -112,7 +112,7 @@ export function DesktopSettings() {
         <div className="p-4 rounded-lg border border-primary/30 bg-primary/5">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium">Recommended for your system</p>
+              <p className="text-sm font-medium">내 기기에 추천</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {PLATFORMS.find(p => p.key === detectedPlatform)?.name} • v{detectedRelease.version} • {formatFileSize(detectedRelease.fileSize)}
               </p>
@@ -120,7 +120,7 @@ export function DesktopSettings() {
             <Button asChild>
               <a href={detectedRelease.downloadUrl} download>
                 <Download className="h-4 w-4" />
-                Download
+                다운로드
               </a>
             </Button>
           </div>
@@ -129,7 +129,7 @@ export function DesktopSettings() {
 
       {/* All Platforms */}
       <div className="space-y-3">
-        <p className="text-sm font-medium">All Platforms</p>
+        <p className="text-sm font-medium">모든 플랫폼</p>
         <div className="space-y-2">
           {PLATFORMS.map((platform) => {
             const Icon = platform.icon;
@@ -165,12 +165,12 @@ export function DesktopSettings() {
                   <Button variant={isDetected ? "default" : "outline"} size="sm" asChild>
                     <a href={release.downloadUrl} download>
                       <Download className="h-3.5 w-3.5" />
-                      Download
+                      다운로드
                     </a>
                   </Button>
                 ) : (
                   <Button variant="outline" size="sm" disabled>
-                    Coming soon
+                    준비 중
                   </Button>
                 )}
               </div>
@@ -187,7 +187,7 @@ export function DesktopSettings() {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 text-sm text-primary hover:underline"
         >
-          View all releases & changelog
+          전체 릴리스·변경 내역 보기
           <ExternalLink className="h-3.5 w-3.5" />
         </a>
       </div>

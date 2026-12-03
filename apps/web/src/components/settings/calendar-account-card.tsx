@@ -28,7 +28,7 @@ import { PROVIDER_CONFIG } from "./calendar-provider-icons";
  * Format a date string for display as "last synced" time
  */
 function formatSyncTime(dateString: string | null): string {
-  if (!dateString) return "Never";
+  if (!dateString) return "없음";
   
   const date = new Date(dateString);
   const now = new Date();
@@ -37,12 +37,12 @@ function formatSyncTime(dateString: string | null): string {
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHours < 24) return `${diffHours}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return "방금";
+  if (diffMins < 60) return `${diffMins}분 전`;
+  if (diffHours < 24) return `${diffHours}시간 전`;
+  if (diffDays < 7) return `${diffDays}일 전`;
   
-  return date.toLocaleDateString();
+  return date.toLocaleDateString("ko-KR");
 }
 
 /**
@@ -61,7 +61,7 @@ export function SyncStatusBadge({
     return (
       <Badge variant="secondary" className="gap-1">
         <Loader2 className="h-3 w-3 animate-spin" />
-        Syncing
+        동기화 중
       </Badge>
     );
   }
@@ -70,7 +70,7 @@ export function SyncStatusBadge({
     return (
       <Badge variant="destructive" className="gap-1" title={syncError || undefined}>
         <AlertCircle className="h-3 w-3" />
-        Error
+        오류
       </Badge>
     );
   }
@@ -139,7 +139,7 @@ export function CalendarItem({
         </span>
         {calendar.isReadOnly && (
           <span
-            title="Read-only calendar"
+            title="읽기 전용 캘린더"
             className="inline-flex shrink-0 items-center text-muted-foreground/60"
           >
             <Lock className="h-3.5 w-3.5" aria-label="Read-only" />
@@ -149,14 +149,14 @@ export function CalendarItem({
 
       <div className="flex shrink-0 items-center gap-1.5">
         <select
-          aria-label={`Default channel for ${calendar.name}`}
-          title="Events from this calendar belong to this channel"
+          aria-label={`${calendar.name}의 기본 채널`}
+          title="이 캘린더의 일정은 이 채널에 속해요"
           value={calendar.defaultChannelId ?? ""}
           disabled={isUpdating}
           onChange={(e) => onSetChannel(e.target.value || null)}
           className="h-7 max-w-[7rem] rounded-md border border-transparent bg-transparent px-1 text-xs text-muted-foreground hover:border-border focus:outline-hidden"
         >
-          <option value="">No channel</option>
+          <option value="">채널 없음</option>
           {channels.map((c) => (
             <option key={c.id} value={c.id}>
               #{c.name}
@@ -179,12 +179,12 @@ export function CalendarItem({
           )}
           title={
             calendar.isReadOnly
-              ? "Read-only calendars can't be a default for new events"
-              : "Set as default for new events"
+              ? "읽기 전용 캘린더는 새 일정의 기본값으로 쓸 수 없어요"
+              : "새 일정의 기본 캘린더로 설정"
           }
         >
           {defaultForEvents && <CheckCircle2 className="h-3 w-3" />}
-          Events
+          일정
         </button>
         <button
           type="button"
@@ -198,10 +198,10 @@ export function CalendarItem({
             (!calendar.isEnabled || isUpdating || calendar.isReadOnly) &&
               "cursor-not-allowed opacity-50"
           )}
-          title="Set as default for tasks"
+          title="새 할 일의 기본 캘린더로 설정"
         >
           {defaultForTasks && <CheckCircle2 className="h-3 w-3" />}
-          Tasks
+          할 일
         </button>
       </div>
     </div>
@@ -290,7 +290,7 @@ export function AccountCard({
             size="sm"
             onClick={onSync}
             disabled={isSyncing || account.syncStatus === "syncing"}
-            title="Sync now"
+            title="지금 동기화"
           >
             <RefreshCw
               className={cn("h-4 w-4", isSyncing && "animate-spin")}
@@ -298,7 +298,7 @@ export function AccountCard({
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" title="More options">
+              <Button variant="ghost" size="sm" title="더보기">
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -308,14 +308,14 @@ export function AccountCard({
                 disabled={isSyncing || account.syncStatus === "syncing"}
               >
                 <RotateCcw className="mr-2 h-4 w-4" />
-                Reset & re-sync
+                초기화 후 다시 동기화
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={onRemove}
                 className="text-destructive focus:text-destructive"
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                Disconnect account
+                계정 연결 해제
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -329,15 +329,15 @@ export function AccountCard({
           account.syncStatus === "syncing" || isSyncing ? (
             <div className="flex items-center justify-center gap-2 py-4">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">Syncing calendars...</span>
+              <span className="text-sm text-muted-foreground">캘린더 동기화 중…</span>
             </div>
           ) : !account.lastSyncedAt ? (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              Click sync to fetch calendars
+              동기화를 눌러 캘린더를 불러오세요
             </p>
           ) : (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              No calendars found
+              캘린더가 없어요
             </p>
           )
         ) : (

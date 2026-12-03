@@ -95,7 +95,7 @@ export function IdeaEditDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-lg gap-0 overflow-hidden p-0">
-        <DialogTitle className="sr-only">Edit idea</DialogTitle>
+        <DialogTitle className="sr-only">아이디어 수정</DialogTitle>
 
         {/* Header: checkbox + title */}
         <div className="flex items-start gap-3 px-5 pb-3 pt-5">
@@ -124,7 +124,7 @@ export function IdeaEditDialog({
               }
             }}
             rows={1}
-            placeholder="Idea title"
+            placeholder="아이디어 제목"
             className={cn(
               "mt-0.5 min-w-0 flex-1 resize-none border-none bg-transparent p-0 pr-6 text-lg font-semibold outline-hidden focus:ring-0",
               isCompleted && "text-muted-foreground line-through"
@@ -172,7 +172,7 @@ export function IdeaEditDialog({
               >
                 <Clock className="h-3.5 w-3.5" />
                 <span>
-                  {formatTimeDisplayCompact(idea.estimatedMins) || "Estimate"}
+                  {formatTimeDisplayCompact(idea.estimatedMins) || "예상 시간"}
                 </span>
                 <ChevronDown className="h-3 w-3 opacity-50" />
               </Button>
@@ -198,7 +198,7 @@ export function IdeaEditDialog({
                     onClick={() => setEstimate(null)}
                     className="text-sm text-muted-foreground"
                   >
-                    Clear
+                    지우기
                   </DropdownMenuItem>
                 </>
               )}
@@ -210,19 +210,19 @@ export function IdeaEditDialog({
         <div className="max-h-[60vh] space-y-4 overflow-y-auto border-t border-border/40 px-5 py-4">
           <div className="space-y-1.5">
             <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Subtasks
+              하위 할 일
             </Label>
             <IdeaSubtaskList ideaId={idea.id} />
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Notes
+              메모
             </Label>
             <RichTextEditor
               value={notes}
               onChange={setNotes}
-              placeholder="Add details..."
+              placeholder="세부 내용 추가..."
               minHeight="120px"
             />
           </div>
