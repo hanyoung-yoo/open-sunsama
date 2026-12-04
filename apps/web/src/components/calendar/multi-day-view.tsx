@@ -297,11 +297,11 @@ function MultiDayEvent({
           style={{ height: edgePx }}
         />
       )}
-      <p className="truncate text-[10px] font-medium text-foreground">
+      <p className="truncate text-[11px] sm:text-[13px] font-medium leading-tight text-foreground">
         {event.title}
       </p>
-      {height >= 28 && (
-        <p className="truncate text-[9px] text-muted-foreground/70">
+      {height >= 32 && (
+        <p className="truncate text-[10px] sm:text-xs leading-tight text-muted-foreground/70">
           {format(startTime, timePattern())}
         </p>
       )}
@@ -421,21 +421,21 @@ function MultiDayBlock({
       )}
       <p
         className={cn(
-          "flex min-w-0 items-center gap-1 text-[10px] font-semibold leading-tight",
+          "flex min-w-0 items-center gap-1 text-[11px] sm:text-[13px] font-semibold leading-tight",
           block.isDraft && "pr-4",
           done && "opacity-60"
         )}
       >
         {showsCheckCircle(block) && block.taskId && (
-          <TaskCheckCircle taskId={block.taskId} done={done} color={blockColor(block)} size={12} />
+          <TaskCheckCircle taskId={block.taskId} done={done} color={blockColor(block)} size={14} />
         )}
         <span className={cn("truncate", done && "line-through")}>
           {block.isDraft && <DraftTag />}
           {block.title}
         </span>
       </p>
-      {height >= 28 && (
-        <p className="truncate text-[9px] text-muted-foreground">
+      {height >= 32 && (
+        <p className="truncate text-[10px] sm:text-xs leading-tight text-muted-foreground">
           {format(startTime, timePatternNoPeriod())}–{format(endTime, timePattern())}
         </p>
       )}

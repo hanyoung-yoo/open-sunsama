@@ -507,7 +507,7 @@ export function MobileMultiDayView({
                         ...(block.isDraft ? {} : { top, height, ...box }),
                       }}
                       className={cn(
-                        "absolute z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
+                        "absolute z-10 flex items-start overflow-hidden rounded border-l-[3px] px-1 py-0.5 text-left text-[11px] leading-tight text-foreground transition-all active:brightness-95",
                         block.isDraft && cn(DRAFT_BLOCK_CLASS, "inset-0 pr-5"),
                         isSelected && SELECTED_BLOCK_CLASS,
                         drag?.eventId === dragId && "opacity-40",
@@ -616,7 +616,7 @@ export function MobileMultiDayView({
                         ...eventChipSurface(event),
                       }}
                       className={cn(
-                        "absolute z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[10px] leading-tight text-foreground transition-all active:brightness-95",
+                        "absolute z-9 flex items-start overflow-hidden rounded border-l-2 px-1 py-0.5 text-left text-[11px] leading-tight text-foreground transition-all active:brightness-95",
                         declinedEventClass(event),
                         isSelected && SELECTED_BLOCK_CLASS,
                         drag?.eventId === event.id && "opacity-40",
