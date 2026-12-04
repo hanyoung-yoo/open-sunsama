@@ -45,6 +45,8 @@ import { Timeline } from "./timeline";
 import { MultiDayView, BLOCK_DRAG_PREFIX } from "./multi-day-view";
 import { useMultiDayEventDrag } from "./multi-day-event-drag";
 import { MonthView } from "./month-view";
+import { useWheelSwipe } from "@/hooks/useWheelSwipe";
+import { shiftDateByWheelSwipe } from "@/lib/wheel-swipe";
 import { UnscheduledTasksPanel } from "./unscheduled-tasks";
 import { DragOverlay } from "./drag-overlay";
 import { CalendarViewToolbar } from "./calendar-view-toolbar";
@@ -489,6 +491,15 @@ export function CalendarView({
   }, [viewMode]);
   const goToToday = () => setSelectedDate(startOfDay(new Date()));
 
+  // Trackpad two-finger swipe: day/3-day step a day, week a week, month a month.
+  const [swipeArea, setSwipeArea] = React.useState<HTMLDivElement | null>(null);
+  useWheelSwipe(
+    swipeArea,
+    (direction) =>
+      setSelectedDate((d) => shiftDateByWheelSwipe(d, viewMode, direction)),
+    !isDragging && !multiDayDrag.dragState
+  );
+
   // Keyboard shortcuts — match Google Calendar's defaults so the muscle
   // memory transfers cleanly:
   //   D = Day, X = 3 days (their "4 days" key, near enough), W = Week,
@@ -742,7 +753,10 @@ export function CalendarView({
       />
 
       {/* Main Content */}
-      <div className="flex flex-1 overflow-hidden">
+      <div
+        ref={setSwipeArea}
+        className="flex flex-1 overflow-hidden overscroll-x-none"
+      >
         {/* Day view keeps the unscheduled-tasks side panel + DnD-aware
             Timeline. Multi-day and month views drop the panel — they're
             read-mostly so the extra real estate goes to the calendar. */}

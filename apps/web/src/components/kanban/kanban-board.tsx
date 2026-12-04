@@ -55,6 +55,11 @@ interface KanbanBoardProps {
    * together in the middle of the page, as in Sunsama.
    */
   dayAside?: React.ReactNode;
+  /** Filled with the board's prev/next so a sibling (the calendar panel) can step it. */
+  navigationRef?: React.MutableRefObject<{
+    navigatePrevious: () => void;
+    navigateNext: () => void;
+  } | null>;
 }
 
 /**
@@ -67,6 +72,7 @@ export function KanbanBoard({
   mode: modeProp,
   onModeChange,
   dayAside,
+  navigationRef,
 }: KanbanBoardProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const [selectedTask, setSelectedTask] = React.useState<Task | null>(null);
@@ -163,6 +169,8 @@ export function KanbanBoard({
     onFirstVisibleDateChange?.(leadingDate);
     // leadingKey stands in for the Date, which is a new object each render.
   }, [leadingKey, onFirstVisibleDateChange]);
+
+  if (navigationRef) navigationRef.current = nav;
 
   // Memoize navigation context value
   const navigationContextValue = React.useMemo(
