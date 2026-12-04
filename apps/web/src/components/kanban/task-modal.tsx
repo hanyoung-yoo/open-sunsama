@@ -12,14 +12,11 @@ import {
   parse,
 } from "date-fns";
 import {
-  Plus,
   Trash2,
   ArrowUp,
   ArrowDown,
   Check,
   Repeat,
-  MoreHorizontal,
-  Maximize2,
   X,
   Play,
   Pause,
@@ -52,10 +49,6 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -562,12 +555,6 @@ export function TaskModal({
   // If no task data at all (never opened), render nothing
   if (!renderTask) return null;
 
-  const handleExpandToFocus = () => {
-    if (!renderTask) return;
-    onOpenChange(false);
-    navigate({ to: "/app/focus/$taskId", params: { taskId: renderTask.id } });
-  };
-
   const handleRepeatSave = async (config: CreateTaskSeriesInput) => {
     if (!renderTask) return;
     await createTaskSeries.mutateAsync({
@@ -681,65 +668,53 @@ export function TaskModal({
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">
-        {!isMobile && (
-          <button
-            type="button"
-            onClick={() => subtaskInputRef.current?.focus()}
-            className="flex h-8 items-center gap-1.5 rounded-md px-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-          >
-            <Plus className="h-4 w-4" />
-            하위 할 일
-          </button>
-        )}
         {!isCompose && (
           <>
-            <DropdownMenu>
-              <WithShortcut label="더보기" side="bottom">
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className={iconButton} aria-label="더보기">
-                    <MoreHorizontal className="h-4 w-4" />
-                  </button>
-                </DropdownMenuTrigger>
-              </WithShortcut>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={handleDuplicate}>
-                  <Copy className="mr-2 h-4 w-4" />
-                  복제
-                </DropdownMenuItem>
-                {!renderTask.seriesId && (
-                  <DropdownMenuItem onSelect={() => setRepeatDialogOpen(true)}>
-                    <Repeat className="mr-2 h-4 w-4" />
-                    Repeat…
-                  </DropdownMenuItem>
-                )}
-                {!renderTask.completedAt && task && (
-                  <DropdownMenuItem
-                    onSelect={() => {
-                      onOpenChange(false);
-                      openReasonPrompt({ kind: "wont_do", taskId: task.id, title: task.title });
-                    }}
-                  >
-                    <Ban className="mr-2 h-4 w-4" />
-                    Won't do
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  onSelect={handleDelete}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  삭제
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <WithShortcut label="집중 모드" keys={["F"]} side="bottom">
+            <WithShortcut label="복제" side="bottom">
               <button
                 type="button"
-                onClick={handleExpandToFocus}
+                onClick={handleDuplicate}
                 className={iconButton}
-                aria-label="집중 모드로 열기"
+                aria-label="복제"
               >
-                <Maximize2 className="h-4 w-4" />
+                <Copy className="h-4 w-4" />
+              </button>
+            </WithShortcut>
+            {!renderTask.seriesId && (
+              <WithShortcut label="반복" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => setRepeatDialogOpen(true)}
+                  className={iconButton}
+                  aria-label="반복 설정"
+                >
+                  <Repeat className="h-4 w-4" />
+                </button>
+              </WithShortcut>
+            )}
+            {!renderTask.completedAt && task && (
+              <WithShortcut label="Won't do" side="bottom">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onOpenChange(false);
+                    openReasonPrompt({ kind: "wont_do", taskId: task.id, title: task.title });
+                  }}
+                  className={iconButton}
+                  aria-label="Won't do"
+                >
+                  <Ban className="h-4 w-4" />
+                </button>
+              </WithShortcut>
+            )}
+            <WithShortcut label="삭제" side="bottom">
+              <button
+                type="button"
+                onClick={handleDelete}
+                className={cn(iconButton, "hover:bg-destructive/10 hover:text-destructive")}
+                aria-label="삭제"
+              >
+                <Trash2 className="h-4 w-4" />
               </button>
             </WithShortcut>
           </>
