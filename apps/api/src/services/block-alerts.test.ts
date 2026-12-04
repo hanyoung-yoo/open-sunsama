@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { nextPlanAfter, planBlockAlerts, slipReasons, type AlertBlockRow } from "./block-alerts.js";
 
 const TZ = "Asia/Seoul";
-const ON = { startNudgesEnabled: true, transitionAlertsEnabled: true, overrunAlertsEnabled: true };
+const ON = { startNudgesEnabled: true, transitionAlertsEnabled: true, overrunAlertsEnabled: true, taskEndRemindersEnabled: true };
 // 10:00-11:00 KST = 01:00-02:00 UTC
 const base: AlertBlockRow = {
   id: "b1",
@@ -52,6 +52,17 @@ describe("running timer", () => {
     expect(kinds(running, at("02:01"))).toEqual([]);
     expect(kinds(running, at("02:02"))).toEqual(["overrun-candidate"]);
     expect(kinds({ ...running, overrunNotifiedAt: at("02:02") }, at("02:03"))).toEqual([]);
+  });
+  it("hands a block whose timer stopped before the overrun check to the end fallback", () => {
+    const stopped = { startedAt: at("00:40"), timerStartedAt: null };
+    expect(kinds(stopped, at("02:01"))).toEqual([]);
+    expect(kinds(stopped, at("02:02"))).toEqual(["end-fallback"]);
+    expect(kinds({ ...stopped, overrunNotifiedAt: at("02:02") }, at("02:03"))).toEqual([]);
+    expect(kinds(stopped, at("02:02"), { ...ON, taskEndRemindersEnabled: false })).toEqual([]);
+    expect(kinds(stopped, at("02:02"), { ...ON, overrunAlertsEnabled: false })).toEqual([]);
+    expect(kinds({ ...stopped, completedAt: at("02:01") }, at("02:02"))).toEqual([]);
+    expect(kinds({ ...stopped, wontDoAt: at("02:01") }, at("02:02"))).toEqual([]);
+    expect(kinds({ timerStartedAt: null }, at("02:02"))).toEqual([]); // never started
   });
   it("backfills the start of a block the timer was already running into", () => {
     const alerts = planBlockAlerts([{ ...base, timerStartedAt: at("00:10") }], at("01:03"), TZ, ON);

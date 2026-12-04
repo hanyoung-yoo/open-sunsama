@@ -33,13 +33,21 @@ export interface AlertPrefs {
   startNudgesEnabled: boolean;
   transitionAlertsEnabled: boolean;
   overrunAlertsEnabled: boolean;
+  /** "끝났나요?" on; the end-fallback stands in for it. */
+  taskEndRemindersEnabled: boolean;
 }
 
 export type BlockAlert =
   | { kind: 'backfill-start'; block: AlertBlockRow; startedAt: Date }
   | { kind: 'start-nudge'; block: AlertBlockRow }
   | { kind: 'transition'; block: AlertBlockRow }
-  | { kind: 'overrun-candidate'; block: AlertBlockRow };
+  | { kind: 'overrun-candidate'; block: AlertBlockRow }
+  /**
+   * The timer stopped between the end and the overrun check. The end check
+   * may have held back "끝났나요?" for the overrun warning, which now won't
+   * go out; the worker confirms that and asks "끝났나요?" instead.
+   */
+  | { kind: 'end-fallback'; block: AlertBlockRow };
 
 const MIN = 60_000;
 
@@ -97,6 +105,17 @@ export function planBlockAlerts(
       t < overrunAt + STALE_AFTER_MINS * MIN
     ) {
       out.push({ kind: 'overrun-candidate', block });
+    }
+    if (
+      prefs.overrunAlertsEnabled &&
+      prefs.taskEndRemindersEnabled &&
+      !running &&
+      block.startedAt &&
+      !block.overrunNotifiedAt &&
+      t >= overrunAt &&
+      t < overrunAt + STALE_AFTER_MINS * MIN
+    ) {
+      out.push({ kind: 'end-fallback', block });
     }
   }
   return out;

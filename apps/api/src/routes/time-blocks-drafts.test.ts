@@ -178,6 +178,24 @@ describe("replacement drafts (one original, many drafts)", () => {
   const D2 = "7e2a1b0c-5d6f-4a70-9b81-a3b4c5d6e7f8";
   const draft = (id: string, extra = {}) => ({ id, title: "재계획", date: "2026-12-04", isDraft: true, replacesBlockId: OLD, ...extra });
 
+  it("deleting the original deletes its replacement draft in the same statement, so confirm-all succeeds", async () => {
+    mock.state.results = [
+      [{ id: OLD, date: "2026-12-04", isDraft: false }],
+      [{ id: OLD, date: "2026-12-04" }, { id: BLOCK, date: "2026-12-04" }], // delete … returning
+    ];
+    expect((await req(`/time-blocks/${OLD}`, "DELETE")).status).toBe(200);
+    expect(mock.db.delete).toHaveBeenCalledTimes(1);
+    const del = sqlOf(mock.state.predicates[1]!);
+    expect(del.sql).toMatch(/or .*"is_draft" = \$\d+ and "time_blocks"\."replaces_block_id" in \(select "time_blocks"\."id" from "time_blocks" where/);
+    expect(del.params).toEqual(expect.arrayContaining([OLD, USER, true]));
+    expect(mocks.publish).toHaveBeenCalledWith(USER, "timeblock:deleted", expect.objectContaining({ timeBlockId: BLOCK }));
+
+    // The day has no drafts left: confirm-all goes through.
+    mock.state.results = [[]];
+    const res = await req("/time-blocks/drafts/confirm", "POST", { date: "2026-12-04" });
+    expect(res.status).toBe(200);
+  });
+
   it("refuses a second replacement draft for the same block", async () => {
     const body = { title: "재계획", date: "2026-12-04", startTime: "17:00", endTime: "18:00", isDraft: true, replacesBlockId: OLD };
     mock.state.results = [[{ id: OLD, isDraft: false }], [{ id: BLOCK }]];

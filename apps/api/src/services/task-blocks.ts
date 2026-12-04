@@ -2,7 +2,24 @@
  * Keeps a task's time blocks on the task's day.
  */
 import type { TimerDb } from "../lib/timer-service.js";
-import { getDb, and, eq, timeBlocks } from '@open-sunsama/database';
+import type { SQL } from 'drizzle-orm';
+import { getDb, and, eq, or, sql, timeBlocks } from '@open-sunsama/database';
+
+/**
+ * The delete condition for confirmed blocks matching `target` plus the
+ * drafts that would replace them. A draft left behind would fail every later
+ * confirm of its day, so it goes in the same statement as its original.
+ */
+export function withReplacementDrafts(userId: string, target: SQL) {
+  return or(
+    target,
+    and(
+      eq(timeBlocks.userId, userId),
+      eq(timeBlocks.isDraft, true),
+      sql`${timeBlocks.replacesBlockId} in (select ${timeBlocks.id} from ${timeBlocks} where ${target})`
+    )
+  )!;
+}
 
 export interface TaskDayChange {
   taskId: string;
@@ -13,8 +30,8 @@ export interface TaskDayChange {
 /**
  * When a task moves to another day, its blocks on the old day move with it
  * and keep their times. When it goes back to the backlog, those blocks come
- * off the calendar. Blocks on other days are left alone. Returns how many
- * blocks changed.
+ * off the calendar, with the drafts that would replace them. Blocks on other
+ * days are left alone. Returns how many blocks changed.
  */
 export async function moveBlocksWithTasks(
   userId: string,
@@ -44,7 +61,10 @@ export async function moveBlocksWithTasks(
           })
           .where(onOldDay)
           .returning({ id: timeBlocks.id })
-      : await db.delete(timeBlocks).where(onOldDay).returning({ id: timeBlocks.id });
+      : await db
+          .delete(timeBlocks)
+          .where(withReplacementDrafts(userId, onOldDay!))
+          .returning({ id: timeBlocks.id });
     changed += rows.length;
   }
   return changed;

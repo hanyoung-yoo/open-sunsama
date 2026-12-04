@@ -4,19 +4,21 @@
  * - the start nudge (5 min after start, timer still off),
  * - the transition alert (5 min before end, timer running),
  * - the overrun warning (2 min after end, timer still running, next plan
- *   pushed back).
+ *   pushed back),
+ * - or, when the timer stopped in those 2 minutes, the "끝났나요?" the end
+ *   check held back for that warning.
  * Each push is claimed by setting its *_notified_at column first, so two
  * workers or a retry never send it twice.
  */
 import type PgBoss from "pg-boss";
 import {
   getDb, eq, and, or, inArray, isNull, lte, gte,
-  users, tasks, timeBlocks, calendars, calendarEvents, notificationPreferences,
+  users, tasks, timeBlocks, calendars, calendarEvents, notificationPreferences, workSessions,
 } from "@open-sunsama/database";
 import { enqueuePush } from "./send-push.js";
-import { buildOverrunAlert, buildStartNudge, buildTransitionAlert, localDate } from "./utils.js";
+import { buildEndReminder, buildOverrunAlert, buildStartNudge, buildTransitionAlert, localDate } from "./utils.js";
 import { planBlockAlerts, nextPlanAfter, type AlertBlockRow } from "../../services/block-alerts.js";
-import { NEXT_PLAN_WITHIN_MINS } from "../../services/block-start.js";
+import { NEXT_PLAN_WITHIN_MINS, blockEndInstant } from "../../services/block-start.js";
 import { computeBusyIntervals } from "../../services/busy-intervals.js";
 import { localDayWindow } from "../../lib/calendar-day-window.js";
 
@@ -84,6 +86,7 @@ export async function processBlockCheck(_job: PgBoss.Job<BlockCheckPayload>): Pr
       startNudgesEnabled: notificationPreferences.startNudgesEnabled,
       transitionAlertsEnabled: notificationPreferences.transitionAlertsEnabled,
       overrunAlertsEnabled: notificationPreferences.overrunAlertsEnabled,
+      taskEndRemindersEnabled: notificationPreferences.taskEndRemindersEnabled,
     })
     .from(users)
     .innerJoin(notificationPreferences, eq(notificationPreferences.userId, users.id))
@@ -166,9 +169,33 @@ export async function processBlockCheck(_job: PgBoss.Job<BlockCheckPayload>): Pr
           continue;
         }
         // Overrun: only when something planned next is being pushed back.
+        // The end check held back "끝났나요?" in exactly that case too.
         intervals ??= await dayIntervals(db, userId, today, timezone);
         const next = nextPlanAfter(block.id, hhmmToMin(block.endTime), intervals, NEXT_PLAN_WITHIN_MINS);
         if (!next) continue;
+        if (alert.kind === "end-fallback") {
+          // Held back only if the timer was still running at the end.
+          const end = blockEndInstant(block, timezone);
+          const [ranPastEnd] = await db
+            .select({ id: workSessions.id })
+            .from(workSessions)
+            .where(and(
+              eq(workSessions.taskId, block.taskId),
+              lte(workSessions.startedAt, end),
+              gte(workSessions.endedAt, end),
+            ))
+            .limit(1);
+          if (!ranPastEnd) continue;
+          // The overrun slot is spent: this block gets one end-of-block push.
+          if (!(await claim(db, block.id, timeBlocks.overrunNotifiedAt, "overrunNotifiedAt", now))) continue;
+          await enqueuePush(
+            { userId, notification: buildEndReminder({ blockId: block.id, taskId: block.taskId, title: block.taskTitle }) },
+            // Same key as the end check, so it never goes out twice.
+            `push-end-${block.id}-${block.date}-${block.endTime}`
+          );
+          queued++;
+          continue;
+        }
         if (!(await claim(db, block.id, timeBlocks.overrunNotifiedAt, "overrunNotifiedAt", now))) continue;
         await enqueuePush(
           {

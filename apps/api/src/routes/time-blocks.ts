@@ -18,6 +18,7 @@ import { localDayWindow } from '../lib/calendar-day-window.js';
 import { computeBusyIntervals, mergeBusy } from '../services/busy-intervals.js';
 import { retimeResetFields } from '../services/block-start.js';
 import { slipReasons } from '../services/block-alerts.js';
+import { withReplacementDrafts } from '../services/task-blocks.js';
 
 // Default working hours for auto-scheduling (used when user has no preference)
 const DEFAULT_WORK_START_HOUR = 9;  // 9:00 AM
@@ -710,13 +711,20 @@ timeBlocksRouter.delete('/:id', requireScopes('time-blocks:write'), zValidator('
   const [existing] = await db.select().from(timeBlocks).where(and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId))).limit(1);
   if (!existing) throw new NotFoundError('Time block', id);
 
-  await db.delete(timeBlocks).where(and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId)));
+  // Drafts that would replace this block go with it.
+  const deleted = await db
+    .delete(timeBlocks)
+    .where(withReplacementDrafts(userId, and(eq(timeBlocks.id, id), eq(timeBlocks.userId, userId))!))
+    .returning({ id: timeBlocks.id, date: timeBlocks.date });
 
   // Publish realtime event (fire and forget)
   publishEvent(userId, 'timeblock:deleted', {
     timeBlockId: id,
     date: existing.date,
   });
+  for (const draft of deleted) {
+    if (draft.id !== id) publishEvent(userId, 'timeblock:deleted', { timeBlockId: draft.id, date: draft.date });
+  }
 
   return c.json({ success: true, message: 'Time block deleted successfully' });
 });

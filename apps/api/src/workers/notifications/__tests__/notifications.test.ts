@@ -34,7 +34,7 @@ vi.mock("@open-sunsama/database", async (importOriginal) => {
     });
     return proxy;
   };
-  return { ...actual, getDb: () => ({ select: chain }) };
+  return { ...actual, getDb: () => ({ select: chain, update: chain }) };
 });
 
 vi.mock("../../../lib/pgboss.js", () => ({
@@ -69,6 +69,7 @@ import {
 } from "../utils.js";
 import { processTaskReminderCheck } from "../../email/task-reminder.js";
 import { processTaskEndCheck } from "../end-check.js";
+import { processBlockCheck } from "../block-check.js";
 import { processStaleTaskCheck } from "../stale-check.js";
 
 const job = {} as any;
@@ -386,6 +387,52 @@ describe("processTaskEndCheck", () => {
     expect(q.sql).toMatch(/"time_blocks"\."is_draft" = \$\d+/);
     expect(q.params).toContain(false);
     expect(q.sql).toContain('"wont_do_at" is null');
+  });
+});
+
+describe("processBlockCheck end fallback", () => {
+  // 13:30-14:30 Seoul; the timer ran past the end and stopped before 14:32.
+  const prefs = [{
+    userId: "u1", timezone: "Asia/Seoul", startNudgesEnabled: true, transitionAlertsEnabled: true,
+    overrunAlertsEnabled: true, taskEndRemindersEnabled: true,
+  }];
+  const block = {
+    id: "b1", date: "2026-12-03", startTime: "13:30", endTime: "14:30",
+    startedAt: new Date("2026-12-03T04:30:00Z"), startNudgedAt: null, transitionNotifiedAt: null,
+    overrunNotifiedAt: null, taskId: "t1", taskTitle: "기획서", firstStep: null,
+    completedAt: null, wontDoAt: null, timerStartedAt: null,
+  };
+  const nextBlock = { id: "b9", title: "주간 회의", startTime: "15:00", endTime: "16:00", isDraft: false, externalEventId: null };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-03T05:32:05Z")); // 14:32 Seoul
+  });
+
+  it("asks '끝났나요?' once, with the end check's key, when the timer stopped within 2 minutes", async () => {
+    // recipients, blocks, calendars, day blocks, a session past the end, the claim
+    state.results = [prefs, [block], [], [nextBlock], [{ id: "s1" }], [{ id: "b1" }]];
+    await processBlockCheck(job);
+    expect(state.push).toHaveLength(1);
+    expect(state.push[0]!.key).toBe("push-end-b1-2026-12-03-14:30");
+    expect(state.push[0]!.payload.notification.title).toBe("끝났나요?");
+  });
+
+  it("stays quiet when the timer was not running at the end (the end check already asked)", async () => {
+    state.results = [prefs, [block], [], [nextBlock], []];
+    await processBlockCheck(job);
+    expect(state.push).toHaveLength(0);
+  });
+
+  it("stays quiet when nothing was planned next (the end check already asked)", async () => {
+    state.results = [prefs, [block], [], [{ ...nextBlock, startTime: "16:00", endTime: "17:00" }]];
+    await processBlockCheck(job);
+    expect(state.push).toHaveLength(0);
+  });
+
+  it("stays quiet when another run already claimed the block", async () => {
+    state.results = [prefs, [block], [], [nextBlock], [{ id: "s1" }], []];
+    await processBlockCheck(job);
+    expect(state.push).toHaveLength(0);
   });
 });
 
