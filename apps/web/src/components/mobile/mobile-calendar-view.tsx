@@ -9,7 +9,8 @@ import {
   startOfDay,
   endOfDay,
   addDays,
-  subDays,
+  isSameMonth,
+  startOfMonth,
   startOfWeek,
 } from "date-fns";
 import { useTimeBlocksForDateRange } from "@/hooks/useTimeBlocks";
@@ -44,7 +45,6 @@ import {
   useCalendars,
   useCalendarAccounts,
 } from "@/hooks/useCalendars";
-import { CalendarZoomControls } from "@/components/calendar/calendar-zoom-controls";
 import {
   NO_TOUCH_CALLOUT_STYLE,
   suppressTouchContextMenu,
@@ -69,7 +69,14 @@ import {
   eventSelectionId,
   selectedEventId,
 } from "@/lib/event-edit";
-import { shiftDateBySwipe } from "@/lib/swipe-nav";
+import {
+  getMonthDays,
+  getMonthEventRange,
+  readMobileCalendarMode,
+  shiftMobileCalendarDate,
+  type MobileCalendarMode,
+} from "@/lib/mobile-calendar-month";
+import type { SwipeDirection } from "@/lib/swipe-nav";
 import { navDirection } from "@/lib/swipe-pager";
 import { useSwipePager } from "./use-swipe-pager";
 import { isCalendarReadOnlyForUi } from "@/lib/calendar-providers";
@@ -107,6 +114,7 @@ import {
   type LayoutResult,
 } from "@/components/calendar/event-layout";
 import { MobileMultiDayView } from "./mobile-multi-day-view";
+import { MobileMonthView } from "./mobile-month-view";
 import { UnscheduledTasksDrawer } from "./mobile-unscheduled-drawer";
 import { formatHourLabel, timePattern } from "@/lib/time-format";
 import { useVisibleCalendarEvents } from "@/hooks/useVisibleCalendarEvents";
@@ -129,13 +137,12 @@ interface MobileCalendarViewProps {
   className?: string;
 }
 
-/** Day spans offered by the mobile calendar. */
-type CalendarDayCount = 1 | 3 | 7;
-const DAY_COUNT_KEY = "open-sunsama-mobile-calendar-days";
-const DAY_COUNT_OPTIONS: { value: CalendarDayCount; label: string }[] = [
+const VIEW_MODE_KEY = "open-sunsama-mobile-calendar-days";
+const VIEW_MODE_OPTIONS: { value: MobileCalendarMode; label: string }[] = [
   { value: 1, label: "하루" },
   { value: 3, label: "3일" },
   { value: 7, label: "주" },
+  { value: "month", label: "월" },
 ];
 
 function generateHours(): number[] {
@@ -188,24 +195,22 @@ export function MobileCalendarView({
       createTimeBlock.mutate({ taskId: task.id, title: task.title, startTime, endTime });
     },
   });
-  // 1 / 3 / 7-day modes, the standard phone-calendar set. Persisted so the
-  // chosen span survives navigation.
-  const [dayCount, setDayCount] = React.useState<CalendarDayCount>(() => {
+  const [mode, setMode] = React.useState<MobileCalendarMode>(() => {
     if (typeof window === "undefined") return 1;
-    const stored = Number(localStorage.getItem(DAY_COUNT_KEY));
-    return stored === 3 || stored === 7 ? (stored as CalendarDayCount) : 1;
+    return readMobileCalendarMode(localStorage.getItem(VIEW_MODE_KEY));
   });
 
-  const changeDayCount = React.useCallback((next: CalendarDayCount) => {
-    setDayCount(next);
-    localStorage.setItem(DAY_COUNT_KEY, String(next));
+  const changeMode = React.useCallback((next: MobileCalendarMode) => {
+    setMode(next);
+    localStorage.setItem(VIEW_MODE_KEY, String(next));
   }, []);
+  const isMonth = mode === "month";
   const scrollAreaRef = React.useRef<HTMLDivElement>(null);
   const hourHeight = useHourHeight("mobile");
   // A second finger while a block or a new block is being dragged pages
   // the calendar (or does nothing); it never zooms.
   const pinchSuspendedRef = React.useRef(false);
-  useCalendarPinchZoom(scrollAreaRef, "mobile", 0, () => pinchSuspendedRef.current);
+  useCalendarPinchZoom(scrollAreaRef, "mobile", 0, () => pinchSuspendedRef.current, mode === 1);
   const timelineRef = React.useRef<HTMLDivElement>(null);
 
   // Tick every minute so the now-line moves and the day-flip happens
@@ -238,13 +243,16 @@ export function MobileCalendarView({
   // The days on screen. A week view snaps to the Monday of the selected
   // week; 3-day rolls forward from the selected day, like Google Calendar.
   const visibleDays = React.useMemo(() => {
-    if (dayCount === 1) return [selectedDate];
+    if (mode === "month") return getMonthDays(selectedDate);
+    if (mode === 1) return [selectedDate];
     const first =
-      dayCount === 7
+      mode === 7
         ? startOfWeek(selectedDate, { weekStartsOn: 1 })
         : selectedDate;
-    return Array.from({ length: dayCount }, (_, i) => addDays(first, i));
-  }, [dayCount, selectedDate]);
+    return Array.from({ length: mode }, (_, i) => addDays(first, i));
+  }, [mode, selectedDate]);
+  const firstVisibleDay = visibleDays[0]!;
+  const lastVisibleDay = visibleDays[visibleDays.length - 1]!;
 
   // Format date for API calls
   const dateString = format(selectedDate, "yyyy-MM-dd");
@@ -259,14 +267,12 @@ export function MobileCalendarView({
   // The drawer lists every day on screen plus the undated tasks
   // (lib/drawer-tasks). It used to fetch `selectedDate` only, which in the
   // 3-day / week views is just one of the days shown.
-  const firstVisibleKey = dayKey(visibleDays[0]!);
-  const lastVisibleKey = dayKey(visibleDays[visibleDays.length - 1]!);
   const { data: visibleTasks = [], isLoading: isLoadingTasks } = useTasks(
-    dayCount === 1
+    mode === 1
       ? { scheduledDate: dateString, limit: 200 }
       : {
-          scheduledDateFrom: firstVisibleKey,
-          scheduledDateTo: lastVisibleKey,
+          scheduledDateFrom: dayKey(firstVisibleDay),
+          scheduledDateTo: dayKey(lastVisibleDay),
           limit: 500,
         }
   );
@@ -274,9 +280,9 @@ export function MobileCalendarView({
     backlog: true,
     limit: 500,
   });
-  const { data: visibleBlocks = [] } = useTimeBlocksForDateRange(
-    startOfDay(visibleDays[0]!),
-    endOfDay(visibleDays[visibleDays.length - 1]!)
+  const { data: visibleBlocks = [], isLoading: isLoadingVisibleBlocks } = useTimeBlocksForDateRange(
+    startOfDay(firstVisibleDay),
+    endOfDay(lastVisibleDay)
   );
 
   // Fetch time blocks for selected date
@@ -285,10 +291,13 @@ export function MobileCalendarView({
 
   // External calendar events
   // Without the events a block mirrors (see useVisibleCalendarEvents).
-  const { data: calendarEvents } = useVisibleCalendarEvents(
-    fromDate,
-    toDate,
-    timeBlocks
+  const [eventFrom, eventTo] = isMonth
+    ? getMonthEventRange(firstVisibleDay, lastVisibleDay)
+    : [fromDate, toDate];
+  const { data: calendarEvents, isLoading: isLoadingEvents } = useVisibleCalendarEvents(
+    eventFrom,
+    eventTo,
+    isMonth ? visibleBlocks : timeBlocks
   );
   const { data: workSessions = [] } = useWorkSessions(fromDate, toDate);
 
@@ -549,7 +558,7 @@ export function MobileCalendarView({
       "[data-radix-scroll-area-viewport]"
     );
     if (viewport) viewport.scrollTop = scrollPosition;
-  }, [dateString]);
+  }, [dateString, mode]);
 
   const isLoading = isLoadingBlocks;
   const isDrawerLoading = isLoadingTasks || isLoadingUndated;
@@ -586,17 +595,20 @@ export function MobileCalendarView({
     multiDayDraggingRef.current = dragging;
   }, []);
   const multiDayCarryRef = React.useRef<() => number | null>(() => null);
+  const shiftPeriod = (direction: SwipeDirection) =>
+    setSelectedDate((date) => shiftMobileCalendarDate(date, mode, direction));
   const pager = useSwipePager({
-    onSwipe: (direction) =>
-      setSelectedDate((d) => shiftDateBySwipe(d, dayCount, direction)),
+    onSwipe: shiftPeriod,
     isBlocked: () =>
       dayDraggingRef.current ||
       multiDayDraggingRef.current ||
       createDrag.isDragging(),
-    carryTouchId: () =>
-      dayCount === 1
+    carryTouchId: () => {
+      if (isMonth) return null;
+      return mode === 1
         ? touchDrag.carryTouchId(isCarryable)
-        : multiDayCarryRef.current(),
+        : multiDayCarryRef.current();
+    },
   });
   // A page change under a carried block: re-place it on the new day.
   const { reposition } = touchDrag;
@@ -604,15 +616,16 @@ export function MobileCalendarView({
     if (dayDraggingRef.current) reposition();
   }, [dateString, reposition]);
 
-  const goToPrevDay = () =>
-    void pager.slide(-1, () => setSelectedDate((d) => subDays(d, dayCount)));
-  const goToNextDay = () =>
-    void pager.slide(1, () => setSelectedDate((d) => addDays(d, dayCount)));
   const goToToday = () => {
     const today = startOfDay(new Date());
-    void pager.slide(navDirection(selectedDate, today), () =>
-      setSelectedDate(today)
-    );
+    const direction = isMonth
+      ? navDirection(startOfMonth(selectedDate), startOfMonth(today))
+      : navDirection(selectedDate, today);
+    void pager.slide(direction, () => setSelectedDate(today));
+  };
+  const openDay = (day: Date) => {
+    setSelectedDate(startOfDay(day));
+    changeMode(1);
   };
 
   return (
@@ -677,33 +690,30 @@ export function MobileCalendarView({
           </Sheet>
 
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-lg font-semibold leading-tight">
-              {dayCount === 1
+            <h1 className="truncate text-lg font-semibold leading-tight" aria-live={isMonth ? "polite" : undefined}>
+              {isMonth ? format(selectedDate, "yyyy년 M월") : mode === 1
                 ? format(selectedDate, "EEEE")
-                : `${format(visibleDays[0]!, "M월 d일")} – ${format(
-                    visibleDays[visibleDays.length - 1]!,
-                    "M월 d일"
-                  )}`}
+                : `${format(firstVisibleDay, "M월 d일")} – ${format(lastVisibleDay, "M월 d일")}`}
             </h1>
-            <p className="text-xs leading-tight text-muted-foreground">
-              {dayCount === 1
-                ? format(selectedDate, "yyyy년 M월 d일")
-                : format(visibleDays[0]!, "yyyy")}
-            </p>
+            {!isMonth && (
+              <p className="text-xs leading-tight text-muted-foreground">
+                {mode === 1 ? format(selectedDate, "yyyy년 M월 d일") : format(firstVisibleDay, "yyyy")}
+              </p>
+            )}
           </div>
 
           <div className="flex items-center gap-1">
             <Button
               variant="ghost"
               size="icon"
-              onClick={goToPrevDay}
+              onClick={() => void pager.slide(-1, () => shiftPeriod(-1))}
               aria-label="이전"
               className="h-9 w-9"
             >
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button
-              variant={isToday ? "default" : "outline"}
+              variant={(isMonth ? isSameMonth(selectedDate, now) : isToday) ? "default" : "outline"}
               onClick={goToToday}
               className="h-9 px-3 text-xs"
             >
@@ -712,7 +722,7 @@ export function MobileCalendarView({
             <Button
               variant="ghost"
               size="icon"
-              onClick={goToNextDay}
+              onClick={() => void pager.slide(1, () => shiftPeriod(1))}
               aria-label={"다음"}
               className="h-9 w-9"
             >
@@ -721,18 +731,17 @@ export function MobileCalendarView({
           </div>
         </div>
 
-        {/* Day / 3 days / Week — the span switch every phone calendar has. */}
         <div className="flex items-center gap-2">
         <div className="flex flex-1 items-center rounded-lg bg-muted/60 p-0.5">
-          {DAY_COUNT_OPTIONS.map((option) => (
+          {VIEW_MODE_OPTIONS.map((option) => (
             <button
               key={option.value}
               type="button"
-              onClick={() => changeDayCount(option.value)}
-              aria-pressed={dayCount === option.value}
+              onClick={() => changeMode(option.value)}
+              aria-pressed={mode === option.value}
               className={cn(
                 "h-7 flex-1 rounded-md text-xs font-medium transition-colors",
-                dayCount === option.value
+                mode === option.value
                   ? "bg-background text-foreground shadow-xs"
                   : "text-muted-foreground"
               )}
@@ -741,23 +750,31 @@ export function MobileCalendarView({
             </button>
           ))}
         </div>
-        <CalendarZoomControls kind="mobile" />
         <CalendarSyncStatus className="-mr-1.5 shrink-0" />
         </div>
       </header>
 
       {/* The page the swipe pager slides sideways. */}
       <div ref={pager.pageRef} className="flex min-h-0 flex-1 flex-col">
+      {isMonth && (
+        <MobileMonthView
+          month={selectedDate}
+          days={visibleDays}
+          events={calendarEvents}
+          blocks={visibleBlocks}
+          isLoading={isLoadingEvents || isLoadingVisibleBlocks}
+          onOpenDay={openDay}
+          onEventClick={handleExternalEventClick}
+          onBlockClick={onBlockClick}
+        />
+      )}
       {/* 3-day / week: compact multi-column overview with long-press block
           drag across days. Tapping a day header drops back into this same
           view at 1 day, where tapping an empty slot creates a block. */}
-      {dayCount > 1 && (
+      {(mode === 3 || mode === 7) && (
         <MobileMultiDayView
           days={visibleDays}
-          onSelectDate={(day) => {
-            setSelectedDate(startOfDay(day));
-            changeDayCount(1);
-          }}
+          onSelectDate={openDay}
           onEventClick={handleExternalEventClick}
           eventTools={eventTools}
           onBlockClick={(block) => {
@@ -767,14 +784,11 @@ export function MobileCalendarView({
           carryTouchIdRef={multiDayCarryRef}
           createDrag={createDrag}
           selection={selection}
-          onOpenDay={(day) => {
-            setSelectedDate(startOfDay(day));
-            changeDayCount(1);
-          }}
+          onOpenDay={openDay}
         />
       )}
 
-      {dayCount === 1 && (
+      {mode === 1 && (
         <>
           {/* All-day banner — shown only when there's at least one all-day
           event for this day. Compact chips matching the desktop. */}
@@ -1259,8 +1273,8 @@ export function MobileCalendarView({
         event={selectedExternalEvent}
         open={externalEventSheetOpen}
         onOpenChange={handleExternalEventSheetOpenChange}
-        rangeFrom={fromDate}
-        rangeTo={toDate}
+        rangeFrom={eventFrom}
+        rangeTo={eventTo}
         calendarReadOnly={
           selectedExternalEvent
             ? (calendarReadOnlyById.get(selectedExternalEvent.calendarId) ??
