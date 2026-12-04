@@ -120,7 +120,7 @@ export async function getPgBoss(): Promise<PgBossType> {
       retryDelay: 60, // 1 minute between retries
       retryBackoff: true,
       expireInSeconds: 3600, // 1 hour max job expiration
-      archiveCompletedAfterSeconds: 43200, // Archive after 12 hours
+      archiveCompletedAfterSeconds: 86400, // Archive after 24h; must be >= any singletonSeconds (pg-boss asserts it)
       deleteAfterDays: 7, // Delete archived jobs after 7 days
       monitorStateIntervalSeconds: 30, // Monitor state every 30 seconds
     });
