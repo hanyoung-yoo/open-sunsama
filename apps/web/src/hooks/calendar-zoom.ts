@@ -140,15 +140,17 @@ export function useCalendarPinchZoom(
    * True while two fingers mean something else: one holds a dragged block
    * and the other swipes to another period. No zooming then.
    */
-  isSuspended?: () => boolean
+  isSuspended?: () => boolean,
+  /** Whether the scroller is mounted when its view changes. */
+  enabled = true
 ) {
-  // Read during render so the effect re-binds once the element mounts.
+  // Detect a replaced node as well as a view changing its mount state.
   const target = ref.current;
   const suspendedRef = useRef(isSuspended);
   suspendedRef.current = isSuspended;
   useEffect(() => {
-    const el = target;
-    if (!el) return;
+    const el = ref.current;
+    if (!enabled || !el) return;
     // Radix ScrollArea scrolls an inner viewport, not the root.
     const scroller =
       el.querySelector<HTMLElement>("[data-radix-scroll-area-viewport]") ?? el;
@@ -233,5 +235,5 @@ export function useCalendarPinchZoom(
       el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, [target, kind, headerOffset]);
+  }, [ref, target, kind, headerOffset, enabled]);
 }
