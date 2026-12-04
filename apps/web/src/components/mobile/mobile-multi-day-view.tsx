@@ -71,6 +71,10 @@ import { EMPTY_SLOT_ATTR, type MobileCreateDrag } from "./use-mobile-create-drag
 import { CreateDraftPreview } from "./create-draft-preview";
 import { nextCarried, withCarried, type Carried } from "@/lib/carry-drag";
 
+/** The hour gutter, wide enough for "오전 10시" on one line (w-11 = 44px). */
+const GUTTER_CLASS = "w-11 shrink-0 border-r bg-muted/30";
+const GUTTER_PX = 44;
+
 /** Full width, for an item the lane layout has no entry for. */
 const FULL_LANE: LayoutResult = { lane: 0, columnCount: 1 };
 
@@ -315,7 +319,7 @@ export function MobileMultiDayView({
       : null;
   // Columns narrower than a handle pair (the week) offer the day view instead.
   const columnWidth =
-    ((scrollRef.current?.clientWidth ?? window.innerWidth) - 40) / days.length;
+    ((scrollRef.current?.clientWidth ?? window.innerWidth) - GUTTER_PX) / days.length;
   const withHandles = showsResizeHandles(columnWidth);
   // Items at the same time sit side by side, as on the desktop; a narrow
   // column gives up after a few lanes and shows `+N`.
@@ -335,7 +339,7 @@ export function MobileMultiDayView({
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       {/* Day headers — tap one to open that day full-width */}
       <div className="flex shrink-0 border-b bg-background">
-        <div className="w-10 shrink-0 border-r bg-muted/30" />
+        <div className={GUTTER_CLASS} />
         {days.map((day) => (
           <button
             key={day.toISOString()}
@@ -367,14 +371,14 @@ export function MobileMultiDayView({
           style={{ minHeight: hours.length * hourHeight, ...NO_TOUCH_CALLOUT_STYLE }}
         >
           {/* Hour gutter */}
-          <div className="w-10 shrink-0 border-r bg-muted/30">
+          <div className={GUTTER_CLASS}>
             {hours.map((hour) => (
               <div
                 key={hour}
                 className="relative border-b border-border/50"
                 style={{ height: hourHeight }}
               >
-                <span className="absolute -top-1.5 right-1 text-[9px] font-medium tabular-nums text-muted-foreground">
+                <span className="absolute -top-1.5 right-1 whitespace-nowrap text-[9px] font-medium tabular-nums text-muted-foreground">
                   {shouldShowHourLabel(hour, hourHeight) ? formatHourLabel(hour) : null}
                 </span>
               </div>
