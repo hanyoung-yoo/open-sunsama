@@ -1,0 +1,643 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		16234E1926A21BDAFED59CD3 /* TimerMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0ABC0871184690B01632A7B /* TimerMath.swift */; };
+		204226EF486EF281D87BAD20 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5EF56A202919C16A97C5FEB /* SettingsView.swift */; };
+		2F4BD5062AF0D04C8A04A1F5 /* WidgetCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF223EDAB41AA0A0EBC09F7E /* WidgetCommand.swift */; };
+		3176FFA47E7105F61FD9A84E /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 299CBD8D15A0AFAF0570CDBF /* AppConfig.swift */; };
+		32AD28DEC552D18606B2EF86 /* PomodoroCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95FC5CD071478FC31F118491 /* PomodoroCoordinator.swift */; };
+		3360ABE2B07EB5E33E2B55AC /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68E05B5C9FE455604B5020E /* AppGroup.swift */; };
+		3468A17C6FC5ABBA71CBCD99 /* PomodoroEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC5CD34A19D7F8CABD26187A /* PomodoroEngineTests.swift */; };
+		3590F3E91DED87608F9E2171 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F0572C8BFC951A2C1C711D /* APIClient.swift */; };
+		36E1D5E2F32F63940DCE19C3 /* PomodoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB6D2E6FB6BFB8219F49231C /* PomodoroEngine.swift */; };
+		38B05BA2F10D0F8656A889BD /* FloatingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F628BCAA5A697B0EB46657AE /* FloatingView.swift */; };
+		396FE4E4107ED5AB63E4F3DE /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335AE346E2B2A424523B443F /* Models.swift */; };
+		442899ACF3CFCD55D375351A /* WidgetCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF223EDAB41AA0A0EBC09F7E /* WidgetCommand.swift */; };
+		47630761339B16EFAB0F4E00 /* WidgetCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF223EDAB41AA0A0EBC09F7E /* WidgetCommand.swift */; };
+		4C7B058290AB748BCF3B52B3 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68E05B5C9FE455604B5020E /* AppGroup.swift */; };
+		4F28D062D71BD0C5733917FF /* FloatingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4921B4BCF2D2453310716476 /* FloatingPanel.swift */; };
+		521ABF885022547D3EF5B8C1 /* PomodoroEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB6D2E6FB6BFB8219F49231C /* PomodoroEngine.swift */; };
+		6E96F3863C1F3473BC512D66 /* TimerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0203E53A605C0A25722BCF9 /* TimerWidget.swift */; };
+		78C3815B4068F5A38D15E6F0 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08046599AA7D3EC042A3714C /* WidgetSnapshot.swift */; };
+		7CDD46490E729B056D5D549D /* TimerIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C14B08F5F394863C85860307 /* TimerIntents.swift */; };
+		8E0AC3845AA35CDCB9F585BC /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08046599AA7D3EC042A3714C /* WidgetSnapshot.swift */; };
+		978915C4FEC40CE9173021C4 /* PomodoroCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95FC5CD071478FC31F118491 /* PomodoroCoordinator.swift */; };
+		A3DCABA71EC21CB9EB2554FE /* TimerMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0ABC0871184690B01632A7B /* TimerMath.swift */; };
+		A6FDB4D694ACB3A693E4BCF3 /* SharedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDE4A79C63063EA7B34C7938 /* SharedTests.swift */; };
+		B2E4A0BAA7DA4E77598A3DD0 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335AE346E2B2A424523B443F /* Models.swift */; };
+		BE8E75DAF9CCC7D99406A47B /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D820380C3CCE788B4230EB9 /* KeychainStore.swift */; };
+		C3BF9134729F4D39D63F72EC /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08046599AA7D3EC042A3714C /* WidgetSnapshot.swift */; };
+		C471DD5015ED3806C87D1FC8 /* AppGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68E05B5C9FE455604B5020E /* AppGroup.swift */; };
+		C9537048BC5DBC51B4BEABB9 /* HotKey.swift in Sources */ = {isa = PBXBuildFile; fileRef = 209D21E2798BBB2EEDAC4B0A /* HotKey.swift */; };
+		C98E4A4F647FDEF5F4FBA6AD /* HyCalendarTimerWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 630CB31F7B3CFA8FC9FF8A4B /* HyCalendarTimerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CACBDF55609A36A39F8B1E1D /* HyCalendarTimerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BB360448828379523FA263C /* HyCalendarTimerApp.swift */; };
+		CC43F24860B2376B379F9EC7 /* TimerMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0ABC0871184690B01632A7B /* TimerMath.swift */; };
+		D66D8F629E98501FE4C804B9 /* PomodoroCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59FB5A0CD5102BEB23A39879 /* PomodoroCoordinatorTests.swift */; };
+		DCE67EDC2A69C1FD92813AA4 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50F0572C8BFC951A2C1C711D /* APIClient.swift */; };
+		DE392C3983EBE20C0ACAE6A0 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D820380C3CCE788B4230EB9 /* KeychainStore.swift */; };
+		E200A36F1C7B17DBE2C62646 /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5918A8D7F95FA5C90804A44E /* Notifier.swift */; };
+		F9914C576DF3428D7F2B4539 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9287A0A71D188DE1B55116DE /* AppModel.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		3B4C6B0E451F22E3F4ACCC0C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DA9F54010A84DC76FFEDA9A7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 759BF40EB2DFD10F8C541337;
+			remoteInfo = HyCalendarTimerWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		25A2AE63E8D94AF642C4139D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C98E4A4F647FDEF5F4FBA6AD /* HyCalendarTimerWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		08046599AA7D3EC042A3714C /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
+		209D21E2798BBB2EEDAC4B0A /* HotKey.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKey.swift; sourceTree = "<group>"; };
+		299CBD8D15A0AFAF0570CDBF /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
+		335AE346E2B2A424523B443F /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		4921B4BCF2D2453310716476 /* FloatingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingPanel.swift; sourceTree = "<group>"; };
+		50F0572C8BFC951A2C1C711D /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		5516222D622BAE7CF55A3808 /* HyCalendarTimerWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HyCalendarTimerWidget.entitlements; sourceTree = "<group>"; };
+		5918A8D7F95FA5C90804A44E /* Notifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Notifier.swift; sourceTree = "<group>"; };
+		59FB5A0CD5102BEB23A39879 /* PomodoroCoordinatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroCoordinatorTests.swift; sourceTree = "<group>"; };
+		630CB31F7B3CFA8FC9FF8A4B /* HyCalendarTimerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HyCalendarTimerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		634D5D7A1E65CF96B201FD71 /* HyCalendarTimerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HyCalendarTimerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6BDB8EBDB0563B8024CB9E44 /* HyCalendarTimer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HyCalendarTimer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7D820380C3CCE788B4230EB9 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		9287A0A71D188DE1B55116DE /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		95FC5CD071478FC31F118491 /* PomodoroCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroCoordinator.swift; sourceTree = "<group>"; };
+		9BB360448828379523FA263C /* HyCalendarTimerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HyCalendarTimerApp.swift; sourceTree = "<group>"; };
+		A68E05B5C9FE455604B5020E /* AppGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGroup.swift; sourceTree = "<group>"; };
+		AC5CD34A19D7F8CABD26187A /* PomodoroEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroEngineTests.swift; sourceTree = "<group>"; };
+		AEFFF8819F5284CF09FB9556 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		B0203E53A605C0A25722BCF9 /* TimerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerWidget.swift; sourceTree = "<group>"; };
+		B0ABC0871184690B01632A7B /* TimerMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerMath.swift; sourceTree = "<group>"; };
+		C14B08F5F394863C85860307 /* TimerIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerIntents.swift; sourceTree = "<group>"; };
+		CF223EDAB41AA0A0EBC09F7E /* WidgetCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCommand.swift; sourceTree = "<group>"; };
+		CF2A8D5F3A07591442D28D48 /* HyCalendarTimer.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HyCalendarTimer.entitlements; sourceTree = "<group>"; };
+		D5EF56A202919C16A97C5FEB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		DB6D2E6FB6BFB8219F49231C /* PomodoroEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PomodoroEngine.swift; sourceTree = "<group>"; };
+		EDE4A79C63063EA7B34C7938 /* SharedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedTests.swift; sourceTree = "<group>"; };
+		F628BCAA5A697B0EB46657AE /* FloatingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingView.swift; sourceTree = "<group>"; };
+		F9F71145C4637D8C2463892C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		02C746AA240998A1397B0795 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				50F0572C8BFC951A2C1C711D /* APIClient.swift */,
+				7D820380C3CCE788B4230EB9 /* KeychainStore.swift */,
+				335AE346E2B2A424523B443F /* Models.swift */,
+				95FC5CD071478FC31F118491 /* PomodoroCoordinator.swift */,
+				DB6D2E6FB6BFB8219F49231C /* PomodoroEngine.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		3C0E8D1A92733866300E1482 /* Widget */ = {
+			isa = PBXGroup;
+			children = (
+				5516222D622BAE7CF55A3808 /* HyCalendarTimerWidget.entitlements */,
+				AEFFF8819F5284CF09FB9556 /* Info.plist */,
+				C14B08F5F394863C85860307 /* TimerIntents.swift */,
+				B0203E53A605C0A25722BCF9 /* TimerWidget.swift */,
+			);
+			path = Widget;
+			sourceTree = "<group>";
+		};
+		474FE40B9A4E555B4AE43EFF /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				59FB5A0CD5102BEB23A39879 /* PomodoroCoordinatorTests.swift */,
+				AC5CD34A19D7F8CABD26187A /* PomodoroEngineTests.swift */,
+				EDE4A79C63063EA7B34C7938 /* SharedTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		4C0DBEB97C39AA8E0615C087 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A68E05B5C9FE455604B5020E /* AppGroup.swift */,
+				B0ABC0871184690B01632A7B /* TimerMath.swift */,
+				CF223EDAB41AA0A0EBC09F7E /* WidgetCommand.swift */,
+				08046599AA7D3EC042A3714C /* WidgetSnapshot.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		54073F69AC5FAC8A44CE3319 = {
+			isa = PBXGroup;
+			children = (
+				822B5199DCE86F0C950A87F6 /* App */,
+				02C746AA240998A1397B0795 /* Core */,
+				4C0DBEB97C39AA8E0615C087 /* Shared */,
+				474FE40B9A4E555B4AE43EFF /* Tests */,
+				3C0E8D1A92733866300E1482 /* Widget */,
+				B677AFA42BF8E19F6C32D6BF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		822B5199DCE86F0C950A87F6 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				299CBD8D15A0AFAF0570CDBF /* AppConfig.swift */,
+				9287A0A71D188DE1B55116DE /* AppModel.swift */,
+				4921B4BCF2D2453310716476 /* FloatingPanel.swift */,
+				F628BCAA5A697B0EB46657AE /* FloatingView.swift */,
+				209D21E2798BBB2EEDAC4B0A /* HotKey.swift */,
+				CF2A8D5F3A07591442D28D48 /* HyCalendarTimer.entitlements */,
+				9BB360448828379523FA263C /* HyCalendarTimerApp.swift */,
+				F9F71145C4637D8C2463892C /* Info.plist */,
+				5918A8D7F95FA5C90804A44E /* Notifier.swift */,
+				D5EF56A202919C16A97C5FEB /* SettingsView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B677AFA42BF8E19F6C32D6BF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6BDB8EBDB0563B8024CB9E44 /* HyCalendarTimer.app */,
+				634D5D7A1E65CF96B201FD71 /* HyCalendarTimerTests.xctest */,
+				630CB31F7B3CFA8FC9FF8A4B /* HyCalendarTimerWidget.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		26F22192D7822ED83C5FC8B3 /* HyCalendarTimerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C80C9B452673A3B2CB0C6B22 /* Build configuration list for PBXNativeTarget "HyCalendarTimerTests" */;
+			buildPhases = (
+				5C929A6460D9DD411FAA3DD7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HyCalendarTimerTests;
+			packageProductDependencies = (
+			);
+			productName = HyCalendarTimerTests;
+			productReference = 634D5D7A1E65CF96B201FD71 /* HyCalendarTimerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		759BF40EB2DFD10F8C541337 /* HyCalendarTimerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CDDD253398A26EF02DBBEB69 /* Build configuration list for PBXNativeTarget "HyCalendarTimerWidget" */;
+			buildPhases = (
+				480555322559A7B508F958B6 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HyCalendarTimerWidget;
+			packageProductDependencies = (
+			);
+			productName = HyCalendarTimerWidget;
+			productReference = 630CB31F7B3CFA8FC9FF8A4B /* HyCalendarTimerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FEC40BC60A9923F78834CEE8 /* HyCalendarTimer */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4F4993E09C20ADE84ED0123A /* Build configuration list for PBXNativeTarget "HyCalendarTimer" */;
+			buildPhases = (
+				5CC13776DAC9B9952351A378 /* Sources */,
+				25A2AE63E8D94AF642C4139D /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5E6A678A1B0AF1FE7CFB39D2 /* PBXTargetDependency */,
+			);
+			name = HyCalendarTimer;
+			packageProductDependencies = (
+			);
+			productName = HyCalendarTimer;
+			productReference = 6BDB8EBDB0563B8024CB9E44 /* HyCalendarTimer.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DA9F54010A84DC76FFEDA9A7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					26F22192D7822ED83C5FC8B3 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					759BF40EB2DFD10F8C541337 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					FEC40BC60A9923F78834CEE8 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 3DFEC89AD4F442FBD054B067 /* Build configuration list for PBXProject "HyCalendarTimer" */;
+			developmentRegion = ko;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				ko,
+			);
+			mainGroup = 54073F69AC5FAC8A44CE3319;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B677AFA42BF8E19F6C32D6BF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FEC40BC60A9923F78834CEE8 /* HyCalendarTimer */,
+				759BF40EB2DFD10F8C541337 /* HyCalendarTimerWidget */,
+				26F22192D7822ED83C5FC8B3 /* HyCalendarTimerTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		480555322559A7B508F958B6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3360ABE2B07EB5E33E2B55AC /* AppGroup.swift in Sources */,
+				7CDD46490E729B056D5D549D /* TimerIntents.swift in Sources */,
+				A3DCABA71EC21CB9EB2554FE /* TimerMath.swift in Sources */,
+				6E96F3863C1F3473BC512D66 /* TimerWidget.swift in Sources */,
+				442899ACF3CFCD55D375351A /* WidgetCommand.swift in Sources */,
+				C3BF9134729F4D39D63F72EC /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C929A6460D9DD411FAA3DD7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DCE67EDC2A69C1FD92813AA4 /* APIClient.swift in Sources */,
+				4C7B058290AB748BCF3B52B3 /* AppGroup.swift in Sources */,
+				BE8E75DAF9CCC7D99406A47B /* KeychainStore.swift in Sources */,
+				396FE4E4107ED5AB63E4F3DE /* Models.swift in Sources */,
+				32AD28DEC552D18606B2EF86 /* PomodoroCoordinator.swift in Sources */,
+				D66D8F629E98501FE4C804B9 /* PomodoroCoordinatorTests.swift in Sources */,
+				36E1D5E2F32F63940DCE19C3 /* PomodoroEngine.swift in Sources */,
+				3468A17C6FC5ABBA71CBCD99 /* PomodoroEngineTests.swift in Sources */,
+				A6FDB4D694ACB3A693E4BCF3 /* SharedTests.swift in Sources */,
+				CC43F24860B2376B379F9EC7 /* TimerMath.swift in Sources */,
+				2F4BD5062AF0D04C8A04A1F5 /* WidgetCommand.swift in Sources */,
+				78C3815B4068F5A38D15E6F0 /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5CC13776DAC9B9952351A378 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3590F3E91DED87608F9E2171 /* APIClient.swift in Sources */,
+				3176FFA47E7105F61FD9A84E /* AppConfig.swift in Sources */,
+				C471DD5015ED3806C87D1FC8 /* AppGroup.swift in Sources */,
+				F9914C576DF3428D7F2B4539 /* AppModel.swift in Sources */,
+				4F28D062D71BD0C5733917FF /* FloatingPanel.swift in Sources */,
+				38B05BA2F10D0F8656A889BD /* FloatingView.swift in Sources */,
+				C9537048BC5DBC51B4BEABB9 /* HotKey.swift in Sources */,
+				CACBDF55609A36A39F8B1E1D /* HyCalendarTimerApp.swift in Sources */,
+				DE392C3983EBE20C0ACAE6A0 /* KeychainStore.swift in Sources */,
+				B2E4A0BAA7DA4E77598A3DD0 /* Models.swift in Sources */,
+				E200A36F1C7B17DBE2C62646 /* Notifier.swift in Sources */,
+				978915C4FEC40CE9173021C4 /* PomodoroCoordinator.swift in Sources */,
+				521ABF885022547D3EF5B8C1 /* PomodoroEngine.swift in Sources */,
+				204226EF486EF281D87BAD20 /* SettingsView.swift in Sources */,
+				16234E1926A21BDAFED59CD3 /* TimerMath.swift in Sources */,
+				47630761339B16EFAB0F4E00 /* WidgetCommand.swift in Sources */,
+				8E0AC3845AA35CDCB9F585BC /* WidgetSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5E6A678A1B0AF1FE7CFB39D2 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 759BF40EB2DFD10F8C541337 /* HyCalendarTimerWidget */;
+			targetProxy = 3B4C6B0E451F22E3F4ACCC0C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		01748527C99813FD3CFF0DAD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hy.hycalendar.timer.tests;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		0DA0BB48D2A693140605A300 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/HyCalendarTimerWidget.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hy.hycalendar.timer.widget;
+				PRODUCT_NAME = HyCalendarTimerWidget;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		4825DDAF576412EDE0E850E9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_GROUP_ID = group.com.hy.hycalendar.timer;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		6D239EA3749259074907A9AB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_GROUP_ID = group.com.hy.hycalendar.timer;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7A53156CC322728CF540E2F7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/HyCalendarTimer.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hy.hycalendar.timer;
+				PRODUCT_MODULE_NAME = HyCalendarTimer;
+				PRODUCT_NAME = HyCalendarTimer;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		8A5161FDCEB90F70DC7436C6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widget/HyCalendarTimerWidget.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hy.hycalendar.timer.widget;
+				PRODUCT_NAME = HyCalendarTimerWidget;
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		C37022E573820F8881947D61 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/HyCalendarTimer.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hy.hycalendar.timer;
+				PRODUCT_MODULE_NAME = HyCalendarTimer;
+				PRODUCT_NAME = HyCalendarTimer;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		DDD98A397E10AB7A1C8B17C3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.hy.hycalendar.timer.tests;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3DFEC89AD4F442FBD054B067 /* Build configuration list for PBXProject "HyCalendarTimer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6D239EA3749259074907A9AB /* Debug */,
+				4825DDAF576412EDE0E850E9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4F4993E09C20ADE84ED0123A /* Build configuration list for PBXNativeTarget "HyCalendarTimer" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C37022E573820F8881947D61 /* Debug */,
+				7A53156CC322728CF540E2F7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C80C9B452673A3B2CB0C6B22 /* Build configuration list for PBXNativeTarget "HyCalendarTimerTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DDD98A397E10AB7A1C8B17C3 /* Debug */,
+				01748527C99813FD3CFF0DAD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CDDD253398A26EF02DBBEB69 /* Build configuration list for PBXNativeTarget "HyCalendarTimerWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A5161FDCEB90F70DC7436C6 /* Debug */,
+				0DA0BB48D2A693140605A300 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = DA9F54010A84DC76FFEDA9A7 /* Project object */;
+}
